@@ -124,7 +124,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Agent Environments and Action Spaces
 - [x] Evaluating Agents
 - [x] Agent Safety and Governance
-- [ ] Agents in Practice
+- [x] Agents in Practice
 
 ## New courses
 
