@@ -1,104 +1,79 @@
-**Scientific notation** writes a number as a digit-and-decimal part times a power of ten, so `6,000,000` becomes `6 × 10⁶` and `0.00042` becomes `4.2 × 10⁻⁴`. It makes numbers that differ by many **orders of magnitude** easy to read and compare.
+**Scientific notation** writes a number as a value between 1 and 10 times a power of ten: 6,000,000 is 6 × 10⁶ and 0.00042 is 4.2 × 10⁻⁴. It keeps the size of a number in plain view, which matters when sizes differ by a factor of a trillion.
 
 **You need:** [[Exponents and Roots]].
 
-## The question it answers
+## Count the places
 
-"How do I write and compare numbers that are enormously large or tiny?" A large language model has about 10¹¹ parameters, a small learning rate is 10⁻⁴, and a probability of a specific 100-token sentence may be smaller than 10⁻²⁰⁰. Plain digits do not survive at those sizes.
+The exponent is how far the decimal point moved: positive for large numbers, negative for small ones. Each step is one **order of magnitude**, a factor of ten.
 
-## Intuition: count the zeros
+To multiply, multiply the fronts and add the exponents; to divide, divide and subtract. Then tidy so the front is between 1 and 10:
 
-Each power of ten moves the decimal point one place:
+(4 × 10⁵) × (3 × 10²) = 12 × 10⁷ = 1.2 × 10⁸
 
-```text
-10³ = 1,000        10⁻³ = 0.001
-10⁶ = 1,000,000    10⁻⁶ = 0.000001
+## In code
+
+```python
+print(f"{34500:.2e}  {0.0072:.1e}")
+print(1.2e8, 4.2e-4)
+print(1e-200 * 1e-200)
 ```
 
-Scientific notation puts one non-zero digit before the point and lets the exponent carry the size:
-
-```text
-34,500      = 3.45 × 10⁴        (point moved 4 places left)
-0.0072      = 7.2  × 10⁻³       (point moved 3 places right)
+```output
+3.45e+04  7.2e-03
+120000000.0 0.00042
+0.0
 ```
 
-An **order of magnitude** is a factor of 10. A number that is 10⁵ is "five orders of magnitude" above 1. Comparing exponents tells you at a glance which number is bigger and roughly by how much.
+`e8` means "times 10⁸". The last line shows a hard limit: a computer's decimals cannot go much below 10⁻³²³, so the product silently becomes zero. That is why models that multiply many probabilities add their [[Logarithms]] instead.
 
-## Rules
+## Scales worth knowing
 
-```text
-(a × 10ᵐ) × (b × 10ⁿ) = (a·b) × 10ᵐ⁺ⁿ
-(a × 10ᵐ) ÷ (b × 10ⁿ) = (a/b) × 10ᵐ⁻ⁿ
-```
+| Quantity | Rough size |
+| --- | --- |
+| Typical learning rate | 10⁻⁵ to 10⁻¹ |
+| Parameters in a small vision network | 10⁶ to 10⁸ |
+| Parameters in a large language model | 10⁹ to 10¹² |
+| Operations per second of one modern accelerator | 10¹⁴ to 10¹⁵ |
+| Seconds in a year | 3 × 10⁷ |
 
-Add exponents when multiplying, subtract when dividing, then tidy so the front part is between 1 and 10.
+The model and hardware rows are orders of magnitude only, and they age.
+
+## Prefixes
+
+| Prefix | Decimal | Binary cousin |
+| --- | --- | --- |
+| kilo | 10³ | kibi: 2¹⁰ = 1,024 |
+| mega | 10⁶ | mebi: 2²⁰ |
+| giga | 10⁹ | gibi: 2³⁰ |
+| tera | 10¹² | tebi: 2⁴⁰ |
+
+The difference grows with size: a gibibyte is about 7% more than a gigabyte. Tools are not always careful about which they mean.
 
 ## A worked example
 
-A model has 7 × 10⁹ parameters, each stored in 4 bytes. How much memory?
+How much memory do the weights of a 7-billion-parameter model need?
 
-```text
-7 × 10⁹  ×  4  =  28 × 10⁹  =  2.8 × 10¹⁰ bytes
+```python
+params = 7e9
+for name, bytes_each in (("32-bit", 4), ("16-bit", 2), ("8-bit", 1)):
+    print(f"{name:6}: {params * bytes_each / 1e9:4.0f} GB = {params * bytes_each / 2**30:4.1f} GiB")
 ```
 
-Since 10⁹ bytes is a gigabyte, that is 28 gigabytes.
-
-Comparing scales: a learning rate of 10⁻³ is 100 times larger than 10⁻⁵, because the exponents differ by 2 and each step is a factor of 10.
-
-Many benches and tools also print numbers in **e-notation**: `2.8e10` means 2.8 × 10¹⁰ and `4.2e-4` means 4.2 × 10⁻⁴.
-
-## Bench
-
-```bench
-id: scale-zoom
-title: Zoom across orders of magnitude
-fallback: A slider moves across powers of ten from 10⁻¹⁵ to 10²⁶ and shows the number in scientific notation, in full digits, and an example of something at that scale.
+```output
+32-bit:   28 GB = 26.1 GiB
+16-bit:   14 GB = 13.0 GiB
+8-bit :    7 GB =  6.5 GiB
 ```
 
-**Try this**
-
-1. Slide from small to large and watch the exponent change.
-2. Find the power of ten closest to the width of a human hair.
-3. Compare two scales that differ by 6 exponents. How many times bigger is one?
-4. Watch the plain-digit form stop being readable as the exponent grows.
-
-**What you should notice:** each step of the exponent is a factor of ten, so a wide range of sizes fits on a short slider once you count in exponents.
-
-## Where it appears in AI
-
-* **Parameter counts** are quoted as 10⁹ (billion) or 10¹² (trillion).
-* **Learning rates and tolerances** are small powers of ten like 10⁻³ or 10⁻⁸.
-* **Probabilities of long sequences** get so small that models work with their logarithms instead (see [[Numerical Stability]]).
-* **Compute budgets** are counted in FLOPs (floating-point operations) such as 10²³.
-
-## Common pitfalls
-
-* **Losing a sign on the exponent.** 10⁻³ is tiny; 10³ is large.
-* **Mixing units.** A kilobyte, megabyte and gigabyte differ by 10³ each (or 2¹⁰ in some conventions).
-* **Forgetting to renormalise.** `12 × 10⁵` is `1.2 × 10⁶`.
-* **Reading e-notation as a base.** `1e5` is 100,000, not "1 to the 5".
+Storing each number with fewer bits, **quantisation**, is how large models are squeezed onto small machines. Running a model needs more memory than its weights alone.
 
 ## Quick check
 
-<details><summary>1. Write 45,000 in scientific notation.</summary>
-4.5 × 10⁴.
-</details>
-
-<details><summary>2. Compute (2 × 10³) × (3 × 10⁴).</summary>
-6 × 10⁷.
-</details>
-
-<details><summary>3. How many times larger is 10⁻² than 10⁻⁵?</summary>
-1,000 times (3 orders of magnitude).
+<details><summary>How many times bigger is 10⁻³ than 10⁻⁷?</summary>
+10⁴, ten thousand times.
 </details>
 
 ## Key terms
 
-* **Scientific notation:** a number as `a × 10ⁿ` with `1 ≤ a < 10`.
 * **Order of magnitude:** a factor of ten.
-* **E-notation:** the same thing written `aeN`.
-* **Exponent:** here, the power of ten that sets the scale.
-
-## Related
-
-[[Exponents and Roots]] · [[Logarithms]] · [[Numerical Stability]] · [[Estimation and Sanity Checks]]
+* **E-notation:** `3e5` for 3 × 10⁵.

@@ -1,103 +1,70 @@
-An **exponent** says how many times to multiply a number by itself, and a **root** undoes it. Powers are how quantities grow and shrink in AI: a network's layers, a learning rate that decays, and the count of possible inputs all use them.
+An **exponent** says how many copies of a number to multiply together, and a **root** undoes it. Repeated multiplication is how things explode or vanish, in compound interest and in deep networks alike.
 
 **You need:** [[Order of Operations and Properties]].
 
-## The question it answers
+## Where the rules come from
 
-"What is repeated multiplication, and how do I reverse it?" Doubling something ten times is `2¹⁰`, and asking "what number times itself gives 49?" is a root.
+2³ × 2² is (2·2·2)(2·2): five twos. So **powers of the same base add their exponents**. Every other rule keeps that one true.
 
-## Intuition: repeated multiplication
+| Rule | Why |
+| --- | --- |
+| aᵐ aⁿ = aᵐ⁺ⁿ | count the copies |
+| aᵐ / aⁿ = aᵐ⁻ⁿ | copies cancel |
+| (aᵐ)ⁿ = aᵐⁿ | n groups of m copies |
+| a⁰ = 1 | so that a⁰ aⁿ = aⁿ (a ≠ 0) |
+| a⁻ⁿ = 1/aⁿ | so that a⁻ⁿ aⁿ = a⁰ = 1 |
+| a^(1/n) = ⁿ√a | so that (a^(1/n))ⁿ = a |
 
-```text
-aⁿ = a × a × … × a      (n copies of a)
-2⁵ = 2 × 2 × 2 × 2 × 2 = 32
-```
-
-Each extra power multiplies once more, so growth is fast: `2¹⁰ = 1,024` and `2²⁰ = 1,048,576`.
-
-## The rules
-
-```text
-aᵐ × aⁿ = aᵐ⁺ⁿ            2³ × 2⁴ = 2⁷ = 128
-aᵐ ÷ aⁿ = aᵐ⁻ⁿ            2⁷ ÷ 2⁴ = 2³ = 8
-(aᵐ)ⁿ  = aᵐⁿ             (2³)² = 2⁶ = 64
-a⁰     = 1                any number to the power 0
-a⁻ⁿ    = 1 / aⁿ           2⁻³ = 1/8 = 0.125
-a^(1/n) = ⁿ√a             9^(1/2) = √9 = 3
-```
-
-Multiplying powers with the same base **adds** the exponents. That single idea is why [[Logarithms]] turn multiplication into addition.
+So 8^(2/3) means: cube root first (2), then square (4).
 
 ## Roots
 
-The **square root** `√a` is the number that, multiplied by itself, gives `a`. `√49 = 7` because 7 × 7 = 49. The **cube root** `∛a` is the number that, multiplied by itself three times, gives `a`: `∛27 = 3`. Any root can be written as a fractional exponent: `√a = a^(1/2)`.
+√49 = 7 because 7 × 7 = 49. By convention √ means the non-negative root, although x² = 49 has two solutions, 7 and −7. A negative number has no real square root.
 
-Negative numbers have no real square root, since a positive times itself and a negative times itself are both positive. Not every root is a whole number: `√2 ≈ 1.41421`, which is irrational (see [[Numbers and Their Kinds]]).
+## Repeated multiplication gets away from you
 
-## A worked example
-
-How many different 8-bit patterns exist? Each bit has 2 choices, and the choices multiply:
-
-```text
-2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 2⁸ = 256
+```python
+for factor in (0.9, 1.0, 1.1):
+    print(f"{factor}: after 10 steps {factor ** 10:8.3f}   after 100 steps {factor ** 100:12.5g}")
 ```
 
-Going the other way, how many bits do you need for 1,000 different values? Since 2⁹ = 512 is too few and 2¹⁰ = 1,024 is enough, you need 10 bits. (That "how many doublings" question is exactly what [[Logarithms]] answer.)
-
-Check a rule: `(2³)² = 8² = 64` and `2⁶ = 64`. ✓
-
-## Bench
-
-```bench
-id: exponent-growth
-title: Powers and roots
-fallback: Sliders for a base and an exponent show the power as a growing bar, along with the matching root and the exponent rules worked with the chosen numbers.
+```output
+0.9: after 10 steps    0.349   after 100 steps   2.6561e-05
+1.0: after 10 steps    1.000   after 100 steps            1
+1.1: after 10 steps    2.594   after 100 steps        13781
 ```
 
-**Try this**
+![Curves of 1.1, 1.0 and 0.9 raised to the power n for n up to 30: one climbs steeply, one stays flat, one decays toward zero.](_figures/powers.svg)
 
-1. Set base 2 and step the exponent up from 1 to 12. How does the bar grow?
-2. Try base 0.5. What happens as the exponent grows?
-3. Set the exponent to 0, then to a negative number.
-4. Set the exponent to 0.5 and compare with the square root.
+A factor only 10% away from 1 changes by a factor of more than ten thousand, or less than one ten-thousandth, over 100 steps. In a deep network a signal is multiplied layer after layer, which is why training can suffer **vanishing** or **exploding gradients**, and why so much design effort goes into keeping the factor near 1.
 
-**What you should notice:** a base above 1 grows faster and faster, a base between 0 and 1 shrinks toward 0, and a negative exponent turns the power into a reciprocal.
+## Counting possibilities
 
-## Where it appears in AI
+Each independent choice multiplies. Eight yes/no switches give 2⁸ = 256 settings.
 
-* **Counting possibilities:** an image with 784 pixels of 256 levels has `256⁷⁸⁴` possible values.
-* **Squared error** squares each miss, so big misses count much more.
-* **Learning-rate decay** multiplies by a factor below 1 repeatedly (`0.9ⁿ`).
-* **Vanishing and exploding gradients** are powers of numbers below or above 1 across many layers.
+```python
+print(2 ** 8, 2 ** 10, 2 ** 20)
+print("digits in 256 ** 784:", len(str(256 ** 784)))
+```
 
-## Common pitfalls
+```output
+256 1024 1048576
+digits in 256 ** 784: 1889
+```
 
-* **Adding when you should multiply exponents.** `(a²)³ = a⁶`, not `a⁵`.
-* **Distributing powers over addition.** `(a + b)² ≠ a² + b²`.
-* **Forgetting the negative.** `2⁻³` is 1/8, not −8.
-* **Taking the square root of a negative number** and expecting a real result.
+The second number is the count of possible 28 × 28 grey images, one that runs to nearly two thousand digits. No dataset samples more than a vanishing sliver of them, so a model has to generalise.
 
 ## Quick check
 
-<details><summary>1. What is 3⁴?</summary>
-3 × 3 × 3 × 3 = 81.
+<details><summary>What is (a²)³ × a⁻⁴?</summary>
+a⁶ × a⁻⁴ = a².
 </details>
 
-<details><summary>2. Simplify 5² × 5³.</summary>
-5⁵ = 3,125 (add the exponents).
-</details>
-
-<details><summary>3. What is 16^(1/2)?</summary>
-4, since 4 × 4 = 16.
+<details><summary>How many bits are needed to give 1,000 items different codes?</summary>
+10, because 2⁹ = 512 is too few and 2¹⁰ = 1,024 is enough.
 </details>
 
 ## Key terms
 
-* **Exponent (power):** the number of times a base is multiplied by itself.
-* **Base:** the number being multiplied.
-* **Root:** the number that, raised to a power, gives a target.
-* **Reciprocal:** `1/a`, the number that multiplies `a` to give 1.
-
-## Related
-
-[[Order of Operations and Properties]] · [[Scientific Notation and Scale]] · [[Logarithms]] · [[Exponential and Logarithmic Functions]]
+* **Base and exponent:** in aⁿ, a is the base and n the exponent.
+* **Root:** the inverse of a power.

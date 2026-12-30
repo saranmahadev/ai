@@ -52,7 +52,7 @@ try {
   await page.waitForSelector(".chapter");
   const math = content.courses.find((c) => c.id === "math");
   check("a course lists its chapters", (await page.locator(".chapter").count()) === math.chapters.length, `${math.chapters.length} chapters`);
-  check("the first chapter is open and shows its lessons", (await page.locator(".chapter[open] .lesson-row").count()) === math.chapters[0].lessons.length);
+  check("the first chapter is open and shows its lessons", (await page.locator(".chapter[open] .lesson-row").count()) === math.chapters[0].lessons.length + Object.values(math.chapters[0].parts || {}).flat().length);
   await page.locator(".chapter summary").nth(5).click();
   check("a chapter opens on click", (await page.locator(".chapter").nth(5).locator(".lesson-row").first().isVisible()));
   await shot("course");
