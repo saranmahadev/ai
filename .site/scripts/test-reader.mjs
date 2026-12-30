@@ -83,9 +83,13 @@ try {
 
   // key terms and link previews
   check("key terms are marked in the text", (await page.locator(".prose abbr.term").count()) >= 1);
-  await page.evaluate(() => scrollTo(0, 0));
+  await page.locator(".prose abbr.term").first().evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForTimeout(200);
   await page.locator(".prose abbr.term").first().focus();
   check("a key term shows its definition", await page.locator("#rtip:not([hidden])").count() === 1, (await page.locator("#rtip").innerText()).slice(0, 40));
+  // scroll first: a scroll that follows the focus would close the preview again
+  await page.locator(".prose a[data-topic]").first().evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForTimeout(200);
   await page.locator(".prose a[data-topic]").first().focus();
   await page.waitForTimeout(100);
   check("a lesson link previews its summary", (await page.locator("#rtip:not([hidden]) p").count()) === 1);

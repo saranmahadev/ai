@@ -26,7 +26,7 @@ npm run dev         # build content and serve the site at http://localhost:8000
 
 `content.json` is generated and gitignored. Deployment (`.github/workflows/deploy-site.yml`) runs `npm ci && npm run content`, then publishes `.site/` to the `web` branch, excluding build files.
 
-There is no GitHub Actions check workflow: `npm ci`'s `prepare` script runs `git config core.hooksPath .githooks`, which points git at the committed `.githooks/pre-push` hook. That hook runs `npm test`, `npm run content` and all four `test:*` scripts before a push leaves the machine, but only on `dev` and `main` (see below) — it exits immediately on a `feature/*` branch. Skip it once with `git push --no-verify` if needed; don't disable it otherwise. The `test:*` scripts launch Playwright's own Chromium; set `PW_CHROMIUM=/path/to/chrome` to use a browser that is already installed instead.
+There is no GitHub Actions check workflow: `npm ci`'s `prepare` script runs `git config core.hooksPath .githooks`, which points git at the committed `.githooks/pre-push` hook. That hook runs `npm test`, `npm run test:python`, `npm run content`, `test:site`, `test:reader` and `test:pwa` before a push leaves the machine, but only on `dev` and `main` (see below) — it exits immediately on a `feature/*` branch. Skip it once with `git push --no-verify` if needed; don't disable it otherwise. The `test:*` scripts launch Playwright's own Chromium; set `PW_CHROMIUM=/path/to/chrome` to use a browser that is already installed instead.
 
 ## Branching and release flow
 
@@ -35,7 +35,7 @@ Three branches, each with one job:
 | Branch | Role | Pre-push hook | Moves forward by |
 | --- | --- | --- | --- |
 | `feature/<name>` | All day-to-day development, branched from `dev`. | **Skipped** — pushes go straight through for fast iteration. | Merged into `dev` once the feature is ready. |
-| `dev` | Integration/staging branch. Every finished feature lands here first. | **Runs** — the full suite (`npm test`, `npm run content`, all four `test:*` scripts) must pass before `dev` can be pushed. | Pushed to remote, then opened as a PR into `main`. |
+| `dev` | Integration/staging branch. Every finished feature lands here first. | **Runs** — the hook's checks must pass before `dev` can be pushed. | Pushed to remote, then opened as a PR into `main`. |
 | `main` | Production branch. Only moves via a merged PR from `dev`. | Runs too (a safety net; should already be green since it came from a tested `dev`). | Merging the PR triggers `.github/workflows/deploy-site.yml`, which publishes `.site/` to the `web` branch (ai.saranmahadev.in). |
 
 Flow for a single change:
@@ -102,7 +102,7 @@ A **bench** is a small simulation embedded in a lesson (sliders, draggable point
 - **Loading:** `main.js` (`mountBenches`) imports a bench when its placeholder scrolls near the viewport and mounts it into `.bench[data-bench]`; the placeholder text is the fallback, and a failed import leaves it with a "could not load" note.
 - **Layout and text:** `frame(root, { title })` gives a title and two panes: visuals (canvas, grids, sorters, tables, lists) on the **stage**, controls and one readout strip in the **panel**; `body.append(...)` routes nodes automatically (add class `stage` to force one into the stage). Wide screens show them side by side (the canvas stays in view while you drag sliders); small screens stack them. Benches carry **no explanatory prose**: no hint line, no live lesson sentences. Explanation belongs in the note ("Try this", "What you should notice"); a bench shows a title, self-explanatory labels, numbers, and feedback for an action (the sorter's result, a rule engine's derived facts). Text that only helps screen-reader users goes through `live()`.
 - **Colours:** bench code and the bench block in `styles.css` read a small set of compatibility variables (`--accent`, `--soft`, `--soft2`, `--white`, `--font`, `--pre`, `--warn-fg` and the `--r-*` names). `styles.css` maps each of them onto the site tokens in `:root`; restyle benches there, not in the 500-odd modules.
-- **Rules:** benches must be operable by keyboard (every draggable quantity also has a slider), announce results via `live`, use theme colours (never hard-coded light ones), honour `reduceMotion`, and work at phone width. Add a bench with the note that uses it, then run `npm run test:benches` (it also checks for horizontal overflow at three widths).
+- **Rules:** benches must be operable by keyboard (every draggable quantity also has a slider), announce results via `live`, use theme colours (never hard-coded light ones), honour `reduceMotion`, and work at phone width. Add a bench with the note that uses it, then run `npm run test:benches -- --only=<id>` (all of them after changing `kit.js`, a shared kit or `styles.css`; the pre-push hook does not run it). for horizontal overflow at three widths.
 
 ## Writing standard (for notes that publish well)
 
@@ -167,4 +167,4 @@ Delivered in order, one PR each:
 
 ## Verifying changes
 
-For site work: run `npm test` (must build with no unexpected warnings), `npm run content`, serve the site, and check it in a real browser. Look at screenshots of the home page, a course, a lesson and a glossary in light and dark (`?theme=dark`) and at phone width, run `npm run test:site`, `npm run test:reader`, `npm run test:pwa` and `npm run test:benches`, and check the console for errors. The `.githooks/pre-push` hook (see above) runs this whole suite before a push on `dev` or `main`; rerun a script directly for `--shots=DIR` screenshots or `--only=` during focused work.
+For site work: run `npm test` (must build with no unexpected warnings), `npm run content`, serve the site, and check it in a real browser. Look at screenshots of the home page, a course, a lesson and a glossary in light and dark (`?theme=dark`) and at phone width, run `npm run test:site`, `npm run test:reader`, `npm run test:pwa` and `npm run test:benches`, and check the console for errors. The `.githooks/pre-push` hook (see above) runs these, except `test:benches`, before a push on `dev` or `main`; rerun a script directly for `--shots=DIR` screenshots or `--only=` during focused work.
