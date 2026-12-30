@@ -26,6 +26,10 @@ sum 8 1/12 5/72 False
 
 Whether the sum is 7 says nothing about the first die. A sum of 8 does.
 
+## Why multiply
+
+Half the time the first coin is heads. Among those times, half the second coin is heads, because it takes no notice of the first. Half of a half is a quarter.
+
 ## Not the same as exclusive
 
 Exclusive events cannot happen together, so learning one tells you a great deal about the other: it did not happen.

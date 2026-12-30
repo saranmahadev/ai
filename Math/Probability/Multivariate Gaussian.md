@@ -36,6 +36,10 @@ for x in (np.array([2.0, 0.9]), np.array([0.9, -2.0])):
 
 Both points are about as far from the centre, but the second goes against the correlation and is far more surprising.
 
+## Surprise is not the same as distance
+
+Height and weight rise together. A tall heavy person lies along the long axis of the cloud, a tall light one across it. Both may be equally far from average, and only the second is surprising.
+
 ## Sampling it
 
 If z holds independent standard normals and Σ = LLᵀ (a **Cholesky** factor), then x = μ + Lz has covariance LE[zzᵀ]Lᵀ = Σ.

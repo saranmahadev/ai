@@ -29,6 +29,10 @@ weather given cloudy [0.6 0.4]
  [0.175 0.325]]
 ```
 
+## Reading the table
+
+It rains on 0.30 of days that are cloudy and 0.05 of days that are clear. Given cloud, the chance of rain is 0.6, against 0.35 overall. Knowing the sky changes the forecast, so the two are not independent.
+
 ## Covariance and correlation
 
 Cov(X, Y) = E[XY] − E[X] E[Y]. Positive when they tend to be large together. **Correlation** divides by both standard deviations, giving a number from −1 to 1.

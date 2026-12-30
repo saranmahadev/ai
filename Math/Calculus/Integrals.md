@@ -44,6 +44,10 @@ for any F whose derivative is f. For x²: F = x³/3, so the area from 0 to 3 is 
 
 Area below the axis counts as negative.
 
+## Reading the estimates
+
+With 2 strips the area is 8.44, with 8 it is 8.96 and with 128 it is 8.9999, closing on 9. Each fourfold increase in strips cuts the error about sixteenfold for this midpoint rule.
+
 ## When there is no formula
 
 The bell curve e^(−x²) has no elementary antiderivative, so its areas are computed numerically. In many dimensions, grids become impossible and one samples at random instead (**Monte Carlo**).

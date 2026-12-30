@@ -20,6 +20,10 @@ for x in (0.9, 0.99, 0.999, 1.001, 1.01):
 1.01 2.01
 ```
 
+## Why not just substitute
+
+Putting x = 1 into (x² − 1)/(x − 1) gives 0/0, which says nothing. The limit asks a better question: where are the values heading as x gets near? That is exactly the situation in the definition of a derivative.
+
 ## Making "close" precise
 
 f(x) → L as x → a means: however small a margin ε you name around L, there is a distance δ such that every x within δ of a (other than a) gives f(x) within ε of L. A challenge and a reply.

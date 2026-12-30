@@ -30,6 +30,10 @@ for x in range(2, 8):
 7 P(X=7) = 0.167   P(X<=7) = 0.583
 ```
 
+## Why put numbers on outcomes
+
+You cannot average "heads, tails, heads". You can average 1, 0, 1. Turning outcomes into numbers is what makes means, spreads and sums available.
+
 ## Indicators
 
 The variable that is 1 when an event happens and 0 otherwise is its **indicator**. Its average is the probability of the event. This small device turns counting problems into sums.

@@ -43,6 +43,10 @@ print(L, "| dL/dw", dw, "dL/db", db, "dL/dx", dx)
 
 Every value computed forwards is needed again going back, which is why training uses much more memory than prediction.
 
+## Why the graph helps
+
+Nobody has to derive the whole gradient at once. Each node knows its own small rule. Passing numbers backwards from node to node assembles the full derivative automatically.
+
 ## Forks add
 
 If a value feeds two nodes, its gradient is the **sum** of what comes back from each. Forgetting to add is the classic bug.

@@ -19,6 +19,10 @@ fallback: Choose a density and an interval and read the probability as the area 
 1. Narrow the interval to nothing.
 2. Shrink σ and watch the peak rise above what a probability could be.
 
+## Why a single value has probability zero
+
+Ask for a height of exactly 170.000000... cm, with endless zeros. No one has it. Probability belongs to ranges, and the density says how thickly it is spread around each value.
+
 ## Three densities
 
 | Name | Density | Mean | Variance |

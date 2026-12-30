@@ -8,6 +8,10 @@ A **rate of change** says how much one quantity changes for each unit of another
 
 This is the slope of the straight line, the **secant**, joining two points on the graph. For a straight line it is the same everywhere; for a curve it depends on which points you pick.
 
+## The car journey
+
+Drive 120 km in two hours and your average speed is 60. The speedometer, though, may have shown anything from 0 to 100. The average over a short enough stretch is what the needle reports.
+
 ## Closing in
 
 A dropped ball has fallen about d(t) = 4.9t² metres after t seconds. How fast is it at t = 2? Measure over shorter and shorter intervals.

@@ -12,6 +12,10 @@ $$P(A, B, C) = P(A)\,P(B \mid A)\,P(C \mid A, B)$$
 
 A language model uses exactly this: the probability of a sentence is the product of the probability of each word given those before it.
 
+## Shrinking the world
+
+You hear the two dice total at least 10. Only 6 of the 36 outcomes remain possible. Every question is now asked among those six, which is what dividing by P(B) does.
+
 ## Counting inside the smaller world
 
 ```python

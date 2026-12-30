@@ -18,6 +18,10 @@ Polynomials, exponentials, sine and cosine are continuous everywhere, and so are
 
 |x| and ReLU are continuous, but have a corner at 0, where no single slope exists. Every differentiable function is continuous, not the other way round.
 
+## Drawing without lifting the pen
+
+A continuous function is one you can draw in a single stroke, at least informally. If a small turn of a weight could make the loss jump, the slope nearby would tell you nothing about what happens next.
+
 ## Why a model needs it
 
 Accuracy, as a function of a weight, is a staircase. It stays flat and then jumps, so its slope is zero or undefined and gives no direction. Training uses a smooth stand-in, a **loss**.

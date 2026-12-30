@@ -51,6 +51,10 @@ print(round((f(w + 1e-6) - f(w - 1e-6)) / 2e-6, 6))
 
 That is one neuron, trained by hand.
 
+## Why early layers can stall
+
+Each layer contributes one factor to the product. Twenty factors of at most 0.25 leave about 1e-12 of the signal. The early weights are told almost nothing about how to change.
+
 ## Several paths
 
 If x affects y through more than one route, **add** the routes: dy/dx = ∂y/∂u · du/dx + ∂y/∂v · dv/dx.

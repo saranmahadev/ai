@@ -62,6 +62,10 @@ fallback: Change the parameters and see how the bars of each distribution move.
 1. Set the binomial's p to 0.5, then 0.05, and watch the shape lose its symmetry.
 2. Compare a binomial with large n and small p with a Poisson of λ = np.
 
+## Which one do I have
+
+One yes/no event is Bernoulli. Count successes in a **fixed** number of tries: binomial. Count events in a stretch of time or space with no fixed number of tries: Poisson.
+
 ## Two more
 
 The **geometric** distribution counts tries until the first success, with mean 1/p. The **categorical** distribution is one draw from several classes: what a classifier or a language model outputs.

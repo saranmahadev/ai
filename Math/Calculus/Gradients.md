@@ -8,6 +8,10 @@ Take a small step of length s in the unit direction u. The change is about s (âˆ
 
 So the gradient is also **perpendicular to the contour lines**, along which f does not change.
 
+## Downhill in fog
+
+You want to get down a mountain and can see only your feet. Feel which direction rises fastest, then step the opposite way. The gradient is that direction, computed rather than felt.
+
 ## Follow it
 
 ```bench

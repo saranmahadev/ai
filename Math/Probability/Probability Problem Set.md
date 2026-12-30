@@ -2,6 +2,10 @@ Twelve problems that mix the chapter's ideas. Try each on paper before opening t
 
 **You need:** [[Bayes Theorem]], [[Expectation]], [[Variance and Standard Deviation]] and [[Discrete Distributions]].
 
+## How to use it
+
+Decide on the sample space and what is given before calculating. If your answer differs from the one shown, simulate: it will tell you which of you is right, and the code usually reveals the assumption that differed.
+
 ## Events and conditioning
 
 <details><summary>1. A family has two children and at least one is a girl. How likely are both girls?</summary>

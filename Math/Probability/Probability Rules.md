@@ -18,6 +18,10 @@ $$P(A \cup B) = P(A) + P(B) - P(A \cap B)$$
 
 **Union bound.** Dropping the subtracted term gives P(A or B) ≤ P(A) + P(B). It holds even when you know nothing about how events overlap, and so appears all over the theory of learning.
 
+## Area as a picture
+
+Draw the sample space as a square of area 1 and events as regions. Probability is area. The rules then read as facts about area: areas are not negative, and non-overlapping areas add.
+
 ## "At least one" is easier backwards
 
 The chance of at least one six in four rolls is 1 minus the chance of none.

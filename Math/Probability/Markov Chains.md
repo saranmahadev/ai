@@ -27,6 +27,10 @@ for day in range(1, 11):
 10 [0.6667 0.3333]
 ```
 
+## Forgetting where you started
+
+Start sunny or rainy: after ten steps the probabilities are the same, about two thirds sunny. Each step mixes the information about the start with chance until nothing of it remains.
+
 ## The stationary distribution
 
 π = πP is unchanged by a step. Here 0.2 π(sunny) = 0.4 π(rainy), so π = (2/3, 1/3). It is an eigenvector of Pᵀ with eigenvalue 1.

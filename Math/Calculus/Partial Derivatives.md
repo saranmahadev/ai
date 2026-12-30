@@ -10,6 +10,10 @@ For f(x, y) = x²y + 3y:
 
 The curly ∂ reminds you that other variables are being held still.
 
+## One knob at a time
+
+A mixing desk has many sliders. To learn what one does, move it a little and leave the others alone. The change in loudness per unit of movement is that slider's partial derivative, at the current settings.
+
 ## Slices
 
 ![A contour map of a bowl with a horizontal and a vertical line through one point, along which the two partial derivatives are measured.](_figures/slices.svg)

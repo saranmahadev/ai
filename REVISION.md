@@ -218,3 +218,5 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Math: Sets, Logic and Counting
 - [x] Math: Algebra and Functions
 - [x] Math: Linear Algebra
+- [x] Math: Calculus
+- [x] Math: Probability

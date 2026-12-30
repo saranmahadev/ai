@@ -10,6 +10,10 @@ with an integral of x f(x) for a continuous variable. A die: (1 + 2 + … + 6)/6
 
 The expectation of a function needs no new distribution: E[g(X)] = Σ g(x) P(X = x).
 
+## The long-run average
+
+Play a game many times and divide your total winnings by the number of plays. That settles towards the expectation, even though no single play need pay exactly that.
+
 ## Linearity, the most useful rule
 
 $$E[aX + bY + c] = a\,E[X] + b\,E[Y] + c$$

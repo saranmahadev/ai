@@ -36,6 +36,10 @@ x^2 + 4xy + y^2  [-2.  6.]  saddle
 
 The last one has positive second derivatives along both axes and is still a saddle. You must look at all directions.
 
+## The saddle picture
+
+On a mountain pass you are at a low point along the ridge and a high point along the road. The ground is flat under your feet, yet you are at neither a peak nor a valley.
+
 ## Saddles in high dimensions
 
 With many variables, a flat point needs every one of thousands of eigenvalues to be positive to be a minimum. Saddles are far more common than poor minima.

@@ -24,6 +24,10 @@ print(np.round(f(p + step), 4), np.round(f(p) + J(p) @ step, 4))
 [2.0198 5.9674] [2.02   5.9676]
 ```
 
+## A table of sensitivities
+
+Read row i as "what output i listens to" and column j as "what input j affects". A diagonal Jacobian means each output depends only on its own input, which is why element-wise functions are cheap.
+
 ## Chains become matrix products
 
 The Jacobian of g(f(x)) is J_g J_f, the chain rule with matrices.

@@ -18,6 +18,10 @@ Where f″ changes sign is an **inflection point**.
 
 A function with f″ ≥ 0 everywhere is **convex**: the line between any two points of its graph never goes below it. A convex function has no false minima, which is why convex problems such as least squares are reliable.
 
+## Reading the four rates
+
+With c = 10, the limit is 2/c = 0.2. At 0.1 each step lands exactly at the bottom. At 0.19 it overshoots but closes in, slowly. At 0.21 each overshoot is bigger than the last and x reaches 117.
+
 ## Curvature sets the step size
 
 For f(x) = (c/2)x², a gradient step gives x ← x(1 − ηc).

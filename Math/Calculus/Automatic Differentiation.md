@@ -74,6 +74,10 @@ print(round(w.data, 3), round(b.data, 3))
 
 That is a complete learning loop: forward, backward, update.
 
+## Reading the engine
+
+z = x·y + x² with x = 3 and y = 4 gives 21. The two gradients, 10 and 3, come from one backward walk. No formula for the derivative was ever written; each operation only recorded its local slopes.
+
 ## Forward mode and reverse mode
 
 **Forward mode** carries derivatives along with values, one input at a time: cheap when there are few inputs. **Reverse mode** goes backwards from one output and gets every input's derivative in one pass: ideal for a loss with millions of parameters. Backpropagation is reverse mode.

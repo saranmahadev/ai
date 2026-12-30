@@ -40,6 +40,10 @@ x=3: [4.0, 8.5, 16.375, 20.0092] true 20.0855
 
 Close to the centre two terms do well; further out, many are needed.
 
+## Reading the columns
+
+At x = 0.1 the second approximation is already right to three decimals. At x = 3 two terms give 8.5 against a true 20.1. An approximation is a local promise: it says nothing about how far it can be trusted.
+
 ## Not every series converges everywhere
 
 1/(1 − x) = 1 + x + x² + … only for |x| < 1.

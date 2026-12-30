@@ -50,6 +50,10 @@ for test in (1, 2, 3):
 3 0.9099
 ```
 
+## Reading the tests
+
+One positive takes the chance from 1% to 9%, two to 50%, three to 91%. Each multiplies the odds by ten. Repeating the **same** test on the same sample would not count, since its errors would repeat too.
+
 ## A spam filter
 
 40% of mail is spam. "prize" appears in 95% of spam and 2% of the rest.

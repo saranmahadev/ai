@@ -40,6 +40,10 @@ for n in (100, 10_000, 1_000_000):
 1000000 fraction 0.5003 heads minus tails 674
 ```
 
+## Reading the coin run
+
+The fraction of heads goes 0.5, 0.4988, 0.5003 while the gap between heads and tails grows to 674. Both are true: the gap grows, but far more slowly than the number of flips.
+
 ## When it fails
 
 The **Cauchy** distribution has such heavy tails that it has no mean. Its running average never settles.

@@ -2,6 +2,10 @@ The **derivative** is the instantaneous rate of change of a function: the slope 
 
 **You need:** [[Rate of Change]], [[Limits]] and [[Functions]].
 
+## Slope of a hillside
+
+Standing on a hill, you can feel which way is up and how steep it is underfoot, without seeing the whole landscape. The derivative is that local feeling, expressed as a number.
+
 ## The definition
 
 f′(x) is the limit, as h → 0, of (f(x + h) − f(x))/h.

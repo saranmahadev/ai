@@ -43,6 +43,10 @@ for n in (1, 5, 30, 200):
 
 The approximation arrives gradually, and the tails last of all. "n = 30 is enough" is a rough habit, not a theorem.
 
+## Why sums become bell shaped
+
+A total near the middle can happen in many ways, a total at an extreme in very few: every draw would have to be extreme together. Counting the ways produces the bell.
+
 ## Error bars for a poll or a test set
 
 A measured share p̂ from n independent cases has standard error √(p̂(1 − p̂)/n), and about 95% of the time the truth lies within 1.96 of them.

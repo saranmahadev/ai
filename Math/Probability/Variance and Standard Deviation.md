@@ -37,6 +37,10 @@ for n in (1, 4, 16, 64):
 64 0.213 0.213
 ```
 
+## Reading the table
+
+The measured spread of averages goes 1.708, 0.854, 0.427, 0.213 as n goes 1, 4, 16, 64: each fourfold increase in data halves it, matching σ/√n almost exactly.
+
 ## Sample variance
 
 From data, dividing by n − 1 instead of n corrects for having measured distances from the sample's own mean. NumPy divides by n unless you pass `ddof=1`.

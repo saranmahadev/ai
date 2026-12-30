@@ -39,6 +39,10 @@ print(np.allclose(2 * A.T @ (A @ x - b), numerical(loss, x), atol=1e-5))
 True
 ```
 
+## The check that saves hours
+
+Before debugging values, check shapes. The gradient of a 4 × 3 weight matrix must be 4 × 3. If a formula gives 3 × 4, a transpose is missing.
+
 ## A linear layer
 
 Let Y = XW, with X of shape (batch, in) and W of shape (in, out). Suppose G = ∂L/∂Y has arrived from the layers above. Then

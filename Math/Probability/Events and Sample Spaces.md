@@ -6,6 +6,10 @@ Probability starts by saying what can happen. The **sample space** is the set of
 
 Rolling a die, the sample space is {1, 2, 3, 4, 5, 6}. "An even number" is the event {2, 4, 6}. Outcomes must be **exclusive** (only one happens) and **exhaustive** (one of them must).
 
+## The first step of any puzzle
+
+Write down what can happen before asking how likely anything is. Many wrong answers come from a sample space that lumps together outcomes of different likelihood, such as treating the 11 sums of two dice as equal.
+
 ## Equally likely outcomes
 
 When symmetry makes every outcome equally likely,

@@ -20,6 +20,10 @@ y = ln x means e^y = x. Differentiate both sides with respect to x: e^y · y′ 
 
 The output alone gives the slope. It peaks at 1/4 when σ = 1/2.
 
+## Why these three keep appearing
+
+The exponential makes any score positive, the logarithm undoes it and turns products of probabilities into sums, and the sigmoid squeezes a score into 0 to 1. Their derivatives are cheap, using values already computed.
+
 ## The cancellation that matters
 
 For a yes/no label y and prediction p = σ(z), the **cross-entropy** loss is L = −[y ln p + (1 − y) ln(1 − p)].
