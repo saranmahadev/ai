@@ -118,10 +118,10 @@ print(report(inverse(rng.normal(size=(2000, 2)))))
 
 ```output
 step    0: negative log-likelihood 7.79
-step 1000: negative log-likelihood 1.89
-step 4999: negative log-likelihood 0.93
-inverse recovers the input, error 9e-16
-samples on a blob 76%, blobs covered 8/8
+step 1000: negative log-likelihood 2.55
+step 4999: negative log-likelihood 1.02
+inverse recovers the input, error 4e-15
+samples on a blob 74%, blobs covered 8/8
 ```
 
 Training maximises the exact likelihood, with no bound and no opponent.

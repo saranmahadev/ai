@@ -80,7 +80,7 @@ run("run D", sign=-1.0)
 ```output
 healthy      loss at step 1:   2.51   100:   0.26   600:   0.04   test 0.97
 run A        loss at step 1:   2.23   100:   2.28   600:   2.40   test 0.11
-run B        loss at step 1:  25.90   100:   2.83   600:   0.00   test 0.94
+run B        loss at step 1:  25.90   100:   2.83   600:   0.86   test 0.95
 run C        loss at step 1:   2.51   100:   2.36   600:   2.11   test 0.06
 run D        loss at step 1:   2.40   100:  26.77   600:  24.18   test 0.10
 ```

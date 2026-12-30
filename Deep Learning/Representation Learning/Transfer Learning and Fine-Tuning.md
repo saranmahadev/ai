@@ -98,9 +98,9 @@ for n in (25, 100, 300):
 ```
 
 ```output
- 25 labels:  scratch 0.33   frozen 0.43   fine-tune 0.35
-100 labels:  scratch 0.49   frozen 0.56   fine-tune 0.57
-300 labels:  scratch 0.75   frozen 0.60   fine-tune 0.74
+ 25 labels:  scratch 0.33   frozen 0.44   fine-tune 0.36
+100 labels:  scratch 0.49   frozen 0.55   fine-tune 0.56
+300 labels:  scratch 0.75   frozen 0.60   fine-tune 0.75
 ```
 
 With 25 labels the frozen features win; with 100, fine-tuning draws level or slightly ahead; by 300 training from scratch has caught up. **More data of your own shifts the balance towards adapting more.**

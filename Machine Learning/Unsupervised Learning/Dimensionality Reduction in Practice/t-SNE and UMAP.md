@@ -36,7 +36,7 @@ print("in the plane, from", round(float(f[pairs].min()), 2), "to", round(float(f
 
 ```output
 original distances: [1.41]
-in the plane, from 0.54 to 1.41
+in the plane, from 0.45 to 1.34
 ```
 
 ## Good habits

@@ -5,9 +5,14 @@ Within one note, ```python blocks run in order in one shared namespace. A ```out
 the python block just before it printed. Mark a block ```python no-run to skip it (long training runs,
 network access). Run from .site/: `npm run test:python`; pass note names to check only those.
 """
-import concurrent.futures, contextlib, io, os, pathlib, re, sys, traceback
+import concurrent.futures, contextlib, io, os, pathlib, platform, re, sys, traceback
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")  # one thread per worker: the workers already fill the cores
+# Trained networks amplify last-bit differences between processors, so on x86 every machine is made to use the
+# same AVX2 code paths. These must be set before NumPy is first imported.
+if platform.machine() in ("x86_64", "AMD64"):
+    os.environ["OPENBLAS_CORETYPE"] = "Haswell"
+    os.environ["NPY_DISABLE_CPU_FEATURES"] = "X86_V4 AVX512_ICL AVX512_SPR"
 
 VAULT = pathlib.Path(__file__).resolve().parents[2]
 SKIP = {".git", ".obsidian", ".agents", ".github", ".site", "node_modules"}

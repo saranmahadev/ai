@@ -68,12 +68,12 @@ for t in (0.3, 1.0, 2.0):
 ```
 
 ```output
-temperature 0.3: ' the cat sat on the mat. the dog sat on the log. a cat ran to the dog.'
-temperature 1.0: ' the cat sat on the mat. the dog sat on the log. a cat ran to the dog.'
-temperature 2.0: ' t t. the dog sat on thmtmlr.san ton thcat. the cat sat on. t mat. the'
+temperature 0.3: ' the cat. the cat saw a log. the cat sat on the mat. the dog sat on th'
+temperature 1.0: ' the cat. the cat saw a log. the cat sat on the mat. the dog ran to th'
+temperature 2.0: ' the cat. the cat saw atotddht. a dog ran toe dog. a dogathe  olt. thm'
 ```
 
-A perplexity near 1 means the network has **memorised** this tiny, repetitive text, so temperatures up to 1 reproduce it exactly; only a high temperature shakes it loose, into garble. With a large, varied corpus it cannot memorise and must learn general patterns. The same loop (predict, sample, feed back) drives large language models.
+A perplexity near 1 means the network has **memorised** this tiny, repetitive text, so temperatures up to 1 write its sentences back almost perfectly; only a high temperature shakes it loose, into garble. With a large, varied corpus it cannot memorise and must learn general patterns. The same loop (predict, sample, feed back) drives large language models.
 
 ## Read more
 

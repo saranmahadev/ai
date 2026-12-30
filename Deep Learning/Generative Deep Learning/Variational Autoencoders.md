@@ -87,7 +87,7 @@ for b in (0.01, 1.0, 20.0):
 ```output
 beta 0.01 recon 0.001 KL 10.69 | samples on a blob 7%, blobs covered 1/8
 beta 1.0 recon 0.015 KL 3.69 | samples on a blob 56%, blobs covered 8/8
-beta 20.0 recon 0.024 KL 2.27 | samples on a blob 59%, blobs covered 8/8
+beta 20.0 recon 0.023 KL 2.26 | samples on a blob 59%, blobs covered 8/8
 ```
 
 The KL weight β is a trade-off:

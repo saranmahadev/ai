@@ -114,7 +114,7 @@ for T in (10, 50):
 
 ```output
 T=10:  plain RNN 0.006   LSTM 0.000   (guessing: 0.17)
-T=50:  plain RNN 0.169   LSTM 0.000   (guessing: 0.17)
+T=50:  plain RNN 0.168   LSTM 0.000   (guessing: 0.17)
 ```
 
 At 10 steps both learn it. At 50 the plain network is no better than guessing, although it started from a favourable initialisation.
