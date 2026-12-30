@@ -1,86 +1,101 @@
-An **autoencoder** is a network trained to do something that sounds pointless — reproduce its own input — except it must pass the signal through a narrow **bottleneck** on the way. Forcing the data through a smaller space than it started in is what makes the trick useful: whatever the bottleneck keeps is, by necessity, a compressed representation of the input.
+An **autoencoder** learns to copy its input to its output through a narrow middle layer. To succeed it must find a compact description, with no labels at all.
 
 **You need:** [[The Multilayer Feedforward Network]] and [[Dimensionality Reduction in Practice]].
 
-## The question it answers
+![An input is squeezed by an encoder into a small code, then expanded by a decoder.](_figures/autoencoder.svg)
 
-"How can a network learn a useful, compressed representation of data with no labels at all?" Train it to reconstruct its own input through a bottleneck too small to pass the input through unchanged — whatever the network keeps in that bottleneck must be the most useful summary it could find.
+## Against PCA
 
-## Intuition: packing for a trip with half the suitcase space
+A linear autoencoder with squared error finds the same subspace as [[Principal Component Analysis|PCA]]. Non-linear layers can bend it.
 
-If you must describe a 4-item outfit using only 2 numbers, you're forced to find some compressed code that still lets someone reconstruct a reasonable approximation of the outfit — you can't just copy it over. An autoencoder's **encoder** does exactly this compression; its **decoder** does the reverse, expanding the small code back toward the original size; and training pushes both halves to cooperate so the round trip loses as little as possible.
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+digits = load_digits()
+X, y = digits.data / 16.0, digits.target
+rng = np.random.default_rng(0)
+order = rng.permutation(len(y))
+tr, te = order[:1200], order[1200:]
 
-## Definitions
+class Net:
+    """A small ReLU network trained with Adam. `linear` lists hidden layers that skip the ReLU."""
+    def __init__(self, sizes, seed=0, linear=()):
+        r = np.random.default_rng(seed)
+        self.W = [r.normal(0, np.sqrt(2 / a), (a, b)) for a, b in zip(sizes, sizes[1:])]
+        self.B = [np.zeros(b) for b in sizes[1:]]
+        self.linear, self.state, self.t = set(linear) | {len(self.W) - 1}, {}, 0
 
-```text
-encoder:        z = f_enc(x)             (x is high-dimensional, z is a small "bottleneck" vector)
-decoder:        x̂ = f_dec(z)             (reconstruction, same shape as x)
+    def forward(self, x):
+        self.hs = [x]
+        for i, (W, B) in enumerate(zip(self.W, self.B)):
+            z = self.hs[-1] @ W + B
+            self.hs.append(z if i in self.linear else np.maximum(z, 0))
+        return self.hs[-1]
 
-loss = ‖x − x̂‖²         (reconstruction error, no labels needed at all)
+    def step(self, d, lr=0.003, frozen=0):               # d is the loss gradient at the output
+        self.t += 1
+        for i in range(len(self.W) - 1, -1, -1):
+            grads = (self.hs[i].T @ d, d.sum(0))
+            if i:
+                d = d @ self.W[i].T
+                if i - 1 not in self.linear:
+                    d = d * (self.hs[i] > 0)
+            if i < frozen:
+                continue
+            for j, (p, g) in enumerate(zip((self.W[i], self.B[i]), grads)):
+                m, v = self.state.get((i, j), (0, 0))
+                m, v = 0.9 * m + 0.1 * g, 0.999 * v + 0.001 * g * g
+                self.state[i, j] = (m, v)
+                p -= lr * (m / (1 - 0.9 ** self.t)) / (np.sqrt(v / (1 - 0.999 ** self.t)) + 1e-8)
+
+def softmax(z):
+    e = np.exp(z - z.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
+
+def fit_classifier(net, x, t, steps, lr=0.003, frozen=0):
+    for _ in range(steps):
+        rows = rng.integers(0, len(t), 32)
+        p = softmax(net.forward(x[rows]))
+        p[np.arange(32), t[rows]] -= 1
+        net.step(p / 32, lr, frozen)
+
+from sklearn.decomposition import PCA
+
+for k in (2, 8):
+    net = Net([64, 64, k, 64, 64], linear=(1,))          # the code itself is linear
+    for _ in range(4000):
+        x = X[tr][rng.integers(0, 1200, 64)]
+        net.step((net.forward(x) - x) / 32)
+    pca = PCA(k).fit(X[tr])
+    print(f"code size {k}:  autoencoder {np.mean((net.forward(X[te]) - X[te]) ** 2):.4f}"
+          f"   PCA {np.mean((pca.inverse_transform(pca.transform(X[te])) - X[te]) ** 2):.4f}")
 ```
 
-## A worked example
-
-A 4-dimensional input `x = (1, 0, 1, 0)`, compressed to a 2-dimensional bottleneck and reconstructed:
-
-```text
-encoder:  z = (0.5x₁ + 0.5x₃,  0.5x₂ + 0.5x₄) = (1, 0)
-decoder:  x̂ = (0.9z₁ + 0.1z₂, 0.1z₁ + 0.9z₂, 0.9z₁ + 0.1z₂, 0.1z₁ + 0.9z₂)
-            = (0.9, 0.1, 0.9, 0.1)
-
-reconstruction error (MSE) = ((1−0.9)² + (0−0.1)² + (1−0.9)² + (0−0.1)²) / 4 = 0.01
+```output
+code size 2:  autoencoder 0.0381   PCA 0.0532
+code size 8:  autoencoder 0.0154   PCA 0.0244
 ```
 
-The reconstruction isn't perfect — the 2-number bottleneck couldn't carry everything — but it's close, and the bottleneck vector `(1, 0)` is itself a legitimate, compressed 2D stand-in for the original 4D input.
+At small code sizes the curved description reconstructs better.
 
-## Bench
+## Variants
 
-```bench
-id: autoencoder-bottleneck
-title: Squeezing data through a bottleneck
-fallback: A 4-dimensional input and an adjustable 2-dimensional bottleneck. See the compressed code and the reconstruction, and watch the reconstruction error change as the input or the encoder/decoder weights change.
-```
+* **Denoising:** feed a corrupted input, ask for the clean one. It must learn what images look like, not just copy (Vincent and others, 2008).
+* **Sparse:** many units, few active at once; used to take large models' activations apart.
+* **[[Variational Autoencoders]]:** a code you can sample from to generate.
 
-**Try this**
+## Uses
 
-1. Try an input the current encoder/decoder weights handle well, and one they handle poorly, and compare reconstruction error.
-2. Shrink the bottleneck further (if the bench allows it) and watch reconstruction get worse on average.
-3. Find an input that reconstructs almost perfectly, and think about why those particular inputs survive the bottleneck well.
+Compression, denoising, spotting anomalies (unusual inputs reconstruct badly). Good reconstruction does not guarantee a code useful for other tasks: it spends capacity on whatever covers most pixels.
 
-**What you should notice:** reconstruction quality depends on how well a given input's structure matches what the encoder/decoder pair has learned (or, here, been hand-set) to compress — not every input compresses equally well through the same bottleneck.
+Source: Hinton and Salakhutdinov, [Reducing the dimensionality of data with neural networks](https://doi.org/10.1126/science.1127647) (2006).
 
-## Where it appears in AI
+## Practise
 
-* **Denoising and sparse autoencoders**, variants not covered in full detail here, add extra constraints (noise robustness, sparsity) to shape what the bottleneck learns to represent.
-* **Variational autoencoders** (see [[Variational Autoencoders]]) extend this idea to generate new data, not just compress existing data.
-* **Anomaly detection** (see [[Anomaly Detection]]) can reuse a trained autoencoder directly: inputs unlike anything seen during training tend to reconstruct unusually badly.
-
-## Common pitfalls
-
-* **Assuming a smaller bottleneck is always better (or always worse).** Too large a bottleneck can let the network "cheat" by nearly copying the input through without learning anything useful; too small loses real information.
-* **Forgetting autoencoders need no labels at all.** The "label" for reconstruction is just the input itself — this is why they're a building block for [[Self-Supervised Learning]].
-* **Confusing a plain autoencoder's bottleneck with a probability distribution.** A plain autoencoder's code is just a fixed vector; sampling new data from it the way a generative model would needs the extra machinery in [[Variational Autoencoders]].
-
-## Quick check
-
-<details><summary>1. Why must an autoencoder's bottleneck be smaller than its input, for the trick to be useful?</summary>
-If the bottleneck could carry everything the input contains, the network would have no need to learn a genuinely compressed, useful representation — it could simply pass the input through.
-</details>
-
-<details><summary>2. What loss is an autoencoder typically trained to minimise?</summary>
-Reconstruction error — the difference between the original input and the decoder's reconstruction of it.
-</details>
-
-<details><summary>3. Does training an autoencoder require labelled data?</summary>
-No — the input itself serves as its own target, which is why autoencoders need no human-provided labels at all.
+<details><summary>Why is a bottleneck needed?</summary>
+Without it, or another constraint, the network can simply copy.
 </details>
 
 ## Key terms
 
-* **Bottleneck:** the smallest, most compressed layer in an autoencoder, between the encoder and decoder.
-* **Reconstruction error:** the difference between an autoencoder's input and its reconstructed output.
-* **Encoder / decoder:** the two halves of an autoencoder, compressing and then expanding the representation.
-
-## Related
-
-[[The Multilayer Feedforward Network]] · [[Dimensionality Reduction in Practice]] · [[Variational Autoencoders]] · [[Self-Supervised Learning]]
+* **Code:** the compact representation in the middle.
