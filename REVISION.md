@@ -1065,22 +1065,22 @@ deepened lesson meets the standard above (two or more practice questions, an ori
 - [x] Generative AI: personalising image models
 - [x] Generative AI: consistency and few-step models
 - [x] Generative AI: voice assistants and speech-to-speech
-- [ ] LLMs: deceptive behaviour and alignment faking
-- [ ] LLMs: scalable oversight
-- [ ] LLMs: interpretability of language models
-- [ ] LLMs: reinforcement-learning fine-tuning for reasoning
-- [ ] Transformers: a modern model's design, end to end, with real shapes
-- [ ] RAG: late chunking
-- [ ] RAG: learned sparse retrieval
-- [ ] RAG: hierarchical retrieval
+- [x] LLMs: deceptive behaviour and alignment faking
+- [x] LLMs: scalable oversight
+- [x] LLMs: interpretability of language models
+- [x] LLMs: reinforcement-learning fine-tuning for reasoning
+- [x] Transformers: a modern model's design, end to end, with real shapes
+- [x] RAG: late chunking
+- [x] RAG: learned sparse retrieval
+- [x] RAG: hierarchical retrieval
 - [ ] RAG: a project on a real document set
 - [ ] New course: Reinforcement Learning (temporal difference, deep Q, actor-critic, PPO, model-based, offline)
-- [ ] Machine Learning: active learning
-- [ ] Machine Learning: survival analysis
-- [ ] Machine Learning: conformal prediction
-- [ ] AI Fundamentals: AI law and society
-- [ ] AI Fundamentals: neuro-symbolic AI
-- [ ] Neural Networks: evolutionary methods, and where each idea is used today
+- [x] Machine Learning: active learning
+- [x] Machine Learning: survival analysis
+- [x] Machine Learning: conformal prediction
+- [x] AI Fundamentals: AI law and society
+- [x] AI Fundamentals: neuro-symbolic AI
+- [x] Neural Networks: evolutionary methods, and where each idea is used today
 - [ ] Deep Learning: PyTorch projects on real images and text
 - [ ] Math: a problem set per chapter
 - [ ] All courses: practice problems and one project on real data each

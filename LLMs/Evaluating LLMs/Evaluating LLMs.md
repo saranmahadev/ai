@@ -9,3 +9,4 @@ Topics in this section:
 * [[Leaderboards and Their Limits]]: what a ranked list of model scores does and doesn't tell you.
 * [[Adversarial and Jailbreak Evaluation]]: testing a model against inputs specifically designed to break its guardrails.
 * [[Building Your Own Eval Set]]: turning your task into cases you can rerun after every change.
+* [[Interpreting Language Models]]: looking inside at the features a model uses.
