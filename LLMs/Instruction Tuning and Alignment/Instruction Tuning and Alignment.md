@@ -10,3 +10,5 @@ Topics in this section:
 * [[Constitutional AI and RLAIF]]: replacing human preference judgments with an AI's own, guided by a written set of principles.
 * [[Rejection Sampling and Best-of-N Fine-Tuning]]: using a reward model to pick the best of several samples, then training on those picks.
 * [[Reward Hacking and Sycophancy]]: what happens when a model learns to satisfy the reward signal instead of the intent behind it.
+* [[LoRA and QLoRA]]: fine-tuning by training a small fraction of the numbers.
+* [[A Fine-Tuning Walkthrough]]: pretrain, instruct and test a tiny model from start to finish.

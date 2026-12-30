@@ -93,7 +93,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 
 - [x] Pretraining Data and Objectives
 - [x] Scaling, Capacity and Emergence
-- [ ] Instruction Tuning and Alignment
+- [x] Instruction Tuning and Alignment
 - [ ] Reasoning
 - [ ] Context, Memory and Long-Range Behavior
 - [ ] Evaluating LLMs
