@@ -1,92 +1,72 @@
-An **embedding** represents a word, image, song or user as a vector of numbers, learned so that similar things end up close together. Once meaning is a vector, "find things like this" becomes a geometry problem: **similarity search** ranks items by cosine similarity or distance to a query vector.
+An **embedding** represents a word, image or user as a vector, learned so that related things lie close. "Find similar things" becomes geometry.
 
 **You need:** [[Scalars and Vectors]], [[Vector Operations]], [[Cosine Similarity]] and [[Geometry in Many Dimensions]].
 
-## The question it answers
+## A matrix of vectors
 
-"How can a computer compare meanings?" Words are symbols with no built-in notion of similarity. Embeddings give them coordinates, so `cat` sits near `kitten` and far from `carburettor`.
+Store N items as the rows of E, each normalised to length 1. Then the cosine similarities with a query q are a single product, Eq.
 
-## Intuition: a map of meaning
+```python
+import numpy as np
+words = ["man", "woman", "king", "queen", "apple", "banana"]
+E = np.array([[0.1, 0.9, 0.0], [0.1, -0.9, 0.0], [0.9, 0.8, 0.0], [0.9, -0.8, 0.0], [0.0, 0.1, 0.9], [0.0, -0.1, 0.9]])
+U = E / np.linalg.norm(E, axis=1, keepdims=True)
 
-Imagine a map where each item is a point and nearby points are related. Real embeddings have hundreds or thousands of dimensions, but the operations are the same as in the plane:
+def nearest(vector, k=3, skip=()):
+    scores = U @ (vector / np.linalg.norm(vector))
+    order = [i for i in np.argsort(-scores) if words[i] not in skip]
+    return [(words[i], round(float(scores[i]), 3)) for i in order[:k]]
 
-* **Similarity:** cosine similarity between two vectors, or (small) distance.
-* **Nearest neighbours:** the items whose vectors are closest to a query.
-* **Directions carry meaning:** the arrow from `man` to `woman` can be similar to the arrow from `king` to `queen`, so vector arithmetic captures analogies.
-
-## A toy example
-
-Give each word two coordinates (say "royalty" and "gender"):
-
-```text
-man   = (0.1,  0.9)        woman = (0.1, −0.9)
-king  = (0.9,  0.9)        queen = (0.9, −0.9)
+print(nearest(E[words.index("king")], skip=("king",)))
 ```
 
-The analogy "king is to man as ? is to woman":
-
-```text
-king − man + woman = (0.9 − 0.1 + 0.1,  0.9 − 0.9 − 0.9) = (0.9, −0.9) = queen
+```output
+[('man', 0.743), ('queen', 0.117), ('apple', 0.073)]
 ```
 
-The result lands exactly on `queen`. Real embeddings do this only approximately, but the effect is real and was a striking early result for word vectors.
+These coordinates are invented for illustration. Real ones have hundreds of dimensions and are learned.
 
-## Searching at scale
+## Analogies
 
-Brute-force search compares the query with every item: `N` items of dimension `d` cost `N · d` multiplications. For a million items of dimension 768 that is `7.7 × 10⁸` multiplications per query, fine for a single query but slow for many. Practical systems use **approximate nearest-neighbour** indexes (graphs, trees, hashing) that examine a tiny fraction of items. In high dimensions distances concentrate (see [[Geometry in Many Dimensions]]), so cosine similarity on normalised vectors is the usual choice.
-
-## Bench
-
-```bench
-id: nearest-neighbour
-title: Find the neighbours of a query
-fallback: Words are plotted as points on a plane with related words grouped; drag a query point (or use the analogy button) and the bench ranks the words by cosine similarity or distance and lists the top three.
+```python
+v = E[words.index("king")] - E[words.index("man")] + E[words.index("woman")]
+print(nearest(v, skip=("king", "man", "woman")))
 ```
 
-**Try this**
+```output
+[('queen', 0.994), ('banana', 0.082), ('apple', -0.082)]
+```
 
-1. Drag the query into the animals group and read the top three.
-2. Switch between cosine similarity and distance and compare rankings.
-3. Press the analogy button to compute king − man + woman.
-4. Drag the query far from everything and see how the ranking changes.
+Word vectors trained on large texts showed this effect (Mikolov and others, [2013](https://arxiv.org/abs/1301.3781)). It is approximate, and depends on leaving out the query words.
 
-**What you should notice:** nearby words rank highest, cosine and distance can disagree when lengths differ, and vector arithmetic lands near the intended word.
+## Cosine or distance?
 
-## Where it appears in AI
+Cosine ignores length; distance does not. For unit vectors they rank identically, since ‖a − b‖² = 2 − 2 cos.
 
-* **Search and retrieval:** finding documents or images similar to a query.
-* **Recommendation:** users and items as vectors.
-* **Language models** start by embedding each token as a vector (see [[Attention as Dot Products]]).
-* **Retrieval-augmented systems** look up relevant passages by embedding similarity.
+```python
+a, b = U[2], U[3]
+print(round(float(np.sum((a - b) ** 2)), 4), round(float(2 - 2 * a @ b), 4))
+```
 
-## Common pitfalls
+```output
+1.7655 1.7655
+```
 
-* **Comparing embeddings from different models.**
-* **Using raw distance** when lengths carry no meaning (use cosine).
-* **Trusting analogies as exact.**
-* **Ignoring bias:** embeddings absorb the associations in their training data.
+## Cost and shortcuts
 
-## Quick check
+Exact search costs N·d multiplications per query. Large systems use **approximate** indexes that look at a small part of the data ([[RAG]]).
 
-<details><summary>1. Which is the better similarity when only direction matters?</summary>
-Cosine similarity.
-</details>
+## Cautions
 
-<details><summary>2. Cost of brute-force search over 10⁶ items of dimension 100?</summary>
-About 10⁸ multiplications per query.
-</details>
+Vectors from different models cannot be compared. Embeddings absorb the biases of their training text.
 
-<details><summary>3. In the toy example, what is queen − woman + man?</summary>
-(0.9, 0.9), which is king.
+## Practise
+
+<details><summary>Multiplications for 10⁶ vectors of length 768?</summary>
+About 7.7 × 10⁸.
 </details>
 
 ## Key terms
 
-* **Embedding:** a learned vector representing an item.
-* **Similarity search:** ranking items by closeness to a query vector.
-* **Nearest neighbour:** the item whose vector is closest to the query.
-* **Approximate nearest neighbour:** fast, slightly inexact search.
-
-## Related
-
-[[Cosine Similarity]] · [[Vector Operations]] · [[Geometry in Many Dimensions]] · [[Attention as Dot Products]] · [[Norms and Distance]]
+* **Embedding:** a learned vector for an item.
+* **Nearest neighbour:** the most similar stored item.
