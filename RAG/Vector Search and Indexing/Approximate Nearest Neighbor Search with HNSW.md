@@ -8,6 +8,52 @@ Link each vector to some of its neighbours, then **walk the graph** towards the 
 
 Think of finding a house by asking directions: at each step you move to the neighbour closest to the destination. That is fast, but can end on a street where every neighbour is further away although the house is elsewhere. Keeping a **shortlist** of several promising places, not only the best one, lets the search back out of such dead ends.
 
+## A dead end, step by step
+
+![Five points and a query. From A, the closer neighbour B leads nowhere, while the farther neighbour C leads on to D and E, beside the query.](_figures/dead-end.svg)
+
+```python
+import numpy as np
+
+points = {"A": (0, 0), "B": (5, 0), "C": (3, 4), "D": (7, 5), "E": (10, 1)}
+links = {"A": "BC", "B": "A", "C": "AD", "D": "CE", "E": "D"}
+query = (10, 0)
+away = lambda name: round(float(np.hypot(points[name][0] - query[0], points[name][1] - query[1])), 1)
+
+for ef in (1, 2):
+    seen, frontier, best = {"A"}, ["A"], ["A"]
+    print(f"ef = {ef}")
+    while frontier:
+        node = min(frontier, key=away)
+        frontier.remove(node)
+        if len(best) >= ef and away(node) > away(best[-1]):
+            break
+        for n in links[node]:
+            if n not in seen:
+                seen.add(n)
+                if len(best) < ef or away(n) < away(best[-1]):
+                    frontier.append(n)
+                    best = sorted(best + [n], key=away)[:ef]
+        print(f"  visit {node}: shortlist", {b: away(b) for b in best})
+    print("  answer:", best[0])
+```
+
+```output
+ef = 1
+  visit A: shortlist {'B': 5.0}
+  visit B: shortlist {'B': 5.0}
+  answer: B
+ef = 2
+  visit A: shortlist {'B': 5.0, 'C': 8.1}
+  visit B: shortlist {'B': 5.0, 'C': 8.1}
+  visit C: shortlist {'B': 5.0, 'D': 5.8}
+  visit D: shortlist {'E': 1.0, 'B': 5.0}
+  visit E: shortlist {'E': 1.0, 'B': 5.0}
+  answer: E
+```
+
+With a shortlist of one, the search moves to B because it is closer than anything else in reach, forgets C, and stops: B has no neighbour it has not seen. With a shortlist of two, C is remembered even though it looked worse, and it is the way through to E, the true nearest point. A longer shortlist is the willingness to follow a path that does not look best yet.
+
 ## Greedy search with a shortlist
 
 A one-layer version, built and measured. `ef` is the size of the shortlist kept while searching:
@@ -83,6 +129,12 @@ With a shortlist of 10, about 200 of 20,000 vectors are compared (1%) and only a
 ## The H
 
 **Hierarchical** NSW adds sparser upper layers with long links, to jump near the target before refining ([Malkov and Yashunin, 2016](https://arxiv.org/abs/1603.09320)). The costs: memory for the links, slow building, and awkward deletions.
+
+## Where it struggles
+
+* **Filtered search.** "Nearest, but only documents from 2025" can leave the walk among points that fail the filter, so recall drops. Check how your index handles filters ([[Metadata Filtering and Hybrid Indexes]]).
+* **Many deletions.** Removed points are often only marked, and keep costing time until the index is rebuilt.
+* **Silent loss.** A missed neighbour raises no error. Keep a set of queries with exact answers and measure recall again as the data grows.
 
 ## Practise
 

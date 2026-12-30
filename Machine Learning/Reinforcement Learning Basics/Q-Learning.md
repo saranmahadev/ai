@@ -71,6 +71,54 @@ fallback: Run episodes and watch the table of values and the best actions form.
 
 Episodes shorten from 11.65 steps to 6.15 as the estimates improve. The learned values match those from value iteration on the same grid, although Q-learning was never told how moves work. It learned them by trying.
 
+## How the reward travels back
+
+Follow one fixed route to the goal five times over, updating as we go. The columns are the five moves, from the start to the step into the goal.
+
+```python
+path = [((2, 0), "↑"), ((1, 0), "↑"), ((0, 0), "→"), ((0, 1), "→"), ((0, 2), "→")]
+table = {s: {a: 0.0 for a in A} for s in STATES}
+for episode in range(1, 6):
+    for s, a in path:
+        s2, r, done = step(s, a)
+        target = r + (0 if done else 0.95 * max(table[s2].values()))
+        table[s][a] += 0.2 * (target - table[s][a])
+    print(f"after run {episode}:", "  ".join(f"{table[s][a]:+.3f}" for s, a in path))
+```
+
+```output
+after run 1: -0.008  -0.008  -0.008  -0.008  +0.200
+after run 2: -0.014  -0.014  -0.014  +0.024  +0.360
+after run 3: -0.020  -0.020  -0.015  +0.079  +0.488
+after run 4: -0.024  -0.024  -0.005  +0.148  +0.590
+after run 5: -0.027  -0.027  +0.016  +0.223  +0.672
+```
+
+On the first run only the last move learns anything about the goal; the others learn only the small step cost. Each later run passes the good news back one move further, because each target looks just one step ahead. In large problems this is slow, and it is why methods that replay stored experience, or look several steps ahead, help.
+
+## What exploring buys
+
+```python
+pays = {"near door": 0.1, "far door": 1.0}          # one choice, repeated
+
+for explore in (0.0, 0.1):
+    r_ = np.random.default_rng(0)
+    value = {a: 0.0 for a in pays}
+    count = {a: 0 for a in pays}
+    for _ in range(500):
+        a = list(pays)[r_.integers(2)] if r_.random() < explore else max(value, key=value.get)
+        value[a] += 0.2 * (pays[a] - value[a])
+        count[a] += 1
+    print(f"explore {explore}: chosen {count}")
+```
+
+```output
+explore 0.0: chosen {'near door': 500, 'far door': 0}
+explore 0.1: chosen {'near door': 32, 'far door': 468}
+```
+
+With no exploration, the agent tries the near door first, finds it pays something, and from then on it looks better than a door still valued at 0. It never learns that the other pays ten times more. One random choice in ten is enough to find out. On the grid above this trap is hidden, because the step cost makes a tried action turn negative and pushes the agent to try others.
+
 ## Off-policy
 
 The target uses the best next action even when the agent explored. So it can learn the best policy while behaving differently. **SARSA** uses the action actually taken, and learns the value of behaving as it does.

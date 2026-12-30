@@ -84,6 +84,42 @@ print(ranked("holiday allowance"))
 
 The last returns **nothing**: the handbook says "leave", not "holiday". That is the limit of matching words.
 
+## One score, taken apart
+
+```python
+query = "How many days of paid leave do I get?"
+for name in ("leave", "parental"):
+    counts, length = D[name], sum(D[name].values())
+    print(f"{name}  ({length} words, average {avgdl:.1f})")
+    for term in tokens(query):
+        df = sum(term in c for c in D.values())
+        idf = math.log((N - df + 0.5) / (df + 0.5) + 1)
+        f = counts[term]
+        if f:
+            print(f"   {term:5} in {df} of {N} passages: rarity {idf:.2f} x repetition and length {part(f, length / avgdl):.2f} = {idf * part(f, length / avgdl):.2f}")
+```
+
+```output
+leave  (16 words, average 11.8)
+   days  in 3 of 6 passages: rarity 0.69 x repetition and length 1.28 = 0.89
+   paid  in 2 of 6 passages: rarity 1.03 x repetition and length 0.86 = 0.89
+   leave in 2 of 6 passages: rarity 1.03 x repetition and length 1.28 = 1.32
+   get   in 1 of 6 passages: rarity 1.54 x repetition and length 0.86 = 1.33
+parental  (8 words, average 11.8)
+   paid  in 2 of 6 passages: rarity 1.03 x repetition and length 1.17 = 1.21
+   leave in 2 of 6 passages: rarity 1.03 x repetition and length 1.17 = 1.21
+```
+
+The total for each passage is the sum of its lines. A query word the passage lacks adds nothing. The leave passage wins mostly by matching more of the question's words; "days" and "leave" are spread over several passages, so each is worth less than a rarer word. When a ranking surprises you, print this table before changing k₁ or b: the cause is usually the word splitting or a missing word, not the constants.
+
+## Where it fails
+
+* **Different words, same meaning:** "holiday" against "leave", as above.
+* **Word forms:** without stemming, "laptop" does not match "laptops". The query "lost laptop" found its passage through "lost" alone, since the passage says "laptops".
+* **Negation and order:** the passage is a bag of counted words, so "approval needed" and "no approval needed" look almost alike.
+
+The first is what [[Dense Retrieval]] addresses, and combining the two is [[Hybrid Retrieval Fusion]].
+
 ## Practise
 
 <details><summary>Why is BM25 good at part numbers?</summary>
