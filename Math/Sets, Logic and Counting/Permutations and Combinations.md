@@ -1,108 +1,82 @@
-A **permutation** counts arrangements where **order matters**, and a **combination** counts selections where **order does not matter**. The number of ways to choose `k` items from `n` is written `C(n, k)` ("n choose k"), and these numbers, the **binomial coefficients**, appear throughout probability.
+A **permutation** is a selection where **order matters**, a **combination** one where it does not. Gold, silver and bronze are a permutation; a committee of three is a combination.
 
 **You need:** [[Counting Rules]] and [[Sums and Products]].
 
-## The question it answers
+## Factorials
 
-"In how many ways can I arrange or pick items?" Ranking three finalists is a permutation problem, and choosing a committee of three is a combination problem.
+n things can be lined up in n! = n × (n − 1) × … × 1 ways: n choices for the first place, n − 1 for the next, and so on. 0! is 1, since there is one way to arrange nothing.
 
-## Intuition
+## Pick k of n
 
-Line up 3 people (A, B, C). The first place has 3 choices, the second 2, the third 1: `3 × 2 × 1 = 6` orderings. That product is `3!` ("3 factorial").
+With order: P(n, k) = n!/(n − k)!. Without order, divide out the k! orderings of each selection:
 
-```text
-n! = n × (n − 1) × … × 2 × 1          0! = 1
+C(n, k) = n! / (k! (n − k)!)
+
+```python
+from math import comb, perm
+from itertools import permutations, combinations
+
+print(len(list(permutations("ABCDE", 2))), perm(5, 2))
+print(len(list(combinations("ABCDE", 2))), comb(5, 2))
+print("5-card hands:", f"{comb(52, 5):,}")
 ```
 
-To pick an ordered top-2 out of 5, use the first two slots: `5 × 4 = 20`. To pick an unordered *pair*, divide out the orderings of the two chosen: each pair was counted `2! = 2` times, so `20 / 2 = 10`.
-
-## Formulas
-
-```text
-permutations (order matters):     P(n, k) = n! / (n − k)!
-combinations (order ignored):     C(n, k) = n! / (k! · (n − k)!)
-symmetry:                         C(n, k) = C(n, n − k)
+```output
+20 20
+10 10
+5-card hands: 2,598,960
 ```
 
-Binomial coefficients form **Pascal's triangle**, where each entry is the sum of the two above it:
+Note C(n, k) = C(n, n − k): choosing who is in is choosing who is out.
 
-```text
-row 0:        1
-row 1:       1 1
-row 2:      1 2 1
-row 3:     1 3 3 1
-row 4:    1 4 6 4 1
-row 5:  1 5 10 10 5 1
+## Pascal's triangle
+
+Either a particular item is chosen or it is not, so C(n, k) = C(n − 1, k − 1) + C(n − 1, k). Each entry is the sum of the two above.
+
+```python
+row = [1]
+for n in range(6):
+    print(" ".join(map(str, row)).center(24))
+    row = [1] + [a + b for a, b in zip(row, row[1:])] + [1]
 ```
 
-Row `n` lists `C(n, 0), C(n, 1), … , C(n, n)`, and each row sums to `2ⁿ`.
-
-## A worked example
-
-```text
-P(5, 2) = 5!/3! = 120/6 = 20         ordered pairs from 5
-C(5, 2) = 5!/(2!·3!) = 120/12 = 10   unordered pairs from 5
+```output
+           1
+          1 1
+         1 2 1
+        1 3 3 1
+       1 4 6 4 1
+     1 5 10 10 5 1
 ```
 
-Choosing a 5-card poker hand from 52 cards:
+Row n also gives the coefficients of (a + b)ⁿ, which is why they are called **binomial coefficients**.
 
-```text
-C(52, 5) = 52·51·50·49·48 / 120 = 2,598,960
+## Exactly k successes
+
+The chance of exactly k heads in n fair flips is C(n, k)/2ⁿ. With an unfair chance p each arrangement has probability pᵏ(1 − p)ⁿ⁻ᵏ.
+
+```python
+def exactly(k, n, p):
+    return comb(n, k) * p ** k * (1 - p) ** (n - k)
+
+print(exactly(2, 5, 0.5))
+print("a 90% model gets 9 or 10 of 10:", round(exactly(9, 10, 0.9) + exactly(10, 10, 0.9), 3))
 ```
 
-If you flip a coin 5 times, the number of sequences with exactly 2 heads is `C(5, 2) = 10`, out of `2⁵ = 32` equally likely sequences, so the probability is `10/32 = 0.3125`.
-
-## Bench
-
-```bench
-id: arrangement-counter
-title: Permutations, combinations and Pascal's triangle
-fallback: Sliders for n and k show the number of ordered and unordered selections, n factorial, and highlight the matching entry of Pascal's triangle.
+```output
+0.3125
+a 90% model gets 9 or 10 of 10: 0.736
 ```
 
-**Try this**
+Even a model that is right 90% of the time scores below 9 out of 10 more than a quarter of the time. Small test sets are noisy.
 
-1. Set n = 5, k = 2 and compare P and C.
-2. Move k across its range for n = 6. Where is C largest?
-3. Watch the highlighted entry in Pascal's triangle.
-4. Compare C(n, k) with C(n, n − k).
+## Practise
 
-**What you should notice:** ordered counts are k! times bigger than unordered ones, and combinations peak in the middle and are symmetric.
-
-## Where it appears in AI
-
-* **Binomial probabilities** count success patterns (see [[Discrete Distributions]]).
-* **Train/test splits and sampling** choose subsets without order.
-* **Feature subsets:** `C(n, k)` ways to pick k of n features shows why exhaustive selection is expensive.
-
-## Common pitfalls
-
-* **Using permutations when order does not matter** (or the reverse).
-* **Forgetting 0! = 1.**
-* **Ignoring repeats.** These formulas assume distinct items and no replacement.
-* **Overflow:** factorials explode; compute ratios carefully (see [[Overflow and Underflow]]).
-
-## Quick check
-
-<details><summary>1. How many ways to order 4 books on a shelf?</summary>
-4! = 24.
-</details>
-
-<details><summary>2. What is C(6, 2)?</summary>
-15.
-</details>
-
-<details><summary>3. What is C(10, 9)?</summary>
-10 (the same as C(10, 1)).
+<details><summary>How many ways to choose 3 features from 10?</summary>
+120.
 </details>
 
 ## Key terms
 
-* **Factorial (n!):** the product of the numbers from 1 to n.
-* **Permutation:** an ordered arrangement.
-* **Combination:** an unordered selection.
-* **Binomial coefficient:** `C(n, k)`, "n choose k".
-
-## Related
-
-[[Counting Rules]] · [[Sums and Products]] · [[Discrete Distributions]] · [[Events and Sample Spaces]] · [[Overflow and Underflow]]
+* **Factorial:** the number of orderings of n things.
+* **Binomial coefficient:** the number of ways to choose k of n.

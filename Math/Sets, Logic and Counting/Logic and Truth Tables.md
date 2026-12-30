@@ -1,111 +1,84 @@
-**Logic** deals with statements that are either true or false and the ways of combining them: **AND**, **OR**, **NOT**, **XOR** and **IF … THEN**. A **truth table** lists every case, so you can check exactly what a combination means.
+**Logic** combines statements that are true or false using **and**, **or**, **not**, **exclusive or** and **if … then**. A **truth table** lists every case, so there is nothing to argue about.
 
 **You need:** [[Sets and Operations]].
 
-## The question it answers
+## The connectives
 
-"When is a combined condition true?" Rules such as "flag the email if it has a link AND the sender is unknown" are logic, and so is every `if` in a program.
+| p | q | p and q | p or q | p xor q | if p then q |
+| --- | --- | --- | --- | --- | --- |
+| T | T | T | T | F | T |
+| T | F | F | T | T | F |
+| F | T | F | T | T | T |
+| F | F | F | F | F | T |
 
-## Intuition: switches and gates
+In mathematics "or" includes both. "Exclusive or" means exactly one.
 
-Each statement is a switch that is on (true, `T`) or off (false, `F`). Combining connectives correspond to set operations: AND is intersection, OR is union, NOT is complement.
+And, or, not behave like intersection, union, complement.
 
-```text
-p ∧ q    AND    true only when both are true
-p ∨ q    OR     true when at least one is true
-¬p       NOT    flips true and false
-p ⊕ q    XOR    true when exactly one is true
-p → q    IF p THEN q     false only when p is true and q is false
+## The surprising column
+
+"If p then q" is false only when p is true and q is false. "If it rains, I will take an umbrella" is broken only by a wet day without one.
+
+It does **not** say the reverse. Two statements are easy to confuse with it:
+
+| Statement | Same truth as "if p then q"? |
+| --- | --- |
+| If q then p (converse) | no |
+| If not p then not q (inverse) | no |
+| If not q then not p (**contrapositive**) | yes |
+
+```python
+from itertools import product
+
+def table(f):
+    return [f(p, q) for p, q in product([True, False], repeat=2)]
+
+implies = lambda a, b: (not a) or b
+original = table(implies)
+print("converse:      ", table(lambda p, q: implies(q, p)) == original)
+print("contrapositive:", table(lambda p, q: implies(not q, not p)) == original)
+print("De Morgan:     ", table(lambda p, q: not (p and q)) == table(lambda p, q: (not p) or (not q)))
 ```
 
-## The truth tables
-
-```text
- p  q | p∧q  p∨q  p⊕q  p→q
- T  T |  T    T    F    T
- T  F |  F    T    T    F
- F  T |  F    T    T    T
- F  F |  F    F    F    T
+```output
+converse:       False
+contrapositive: True
+De Morgan:      True
 ```
 
-The last column surprises people: `p → q` is true whenever `p` is false. A promise "if it rains I will take an umbrella" is only broken when it rains and you don't.
+"All spam contains a link" says nothing about whether mail with a link is spam.
 
-## Equivalences
+## De Morgan's laws
 
-Two statements are **equivalent** if their truth tables match. Useful ones:
+not (p and q) is (not p) or (not q), and not (p or q) is (not p) and (not q). Use them to simplify a tangled filter.
 
-```text
-p → q       ≡  ¬p ∨ q
-¬(p ∧ q)    ≡  ¬p ∨ ¬q        (De Morgan)
-¬(p ∨ q)    ≡  ¬p ∧ ¬q        (De Morgan)
+## Masks
+
+Data code applies logic to whole lists at once, giving a **mask** of true and false values that selects rows.
+
+```python
+ages = [15, 34, 70, 22]
+member = [True, False, True, True]
+mask = [a >= 18 and m for a, m in zip(ages, member)]
+print(mask, [a for a, keep in zip(ages, mask) if keep])
 ```
 
-## A worked example
-
-Is `¬(p ∧ q)` the same as `¬p ∨ ¬q`? Check each row:
-
-```text
- p  q | p∧q  ¬(p∧q) | ¬p  ¬q  ¬p∨¬q
- T  T |  T      F   |  F   F     F
- T  F |  F      T   |  F   T     T
- F  T |  F      T   |  T   F     T
- F  F |  F      T   |  T   T     T
+```output
+[False, False, True, True] [70, 22]
 ```
 
-The columns `¬(p ∧ q)` and `¬p ∨ ¬q` are identical, so De Morgan's law holds. A rule engine that says "NOT (has link AND unknown sender)" can be rewritten as "no link OR known sender".
+## Practise
 
-## Bench
-
-```bench
-id: truth-table
-title: Build a truth table
-fallback: Pick two logical formulas; the bench draws each one's truth table, highlights rows where they differ, and says whether the formulas are equivalent.
-```
-
-**Try this**
-
-1. Look at p → q. Which rows make it false?
-2. Compare `p → q` with `¬p ∨ q`.
-3. Compare `¬(p ∧ q)` with `¬p ∨ ¬q`, then with `¬p ∧ ¬q`.
-4. Find two formulas that are *not* equivalent and see which row differs.
-
-**What you should notice:** equivalent formulas have identical columns, and one differing row is enough to tell them apart.
-
-## Where it appears in AI
-
-* **Rule-based and expert systems** are logic (see [[Logic and Knowledge Representation]]).
-* **Decision trees** ask a chain of yes/no questions.
-* **Masks and filters** in data code combine boolean conditions.
-* **Neural units** approximate logic gates; XOR famously needs more than one layer.
-
-## Common pitfalls
-
-* **Reading `p → q` as "q causes p".** It is only a truth condition.
-* **Misapplying De Morgan.** NOT flips AND to OR.
-* **Confusing OR with XOR.** Ordinary OR includes "both".
-* **Treating "if" and "if and only if" alike.**
-
-## Quick check
-
-<details><summary>1. When is p ∨ q false?</summary>
-Only when both p and q are false.
+<details><summary>Negate "the account is new and the payment is large".</summary>
+The account is not new, or the payment is not large.
 </details>
 
-<details><summary>2. When is p → q false?</summary>
-Only when p is true and q is false.
-</details>
-
-<details><summary>3. What does ¬(p ∨ q) equal?</summary>
-¬p ∧ ¬q.
+<details><summary>When is "if 1 = 2 then pigs fly" true?</summary>
+Always: the condition is false.
 </details>
 
 ## Key terms
 
-* **Truth table:** a list of all cases and the resulting truth value.
-* **Connective:** AND, OR, NOT, XOR or IF-THEN.
-* **Equivalent:** having identical truth tables.
-* **De Morgan's laws:** the rules for negating AND and OR.
-
-## Related
-
-[[Sets and Operations]] · [[Reading Proofs and Quantifiers]] · [[Logic and Knowledge Representation]] · [[Expert Systems and Their Limits]]
+* **Truth table:** every combination of inputs with its result.
+* **Contrapositive:** "if not q then not p", equivalent to "if p then q".
+* **Mask:** a list of true and false used to select items.
