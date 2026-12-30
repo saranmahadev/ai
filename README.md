@@ -6,7 +6,7 @@
 
 <p align="center">
   A free, open curriculum for learning AI — from arithmetic up through transformers, LLMs, RAG and autonomous agents.<br>
-  Ten courses, read in order; every lesson ships with a worked example and a live interactive bench, not just prose.
+  Ten courses, read in order; worked examples, runnable Python, diagrams and interactive demos where they help.
 </p>
 
 <p align="center">
@@ -22,12 +22,12 @@
 
 ---
 
-Ten courses, read in order. Each course is a set of chapters, and each chapter a set of lessons. Every lesson follows the same arc: a plain-language explanation, a worked example with real numbers, an interactive bench you can play with in the browser, common pitfalls, a quick check, and the lesson that comes next.
+Ten courses, read in order. Each course is a set of chapters, and each chapter a set of lessons. Each topic takes as much room as it needs, from one page to several lessons.
 
 ## Why this is different
 
-- **Worked examples are actually verified.** Every number in a note was produced by running the same code as that lesson's bench — not typed by hand and hoped to be right. Change a bench's data and the note's numbers have to change with it; that coupling is enforced by review, not by convention.
-- **521 lessons, every one with a live demo.** Not screenshots of a demo — 521 running interactive benches you can drag, step through, and break, built with vanilla canvas/SVG and no dependencies.
+- **Worked examples are checked.** Python in the lessons is run by the test suite, and its printed output must match the page.
+- **Demos where they earn their place.** Interactive benches appear where changing or stepping through something teaches more than a page can.
 - **A real prerequisite graph, not a flat list.** Lessons link backward to exactly what you need and nowhere else; links between courses only ever point to something earlier, so following "You need:" never leads in circles.
 - **Free, open, and it doesn't watch you.** No ads, no account, no analytics, no tracking script, no third-party request of any kind — the fonts are vendored in. Reading progress lives in your own browser's `localStorage` and nowhere else.
 
@@ -46,7 +46,7 @@ Ten courses, read in order. Each course is a set of chapters, and each chapter a
 | **RAG** | Grounding a model in real documents: chunking, embeddings, retrieval, generation |
 | **Agents** | Planning, tool use, memory, multi-agent coordination, evaluation, safety |
 
-10 courses · 92 chapters · 521 lessons, each with an interactive bench — plain documents, in light or dark.
+10 courses · 92 chapters — plain documents, in light or dark.
 
 ## Quick start
 

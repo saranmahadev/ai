@@ -1,9 +1,10 @@
-This section answers the first question: **what is AI?** The honest answer is that the word covers a family of ideas, and which systems count depends on how you define it. You will learn to define it usefully, place it inside machine learning and deep learning, and see why learning from examples took over from hand-written rules.
+"AI" is used for a thermostat, a chess program and a chatbot that writes code. This chapter gives you the vocabulary to say what each of those is, how the big terms fit together, why learning from examples replaced most hand-written rules, how the field got here, and how the parts of a modern system connect.
 
-Topics in this section:
+Read the topics in order:
 
-* [[What Counts as AI]]: several definitions, and why a thermostat is or is not AI depending on which one you choose.
-* [[AI, ML, DL and Generative AI]]: how the big terms nest inside each other.
-* [[Rules vs Learning]]: why we let machines learn from examples.
-* [[Narrow, General and Super AI]]: what today's systems can and cannot do.
-* [[A Short History of AI]]: booms, winters and the ideas that came back.
+* [[What Counts as AI]]: competing definitions, and the long argument about how to test a machine.
+* [[AI, ML, DL and Generative AI]]: how the big terms overlap, using one problem solved at every level.
+* [[Rules vs Learning]]: the shift from writing behaviour to learning it, which you will run yourself.
+* [[Narrow, General and Super AI]]: how to talk about what a system can do without overclaiming.
+* [[A Short History of AI]]: seventy years of ideas, promises, disappointments and breakthroughs.
+* [[A Map of Modern AI]]: where every later course fits, and which route to take through them.

@@ -1,95 +1,59 @@
-**AI, machine learning, deep learning and generative AI** are nested ideas, like Russian dolls. Each is a smaller, more specific kind of the one before: generative AI is a kind of deep learning, deep learning is a kind of machine learning, and machine learning is a kind of AI.
+The four terms are often used as if they meant the same thing. They do not: three of them describe **how** a system gets its behaviour, one inside the next, and the fourth describes **what** it produces.
 
 **You need:** [[What Counts as AI]].
 
-## The question it answers
+![Machine learning sits inside AI and deep learning inside machine learning. Generative AI cuts across them, because it is defined by producing new content; most of it today is deep learning.](_figures/ai-nesting.svg)
 
-The four terms get used as if they meant the same thing. They do not. Knowing which doll a system belongs in tells you how it works and what it needs.
+## The three nested terms
 
-## Intuition: dolls inside dolls
+**Artificial intelligence** is the whole aim: systems that choose outputs or actions toward a goal. It includes methods with no learning at all, such as [[Search]] and hand-written rules.
 
-```text
-Artificial Intelligence (AI)
-└── Machine Learning (ML)
-    └── Deep Learning (DL)
-        └── Generative AI
-```
+**Machine learning** is the part of AI where behaviour is fitted to data. You choose a kind of model and supply examples; a training procedure sets the model's numbers.
 
-* **AI** is the broadest idea: systems that sense, decide and act towards goals. It includes systems with hand-written rules and systems that search, plan or learn.
-* **Machine learning** is the part of AI where the system *learns patterns from data* instead of being given every rule.
-* **Deep learning** is the part of machine learning that uses neural networks with many layers. It is what made image recognition, speech recognition and modern language models possible.
-* **Generative AI** is the part of deep learning aimed at *creating new content*: text, images, audio, video or code.
+**Deep learning** is machine learning with neural networks of many layers. Its distinctive strength is that it learns its own **features**, the intermediate descriptions of the input, instead of relying on a person to design them.
 
-The nesting has a consequence people often miss: **some AI is not machine learning.** A program that follows hand-written if-then rules, or one that searches a map for the shortest route, is AI in the broad sense but learns nothing from data.
+## The fourth term
 
-## Each layer in one sentence
+**Generative AI** produces new content: text, images, sound, code. It is named after the output, not the method. A program from decades ago that strung words together using counts of which word follows which was generative, and neither deep nor impressive. Today's generative systems are nearly all deep learning, which is why the two get confused.
 
-| Term | What it adds | Typical example |
+A deep network need not be generative either: one that labels a photograph "cat" produces no new content.
+
+## One problem, four ways
+
+Take "deal with incoming email".
+
+| Approach | How it works | Who decides what matters |
 | --- | --- | --- |
-| AI | Goal-directed behaviour, by any method | A route finder using search |
-| Machine learning | Learn the rules from examples | A spam filter trained on labelled emails |
-| Deep learning | Learn with many-layered neural networks | Photo tagging, speech to text |
-| Generative AI | Create new content | A chatbot that writes, an image generator |
+| AI without learning | A rule: if the subject says "free prize", bin it | You write the rule |
+| Classic machine learning | Count words; learn a weight for each from labelled mail | You choose the features (words, sender, links); training sets the weights |
+| Deep learning | Feed the raw text to a network that learns its own representation | Training finds the features and the weights |
+| Generative AI | Draft a reply to the message | A model that predicts text produces it, usually a deep network |
 
-## A worked example: one product, three layers
+Moving down the table, you hand-design less and need more data and computing power. Down is not automatically better. With a few hundred examples in a neat table, classic methods are often the right choice, and a rule that must never be broken is better written than learned.
 
-A modern phone camera app might combine all of them:
+## Sorting real systems
 
-* A **rule** decides the flash fires when brightness drops below a threshold. (AI, no learning.)
-* A **trained statistical model** guesses whether the scene is a portrait. (Machine learning.)
-* A **deep neural network** recognises faces and sharpens them. (Deep learning.)
-* A **generative model** fills in a background you erased. (Generative AI.)
+* **A chess engine that only searches with hand-written scoring:** AI, not machine learning.
+* **A decision tree predicting loan repayment:** machine learning, not deep learning.
+* **A network recognising faces:** deep learning, not generative.
+* **An image generator:** generative, and built with deep learning.
+* **A chatbot:** generative and deep, usually wrapped in ordinary software with hand-written rules around it.
 
-A single product can sit in several dolls at once, so the useful question is about a particular *component*.
+The last line is the normal case. Real products mix layers, so ask what each **part** does.
 
-## Bench
+## Questions to test yourself
 
-```bench
-id: nested-circles
-title: AI, ML, DL and Generative AI
-fallback: Twelve example systems to sort into four groups: AI without learning, machine learning, deep learning, and generative AI. Each answer comes with a one-line reason.
-```
-
-**Try this**
-
-1. Place everything you are sure about first, then check. Which ones did you get wrong?
-2. Look at the three items you put in "AI, but not learning from data". What do they have in common?
-3. Think of a real product you use. Which groups do its parts fall into?
-
-**What you should notice:** the groups are nested, so you pick the smallest one that fits. A generative image model is also deep learning, also ML and also AI, but its most specific home is generative AI.
-
-## Where it appears in AI
-
-The rest of this knowledge base follows these dolls inwards: [[Machine Learning]], then [[Deep Learning]] and [[Neural Networks]], then [[Transformers]], [[Generative AI]] and [[LLMs]]. Classic, non-learning AI stays in this subject's [[Classic AI]] section.
-
-## Common pitfalls
-
-* **"AI" and "ML" are not synonyms.** Rule-based AI exists and is still widely used.
-* **Deep learning is not the only ML.** Simple models such as decision trees are often better on small tables of data.
-* **Generative AI is not all of AI.** Most deployed AI systems classify, predict or recommend. They do not create.
-* **The nesting is about method, not quality.** A deeper doll is not automatically better.
-
-## Quick check
-
-<details><summary>1. Is a hand-written rule-based expert system machine learning?</summary>
-No. It is AI, because it makes goal-directed decisions, but nothing is learned from data.
+<details><summary>Is every machine learning system a deep learning system?</summary>
+No. Decision trees, linear models and nearest-neighbour methods learn from data without any deep network.
 </details>
 
-<details><summary>2. Which is bigger: deep learning or machine learning?</summary>
-Machine learning is bigger. Deep learning is the part of it that uses many-layered neural networks.
-</details>
-
-<details><summary>3. Is a system that recognises cats in photos generative AI?</summary>
-No. It recognises (classifies) images; it does not create new ones. It is deep learning, not generative AI.
+<details><summary>Why is "generative AI" not simply a smaller circle inside deep learning?</summary>
+Because it is defined by producing new content, whatever the method. Most current examples are deep learning, but simple statistical text generators were generative without being deep.
 </details>
 
 ## Key terms
 
-* **Machine learning:** methods in which a system learns patterns from data instead of following hand-written rules.
-* **Neural network:** a model built from many simple connected units whose connection strengths are learned.
-* **Deep learning:** machine learning with neural networks that have many layers.
-* **Generative AI:** models that create new content such as text, images, audio or code.
-
-## Related
-
-[[What Counts as AI]] · [[Rules vs Learning]] · [[Machine Learning]] · [[Deep Learning]] · [[Generative AI]]
+* **Machine learning:** setting a system's behaviour from data.
+* **Deep learning:** machine learning with many-layered neural networks that learn their own features.
+* **Feature:** a property of the input that a model uses to decide.
+* **Generative AI:** AI that produces new content.
