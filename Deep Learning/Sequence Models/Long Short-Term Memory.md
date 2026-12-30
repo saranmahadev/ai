@@ -2,6 +2,10 @@ An **LSTM** keeps a second memory, the **cell state**, which changes only by for
 
 **You need:** [[Backpropagation Through Time]] and [[The Artificial Neuron and Activation Functions]].
 
+## The conveyor belt
+
+Think of the cell state as a belt running through time. At each step the forget gate can remove some of what is on it, the input gate can place something new, and nothing else touches it. What is not forgotten arrives unchanged.
+
 ## The equations
 
 Each gate is a sigmoid of the input and previous state, between 0 and 1.
@@ -30,6 +34,10 @@ forget gate 0.5: share left after 100 steps 7.89e-31
 forget gate 0.99: share left after 100 steps 0.366
 forget gate 1.0: share left after 100 steps 1
 ```
+
+## Reading the forget gate
+
+The share surviving 100 steps is the gate value to the power 100. At 0.5 it is 7.89e-31, at 0.99 still 0.366, at 1 everything. The gate is not fixed: the network learns, per number and per step, whether to keep or discard.
 
 ## The test that matters
 

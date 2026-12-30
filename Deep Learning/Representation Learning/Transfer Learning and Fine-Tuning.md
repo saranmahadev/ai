@@ -2,6 +2,10 @@ Start from a network already trained on a large task and adapt it to yours. With
 
 **You need:** [[Autoencoders]] and [[CNN Architectures: From LeNet to ResNet]].
 
+## What is being reused
+
+The early layers of a trained network detect strokes, edges and simple shapes that many tasks need. Reusing them means your few labels are spent only on what is new.
+
 ## Three strategies
 
 | Strategy | What trains |
@@ -104,6 +108,10 @@ for n in (25, 100, 300):
 ```
 
 With 25 labels the frozen features win; with 100, fine-tuning draws level or slightly ahead; by 300 training from scratch has caught up. **More data of your own shifts the balance towards adapting more.**
+
+## Reading the three rows
+
+At 25 labels, frozen features lead (0.44 against 0.33 from scratch): there are too few examples to adjust much safely. At 300, frozen is stuck at 0.60 while the others reach 0.75, because the frozen features cannot adapt to what the new digits need. These are single runs on a small task, so read the pattern, not the second decimal.
 
 ## In practice
 

@@ -2,6 +2,10 @@ One attention computation gives one way of looking. **Multi-head attention** run
 
 **You need:** [[Self-Attention from Scratch]] and [[Matrix Multiplication]].
 
+## Why more than one
+
+A word may need its subject, its adjective and the previous word at the same time. One set of weights must blend these into one average. Several heads can each look somewhere different, and W_O combines what they found.
+
 ## Split, attend, join
 
 With model width d and h heads, each head works in d/h dimensions. Their outputs are concatenated and mixed by one more matrix W_O.

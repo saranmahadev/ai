@@ -4,6 +4,10 @@ Recurrent networks pass information hand to hand, one step at a time. Self-atten
 
 ![A recurrent network links neighbours in a chain; attention links every pair directly.](_figures/paths.svg)
 
+## The telephone game
+
+In a recurrent network a fact from the first word reaches the hundredth only after 99 rewrites of a small state, any of which may lose it. With attention the hundredth word reads the first directly.
+
 ## The comparison
 
 | For n tokens of width d | RNN | Self-attention |
@@ -26,6 +30,10 @@ for n in (100, 1_000, 100_000):
 ```
 
 Below n = d attention is even cheaper; for very long inputs its quadratic cost dominates, which drives the efficient variants in [[Transformers]] and renewed interest in recurrence-like models.
+
+## Reading the operation counts
+
+At 100 tokens attention is cheaper than the RNN. At 100,000 it is 200 times dearer, since n² d outgrows n d². Yet it still often runs faster on a GPU for moderate lengths, because its work happens in parallel while the RNN's must wait step by step.
 
 ## Why it won
 

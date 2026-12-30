@@ -2,6 +2,10 @@ A **GRU** is a simpler gated cell: one state instead of two, and two gates inste
 
 **You need:** [[Long Short-Term Memory]] and [[The Artificial Neuron and Activation Functions]].
 
+## What the update gate does
+
+Each number of the state is a mix of its old value and a proposed new one, and z sets the mix. At z = 0 the old value is copied exactly, which is what carries information and gradient over long stretches.
+
 ## The equations
 
 $$z = \sigma(\cdot),\quad r = \sigma(\cdot),\quad \tilde h = \tanh\big(W x + U(r\odot h_{t-1})\big),\quad h_t = (1-z)\odot h_{t-1} + z\odot\tilde h$$
@@ -36,6 +40,10 @@ plain RNN     393,728
 GRU         1,181,184
 LSTM        1,574,912
 ```
+
+## Reading the two tables
+
+With z = 0 the state is unchanged, with z = 1 replaced, and with 0.5 halfway. The sizes follow from counting weight sets: a plain RNN has one, a GRU three and an LSTM four, hence roughly 0.39, 1.18 and 1.57 million parameters here.
 
 ## Which to use
 

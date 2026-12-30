@@ -4,9 +4,17 @@ To turn one sequence into another of a different length, an **encoder** reads th
 
 ![The encoder passes one fixed-size vector to the decoder, which produces the output one step at a time.](_figures/seq2seq.svg)
 
+## Two networks, one handover
+
+The encoder's only output is its final state. Everything the decoder will ever know about the input must be in that one vector.
+
 ## Training and use
 
 In training the decoder is given the correct previous symbol (**teacher forcing**). In use it must feed back its own guesses, so one early mistake can derail the rest. Choosing outputs: [[Greedy and Beam Search Decoding]].
+
+## Predict before reading
+
+The task is to write the input digits backwards. A person can do it with any length by looking again. What happens to a model that cannot look again, as the input grows from 5 to 40 digits?
 
 ## See the bottleneck
 

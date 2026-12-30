@@ -4,6 +4,10 @@ A **recurrent network** reads a sequence one step at a time, keeping a **hidden 
 
 ![The same cell applied at three time steps, passing its hidden state forward.](_figures/unroll.svg)
 
+## A running summary
+
+Read a sentence one word at a time, keeping notes of fixed size. After each word you rewrite the notes using the old notes and the new word. The hidden state is those notes, and the weights are the unchanging habit by which you rewrite them.
+
 ## The recurrence
 
 $$h_t = \tanh(W_{xh}x_t + W_{hh}h_{t-1} + b),\qquad y_t = W_{hy}h_t + c$$
@@ -41,6 +45,10 @@ id: rnn-unroll
 title: Unroll a recurrent network
 fallback: Change the inputs and weights and watch the hidden state step through the sequence.
 ```
+
+## Reading the two sequences
+
+With the 1 first, the state after three steps is small and fading, 0.18 and 0.35. With the 1 last, it is a fresh 0.76. So the state records order, and recent inputs more strongly than old ones.
 
 ## Why it suits sequences
 

@@ -2,6 +2,10 @@ A plain encoder-decoder squeezes the whole input into one vector. **Attention** 
 
 **You need:** [[Sequence-to-Sequence Models]] and [[Softmax and Cross-Entropy in Practice]].
 
+## Looking back instead of remembering
+
+A translator does not memorise a whole page and then write. They write a few words and glance back at the relevant part. Attention gives the decoder that glance, and learns where to aim it.
+
 ## Three steps per output
 
 With encoder states h₁…hₙ and decoder state s:

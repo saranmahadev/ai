@@ -40,6 +40,10 @@ alphabet: 16 characters
 
 **Perplexity** is the effective number of choices the model is unsure between. More context helps enormously on this repetitive text.
 
+## Reading the perplexities
+
+Guessing each character from frequencies alone is like choosing among about 11. One character of context brings it to 2.6, and seven to 1.17, almost no doubt. That works because the text repeats. In varied text most long contexts occur once or never, and their counts say nothing reliable.
+
 ## Why counting hits a wall
 
 * The number of possible contexts grows exponentially with n; most are never seen.

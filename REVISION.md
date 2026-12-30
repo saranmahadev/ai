@@ -188,3 +188,6 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Deep Learning: Training Deep Networks
 - [x] Deep Learning: Regularization and Generalization
 - [x] Deep Learning: Convolutional Neural Networks
+- [x] Deep Learning: Sequence Models
+- [x] Deep Learning: Attention and the Road to Transformers
+- [x] Deep Learning: Representation Learning

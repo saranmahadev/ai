@@ -2,6 +2,10 @@ A **probe** is a simple classifier trained on a layer's activations. If it succe
 
 **You need:** [[What Deep Networks Learn]] and [[Logistic Regression as a Classifier]].
 
+## Why probe
+
+A network's layers are unlabelled numbers. A probe asks a precise question of them: can a simple rule read property X from here?
+
 ## Which layer knows what
 
 Train a digit classifier, then probe each layer for four properties.

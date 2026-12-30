@@ -2,6 +2,10 @@ In **self-attention** every position of a sequence attends to every position of 
 
 **You need:** [[Attention as Dot Products]] and [[Encoder-Decoder Architectures with Attention]].
 
+## The library picture
+
+You bring a question (the query) to a shelf where each book has a label (its key) and contents (its value). You compare your question with every label, and take away a blend of contents weighted by how well the labels matched. Here every word is at once a reader and a book.
+
 ## Three roles from one input
 
 Each token vector x is mapped by three learned matrices:
@@ -45,6 +49,10 @@ rows sum to [1.0, 1.0, 1.0, 1.0]
 
 Row i shows where token i looks.
 
+## Reading the weight table
+
+Token 1 keeps 0.78 of its weight on itself. Token 4 puts 0.6 on token 2 and only 0.28 on itself, so its output is mostly token 2's value. These weights come from random matrices here; training is what makes them point somewhere useful.
+
 ## Why divide by √d
 
 A dot product of two random d-dimensional vectors has variance d. Large scores push the softmax to a single winner, where its gradient is nearly zero.
@@ -62,6 +70,10 @@ d=   4: score spread   2.0   largest weight 0.43   after scaling 0.24
 d=  64: score spread   8.0   largest weight 0.84   after scaling 0.24
 d=1024: score spread  32.0   largest weight 0.96   after scaling 0.25
 ```
+
+## Reading the spreads
+
+The score spread grows as √d: 2, 8, 32. Unscaled, the largest softmax weight climbs to 0.96 at d = 1024, so each token attends to one other and gradients almost vanish. Scaling holds it near 0.25 whatever the size.
 
 ## Masking the future
 

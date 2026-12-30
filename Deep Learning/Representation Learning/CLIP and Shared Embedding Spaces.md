@@ -4,6 +4,10 @@ Put images and text into **one** vector space, so that a picture and its caption
 
 ![An image encoder and a text encoder map into one space where matching pairs are close.](_figures/clip.svg)
 
+## Why this changes what a classifier is
+
+An ordinary classifier has a fixed list of outputs. Here the "classes" are just sentences, so a new class is added by writing its name.
+
 ## The idea
 
 [CLIP](https://arxiv.org/abs/2103.00020) (Radford and others, 2021) trained two encoders on 400 million image–caption pairs: in each batch, each image must pick out its own caption and each caption its own image.
@@ -92,6 +96,10 @@ seen pairs 1.00   never-seen pairs 0.64   chance 0.06
 ```
 
 The model chooses among all 16 captions, including pairs it never saw. It manages those far above chance but far below the seen ones: composing known parts is possible, and not automatic.
+
+## Reading the three numbers
+
+Seen colour-shape pairs are matched every time. Pairs never shown, such as a colour and shape combined for the first time, are matched 0.64 of the time, against 0.06 by chance. The model learned colour and shape partly as separate things, and only partly.
 
 ## Zero-shot classification
 

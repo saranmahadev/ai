@@ -77,6 +77,10 @@ def input_gradient(x, unit, layer=2):
 test accuracy 0.980
 ```
 
+## Turning training around
+
+Training holds the input fixed and adjusts weights to reduce the loss. Here the weights are held fixed and the **input** is adjusted, or examined, to see what raises a score.
+
 ## Saliency
 
 The gradient of the score for class 3 with respect to each pixel, for one image of a 3:
@@ -131,6 +135,10 @@ what class '0' likes:
     ########::
     ####::  ##
 ```
+
+## Reading the pictures
+
+The first grid shows the digit given. The second shows where adding or removing ink would raise the score for "3", which is not the same as the pixels the network "looked at". The invented "0" is a ragged ring: recognisably related, and nothing like a real digit, because nothing told the search to stay realistic.
 
 ## Caution
 

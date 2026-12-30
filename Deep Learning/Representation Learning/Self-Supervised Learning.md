@@ -13,6 +13,10 @@
 
 The task is a pretext. What is wanted is the representation learned on the way.
 
+## The trick
+
+Every sentence already contains thousands of exercises: cover a word, and the word under your thumb is the answer. No person has to label anything, so the amount of training data is limited only by the amount of data.
+
 ## How training data appears for free
 
 ```python

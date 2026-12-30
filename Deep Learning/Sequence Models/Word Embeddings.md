@@ -2,6 +2,10 @@
 
 **You need:** [[Embeddings and Similarity Search]] and [[Sequence-to-Sequence Models]].
 
+## Why negatives are needed
+
+If training only pulled real neighbours together, the easiest solution would be to give every word the same vector. Pushing random pairs apart forces the vectors to differ.
+
 ## Skip-gram with negative sampling
 
 For each real pair (word, neighbour), raise σ(u·v). For a few random "negative" words, lower it (Mikolov and others, [2013](https://arxiv.org/abs/1310.4546)).
@@ -45,6 +49,10 @@ eats   nearest: today 0.72, cook 0.68
 ```
 
 Nobody said which words are animals; their contexts did.
+
+## Reading the neighbours
+
+"Cat" sits by "dog" and "horse", "bread" by "soup" and "rice", because they appear in the same frames. "Eats" has weaker neighbours, 0.72 and 0.68, including "today": words that merely occur nearby can also end up close. Similarity here means "used alike", which is not the same as "means the same": opposites such as hot and cold are often near each other.
 
 ## Related methods and limits
 

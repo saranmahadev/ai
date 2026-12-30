@@ -8,6 +8,10 @@ A **GPT** is a stack of blocks of causal self-attention and feed-forward layers,
 
 Sentences where the verb must agree with a subject several words back: "the **dog** near the cats **is** tired". A model that looks only at recent words gets this wrong.
 
+## Follow one token
+
+A character id becomes a vector, gets its position added, passes through the blocks, where it gathers information from earlier characters and processes it, and ends as one score per character in the vocabulary. The highest scores are the likely next characters.
+
 ## The whole program
 
 ```python no-run
@@ -113,6 +117,10 @@ the foxs near the pig are old. the dogs behind the birds are old. the cows with 
 * The loss cannot reach zero: nouns and adjectives are chosen at random. What **can** be learned is spelling, word order and agreement.
 * Agreement needs attention to the subject, past a second noun that often has the other number.
 * (The toy grammar writes "foxs"; the model copies what it is shown.)
+
+## Reading the result
+
+The loss falls from 3.34, about ln of the number of characters, to 0.256 and barely moves after step 250. Agreement is measured separately, on 100% correct verbs, because a low loss could come from spelling alone. Always design a test for the ability you care about.
 
 ## Experiments
 

@@ -2,6 +2,10 @@ Layer by layer, a trained network re-describes its input so that the task become
 
 **You need:** [[Feature Visualization]] and [[Why Depth Helps]].
 
+## What "representation" means
+
+The same digit can be described as 64 pixel values or as the activations of some layer. A good description puts examples that should be treated alike close together, so that a simple rule can finish the job.
+
 ## Watch classes separate
 
 Compare how far apart different digits are with how spread out each digit is, at each layer.
@@ -84,6 +88,10 @@ Classes pull into tighter, better-separated clusters with depth.
 ## In image networks
 
 First-layer filters look like edges and colour blobs; middle layers respond to textures and parts; late layers to whole objects ([Zeiler and Fergus, 2013](https://arxiv.org/abs/1311.2901)). Similar early features appear across datasets, which is why transfer works.
+
+## Reading the separation
+
+The ratio rises at every step, from 1.30 on raw pixels to 3.34 at the output. No single layer does the work: each makes the classes a little easier to tell apart.
 
 ## Cautions
 

@@ -2,6 +2,10 @@ A forward RNN knows only the past. A **bidirectional** one adds a second pass fr
 
 **You need:** [[Gated Recurrent Units]] and [[Recurrent Neural Networks]].
 
+## Why the future helps
+
+In "she read the book" the sound of "read" is settled by what surrounds it, and in tagging a word's role often depends on what follows. When the whole sentence is already there, there is no reason to ignore its end.
+
 ## Both directions
 
 ```python

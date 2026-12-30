@@ -8,6 +8,10 @@ $$\frac{\partial h_T}{\partial h_k} = \prod_{t=k+1}^{T} \operatorname{diag}(1-h_
 
 One factor per step, and the same matrix each time. Its size shrinks or grows roughly geometrically.
 
+## Why a repeated factor is so unstable
+
+Multiplying by 0.8 eighty times gives about 2e-8, and by 1.2 eighty times about 2e6. A feedforward network has different matrices at each layer, which may partly balance. A recurrent one applies the **same** matrix, so any tendency compounds.
+
 ## Measure it
 
 How much does the state at the first step affect the state T steps later?
@@ -38,6 +42,10 @@ linear, ×1.2:   T=5:  2.5e+00   T=20:  3.8e+01   T=80:  2.2e+06
 ```
 
 With small weights the influence vanishes. With large weights and no tanh it explodes; tanh's saturation slows that growth enormously but does not give reliable control.
+
+## Reading the table
+
+At weights ×0.8 the first state's influence after 80 steps is 3.9e-09: the network cannot learn from an error there about what happened at the start. Without tanh and ×1.2 it is 2.2e+06, and one such gradient would wreck the weights.
 
 ## Truncation
 

@@ -2,6 +2,10 @@
 
 **You need:** [[Self-Supervised Learning]] and [[Embeddings and Similarity Search]].
 
+## Why push apart
+
+Pulling two views together is easy to satisfy by mapping everything to one point. The other examples in the denominator prevent that: the positive must be closer to the anchor than all of them.
+
 ## The loss
 
 For an anchor with its positive among a batch of others, with cosine similarity s and temperature τ (**InfoNCE**):
@@ -118,6 +122,10 @@ contrastive features  accuracy 0.70
 ```
 
 Learning that position and noise do not matter, without a single label, is worth a great deal.
+
+## Reading the two accuracies
+
+With only 50 labels, raw pixels give 0.24 and the learned features 0.70. The labels were the same. The difference is what was learned beforehand from unlabelled views: which changes to ignore.
 
 ## Ingredients that matter
 

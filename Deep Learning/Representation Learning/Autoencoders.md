@@ -4,6 +4,10 @@ An **autoencoder** learns to copy its input to its output through a narrow middl
 
 ![An input is squeezed by an encoder into a small code, then expanded by a decoder.](_figures/autoencoder.svg)
 
+## Why the narrow middle matters
+
+If the middle layer were as wide as the input, the network could pass values straight through and learn nothing. Forcing 64 numbers through 2 makes it keep what varies between examples and drop the rest.
+
 ## Against PCA
 
 A linear autoencoder with squared error finds the same subspace as [[Principal Component Analysis|PCA]]. Non-linear layers can bend it.
@@ -77,6 +81,10 @@ code size 8:  autoencoder 0.0154   PCA 0.0244
 ```
 
 At small code sizes the curved description reconstructs better.
+
+## Reading the errors
+
+With a code of 2 the autoencoder's error is 0.038 against PCA's 0.053, and with 8 it is 0.015 against 0.024. PCA can only use flat directions. The price is training time and settings to choose, where PCA has a direct solution.
 
 ## Variants
 

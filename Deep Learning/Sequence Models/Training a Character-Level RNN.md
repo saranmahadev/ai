@@ -2,6 +2,10 @@ Now train a recurrent network to predict the next character, then let it write.
 
 **You need:** [[Long Short-Term Memory]], [[Backpropagation Through Time]] and [[Language Models from N-grams to Networks]].
 
+## The training signal
+
+At every character the network predicts the next one and is told the truth. A long text gives millions of such lessons with no labelling.
+
 ## Model and training
 
 ```python
@@ -51,6 +55,10 @@ print(f"perplexity: first 100 steps {np.exp(np.mean(losses[:100])):.2f}, last 10
 ```output
 perplexity: first 100 steps 16.70, last 100 steps 1.01
 ```
+
+## What temperature does here
+
+The network outputs a score for each character. Dividing the scores by the temperature before turning them into probabilities sharpens them below 1 and flattens them above it, so high values pick unlikely characters and words come apart.
 
 ## Let it write
 

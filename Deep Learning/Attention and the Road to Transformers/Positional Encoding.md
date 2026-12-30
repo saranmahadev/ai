@@ -24,6 +24,10 @@ reordering inputs only reorders outputs: True
 
 "Dog bites man" and "man bites dog" would be indistinguishable.
 
+## Why waves
+
+A single position number would grow without bound and swamp the word's vector. Waves stay between −1 and 1. Fast ones distinguish neighbours, slow ones distant places, and together they give each position its own pattern, much as the digits of a clock do.
+
 ## Sinusoids
 
 Add to each token a vector of waves of many wavelengths:
@@ -57,6 +61,10 @@ id: position-wave
 title: Waves that mark position
 fallback: Move along the positions and dimensions and watch the sinusoidal code change.
 ```
+
+## Reading the similarities
+
+Comparing position 50 with itself and three positions further away gives 32.0, 30.9, 23.5, 18.9, and the same list elsewhere in the sequence. So the model can tell **how far apart** two words are in the same way anywhere, which is what grammar mostly depends on.
 
 ## Alternatives
 
