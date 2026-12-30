@@ -120,7 +120,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Tool Use and Function Calling
 - [x] Memory and State Management
 - [x] Multi-Agent Systems
-- [ ] Reflection and Self-Improvement
+- [x] Reflection and Self-Improvement
 - [ ] Agent Environments and Action Spaces
 - [ ] Evaluating Agents
 - [ ] Agent Safety and Governance
