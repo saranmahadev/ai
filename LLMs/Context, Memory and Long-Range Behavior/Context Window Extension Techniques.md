@@ -6,6 +6,10 @@ A model trained on 4,000 tokens has never seen position 30,000. Extending the wi
 
 [[Relative Position and RoPE|RoPE]] rotates vectors by angles proportional to position. Beyond the trained length the angle differences are new, and attention can misbehave badly.
 
+## The problem as a clock
+
+Each pair of dimensions in RoPE behaves like a clock hand turning at its own speed. Fast hands distinguish neighbours. Slow hands distinguish far-apart places. A model trained up to 4,000 positions has only seen the slow hands move through part of a turn, and beyond that it meets angles it never learned to read.
+
 ## Three fixes
 
 ```python
@@ -36,6 +40,10 @@ id: context-extension-rope
 title: Stretch the positions
 fallback: Compare rotation angles with and without interpolation beyond the trained length.
 ```
+
+## Reading the output
+
+Interpolation by a factor of 8 makes position 30,000 look like 3,750, inside the familiar range, at the price of steps one eighth as large between neighbours. With the larger base the slowest hand turns only 0.09 radians by position 30,000 instead of 4.00, so nothing unfamiliar happens, but that is a choice made **at training time**.
 
 ## The cost
 

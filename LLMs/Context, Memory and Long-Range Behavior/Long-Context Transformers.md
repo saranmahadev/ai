@@ -2,6 +2,10 @@ A longer context lets a model read a whole contract or code base at once. Two th
 
 **You need:** [[Sparse and Local (Windowed) Attention]] and [[IO-Aware Attention Computation]].
 
+## Why length is expensive
+
+In attention every token looks at every earlier one. Twice the text means four times the pairs. The cache grows only in step with the length, but it is held in fast memory for as long as the conversation lasts.
+
 ## Work grows with the square
 
 ```python
@@ -44,6 +48,10 @@ This often limits how many users a server can handle before arithmetic does.
 | cache size | [[Multi-Query and Grouped-Query Attention]], compressed or latent caches ([DeepSeek-V2](https://arxiv.org/abs/2405.04434)) |
 | one device is not enough | split the sequence across devices ([Ring Attention](https://arxiv.org/abs/2310.01889)) |
 | cost growing at all | [[State-Space Models and Mamba]] |
+
+## Reading the figures
+
+From 1,000 to 128,000 tokens the length grows 128-fold and the pairs about 16,000-fold. The cache at 128,000 tokens is 41.9 GB for **one** conversation, at about 0.33 MB per token in this shape, so a 80 GB accelerator already holding model weights could serve very few such users at once. This is why long requests are often priced higher.
 
 ## Accepting is not using
 

@@ -8,6 +8,10 @@ Two different questions: **can** the model do it, and **will** it do what it sho
 | Good direction | higher | fewer harmful failures, **and** few needless refusals |
 | Testing | try to get the **best** performance | try to **break** it |
 
+## Why one number misleads
+
+A model that refuses everything answers no harmful request and is useless. Safety has to be reported as two rates, and improving one by worsening the other is not progress.
+
 ## Both error rates
 
 ```python
@@ -32,6 +36,10 @@ id: capability-safety-tradeoff
 title: Two kinds of error
 fallback: Change the refusal behaviour and watch both error rates.
 ```
+
+## Reading the three policies
+
+Cautious lets through 1% of harmful requests and refuses 30% of harmless ones; eager does the opposite, 20% and 1%. With the weights used here, which count an answered harmful request as far worse, cautious scores lowest. Give a needless refusal more weight, as for a coding helper, and balanced could win. State the weights when you state the winner.
 
 ## A subtlety
 

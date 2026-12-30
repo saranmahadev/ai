@@ -2,6 +2,10 @@ The most useful benchmark is made of **your** task. A few hundred well-chosen ca
 
 **You need:** [[Leaderboards and Their Limits]] and [[LLM-as-Judge Evaluation]].
 
+## Why your own
+
+Public benchmarks test general ability. Your users ask about your products, in your formats, and the failures that matter to you are not in anyone else's list.
+
 ## Steps
 
 1. Collect **real** inputs, with consent and personal data removed.
@@ -48,6 +52,12 @@ pass safety | I cannot know that.
 ```
 
 The failure is instructive: the answer is right but breaks the format the check demands. Decide which you care about, and say so in the case.
+
+## Reading the harness
+
+Three cases pass and one fails: the model gave the right order id inside a sentence when the check wanted the bare id. Decide whether that is a real failure. If another program reads the output, it is; if a person does, loosen the check. Tests that fail for harmless reasons get ignored, and then real failures are ignored with them.
+
+In the comparison, only the cases where the two versions **differ** carry information: 14 to 4 would arise about 3% of the time if neither were better.
 
 ## Comparing two versions
 

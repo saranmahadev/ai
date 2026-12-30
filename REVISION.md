@@ -162,3 +162,5 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] LLMs: Scaling, Capacity and Emergence
 - [x] LLMs: Instruction Tuning and Alignment
 - [x] LLMs: Reasoning
+- [x] LLMs: Context, Memory and Long-Range Behavior
+- [x] LLMs: Evaluating LLMs

@@ -2,6 +2,10 @@ Human grading is slow. A strong model can grade answers against a rubric, at sca
 
 **You need:** [[Benchmark Contamination and Leakage]] and [[Constitutional AI and RLAIF]].
 
+## Why measure the judge
+
+A judge is another model producing another output. Before its scores decide anything, treat it as a measuring instrument: find its systematic errors and see how often it agrees with people.
+
 ## Known biases
 
 | Bias | The judge prefers |
@@ -44,6 +48,10 @@ both orders     {'A': '19%', 'B': '20%', 'tie': '61%'}
 ```
 
 Swapping removes the advantage and turns order-driven verdicts into ties.
+
+## Reading the figures
+
+Asked once with A first, A wins 73% of the time. Asked in both orders, neither wins more often and most comparisons become ties, showing that the first result came from position rather than quality. Agreement of 85% sounds high; kappa of 0.70 is the share of agreement **beyond** what chance would give, which is what matters when one verdict is much more common than the others.
 
 ## Make it trustworthy
 

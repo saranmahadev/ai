@@ -2,6 +2,10 @@ A ranking compresses many numbers into one order, and the order depends on choic
 
 **You need:** [[Capability Evaluation vs. Safety Evaluation]].
 
+## Scores are samples
+
+A benchmark is a sample of possible questions. Another sample of the same kind would give a somewhat different score, and the ± shows how different.
+
 ## Is the gap real?
 
 ```python
@@ -19,6 +23,10 @@ model B on 14000 questions: 84.8% ± 0.6%
 ```
 
 On 500 questions the two cannot be told apart.
+
+## Reading the intervals
+
+On 500 questions the ranges 86.1 ± 3.0 and 84.8 ± 3.1 overlap widely. On 14,000 the ranges are ± 0.6 and separate. The gap is the same 1.3 points; only the evidence changed. These intervals cover sampling of questions, not differences in prompting or settings, which can easily move a score by more than that.
 
 ## Weights change winners
 

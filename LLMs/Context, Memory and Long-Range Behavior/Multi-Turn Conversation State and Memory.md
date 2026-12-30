@@ -4,6 +4,10 @@ A chat model remembers nothing between calls. Each turn, the application sends t
 
 ![Each request contains the instructions, a summary of old turns, recent turns and the new message.](_figures/memory.svg)
 
+## Where the state lives
+
+The model holds nothing between calls; everything it "remembers" is what your application puts in the request. That gives you full control, and full responsibility for what gets dropped.
+
 ## The cost of full replay
 
 ```python
@@ -47,6 +51,10 @@ id: conversation-memory-cost
 title: Replay or summarise
 fallback: Compare tokens sent per turn under full replay and summarisation.
 ```
+
+## Reading the totals
+
+Turn 10 sends 3,500 tokens and turn 40 sends 12,500, but the running total goes from 21,500 to 266,000: four times the turns, over twelve times the tokens billed. After compaction the request holds one summary and the last six turns, whatever the conversation's length. Ask what would hurt to lose, for instance "the user is allergic to nuts" said at turn 3, and keep such facts in their own store rather than trusting the summary.
 
 ## Memory across sessions
 

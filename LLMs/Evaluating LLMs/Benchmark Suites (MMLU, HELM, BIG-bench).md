@@ -2,6 +2,10 @@ A **benchmark** is a fixed set of tasks and a scoring rule, so that different mo
 
 **You need:** [[Test-Time Compute Scaling]].
 
+## What a benchmark is for
+
+It makes comparison repeatable: everyone answers the same questions under the same rule. What it cannot tell you is how a model will do on work unlike those questions.
+
 ## The well-known ones
 
 | Benchmark | What it asks |
@@ -34,6 +38,10 @@ id: benchmark-category-breakdown
 title: Behind the average
 fallback: Compare two models by category and by overall score.
 ```
+
+## Reading the two models
+
+A and B both average 0.777. A is strong in maths and weaker in medicine; B is the reverse. For a medical assistant, B is clearly better, and the headline number says they are the same. Always open the per-subject table.
 
 ## Details that move a score
 

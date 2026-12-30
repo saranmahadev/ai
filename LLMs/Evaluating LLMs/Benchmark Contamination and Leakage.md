@@ -2,6 +2,10 @@ If test questions were in the training data, a high score may be **memory** rath
 
 **You need:** [[Benchmark Suites (MMLU, HELM, BIG-bench)]] and [[Data Deduplication and Quality Filtering]].
 
+## How it happens
+
+Benchmarks are published on the web, discussed in forums and copied into repositories, and models are trained on the web. No one has to cheat for test questions to end up in the data.
+
 ## Looking for overlap
 
 ```python
@@ -29,6 +33,10 @@ id: contamination-detection
 title: Find the overlap
 fallback: Edit a test item and see how much of it appears in the training text.
 ```
+
+## Reading the check
+
+The copied question matches all its six-word sequences. The reworded one matches none, although it is the same problem with the same answer. So an overlap scan shows contamination when it finds matches, and shows very little when it does not. The test with fresh questions looks at behaviour instead of text, which is why it catches more.
 
 ## Stronger checks
 

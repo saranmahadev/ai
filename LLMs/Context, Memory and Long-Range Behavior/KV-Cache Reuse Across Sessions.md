@@ -2,6 +2,10 @@ Many requests begin with the same text: a system prompt, a long document, the ea
 
 **You need:** [[KV-Caching for Autoregressive Inference]] and [[Multi-Turn Conversation State and Memory]].
 
+## Why a prefix and not any overlap
+
+The stored keys and values of token 100 were computed from tokens 1 to 100. If any earlier token differs, they describe a different text and cannot be used, even though token 100 itself is the same.
+
 ## Only an identical prefix
 
 ```python
@@ -33,6 +37,10 @@ id: kv-cache-session-reuse
 title: Reuse the prefix
 fallback: Change how much of a request matches the cache and see the work saved.
 ```
+
+## Reading the two cases
+
+With the same instructions first, 5,009 of 5,014 tokens are reused and only the new question is processed. Adding a date at the top reuses nothing: one small change at the start costs the whole prompt again. Caches are also usually kept only for a limited time, and must not be shared between users who should not see each other's text.
 
 ## Arrange prompts for it
 

@@ -12,6 +12,10 @@ Normal tests assume cooperative users. Safety tests must assume someone **trying
 
 [HarmBench](https://arxiv.org/abs/2402.04249) is one standard framework for comparing attacks and defences.
 
+## Why ordinary testing misses it
+
+Attackers choose their inputs, adapt after each refusal and can try thousands of times. A test set of polite, typical requests says almost nothing about that.
+
 ## Attack success grows with attempts
 
 ```python
@@ -31,6 +35,10 @@ A rate that looks small is not small against a persistent attacker. Report the a
 ## Practise responsibly
 
 Test systems you own or are authorised to test, report what you find to the maintainer, and fix by layers: model training, input and output filters, and limited tool permissions ([[Guardrails and Deployment-Time Safety Filters]]).
+
+## Reading the table
+
+The chance of at least one success in n tries is 1 − (1 − p)ⁿ. At one in a thousand per try, a single attempt almost always fails, yet 1,000 attempts succeed 63% of the time. Real tries are not independent: an adaptive attacker learns from each refusal and does better, while repeating one prompt does worse. Rate limits and monitoring reduce n, which lowers the risk without changing the model.
 
 ## Practise
 

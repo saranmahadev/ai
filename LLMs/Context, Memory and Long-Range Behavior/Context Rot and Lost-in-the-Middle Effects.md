@@ -8,6 +8,10 @@ Where information sits in a long prompt can change whether the model uses it.
 
 Those are 2023 models. Newer ones have improved, but the size of the effect varies by model and task, so measure yours.
 
+## Why this matters in practice
+
+It is easy to assume that anything inside the window is used equally well. If that is false, a pipeline that stuffs in forty passages can do worse than one that sends five, and the failure is silent: the model simply answers as though the fact were not there.
+
 ## Test it yourself
 
 Hide one fact at different depths in filler, ask for it, and score:
@@ -32,6 +36,10 @@ depth 1.0: needle at character 98,000 of 98,081
 ```
 
 Send each prompt to the model many times with different codes and plot accuracy against depth. A single repeated sentence is an **easy** version; realistic distractors that look like the answer are much harder.
+
+## Reading the setup
+
+The program only builds the prompts: the same fact at the start, middle and end of about 98,000 characters. The measurement needs a model. To make it meaningful, use a fact the model cannot guess, repeat each depth many times, vary the total length as well as the depth, and include look-alike sentences with other codes.
 
 ## What helps
 
