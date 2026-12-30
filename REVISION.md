@@ -68,8 +68,8 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 ## Transformers
 
 - [x] Tokenization
-- [ ] Embeddings and Masking
-- [ ] The Transformer Block
+- [x] Embeddings and Masking
+- [x] The Transformer Block
 - [ ] Positional Information Beyond Sinusoids
 - [ ] Architectural Families
 - [ ] Efficient and Scaled Attention
