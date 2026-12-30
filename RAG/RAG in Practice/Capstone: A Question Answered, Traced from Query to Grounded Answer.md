@@ -1,92 +1,86 @@
-Every stage this subject covered separately — retrieving by similarity, re-ranking for accuracy, assembling context sensibly, generating with citations — is usually described one at a time, with its own worked example. This capstone follows one real question through all four stages in order, reusing the exact same functions each earlier topic already verified, so the whole pipeline's numbers connect end to end.
+One question, followed through every stage, with each intermediate result printed.
 
-**You need:** [[Dense Retrieval]], [[Re-Ranking Retrieved Results]], [[Context Assembly and Ordering]], [[Grounded Generation and Faithfulness]].
+**You need:** [[Dense Retrieval]], [[Re-Ranking Retrieved Results]], [[Context Assembly and Ordering]] and [[Grounded Generation and Faithfulness]].
 
-## The question it answers
+## The trace
 
-"What does a question actually go through, in order, from arriving as text to becoming a grounded, cited answer?" Four stages, each one this subject already covered in depth: embedding the query and retrieving the closest documents by similarity; re-ranking that shortlist with a more careful, joint relevance score; assembling the kept passages into context, aware of where each one lands; and generating an answer whose claims are checked against — and cited to — what was actually retrieved.
+```python
+docs = {
+    "leave":    "Employees get 24 days of paid leave each year. Unused leave of up to 5 days carries over to March.",
+    "remote":   "Staff may work remotely up to 3 days a week. Remote work abroad needs approval from HR.",
+    "expenses": "Meals on business travel are reimbursed up to 1500 rupees a day. Submit receipts within 30 days.",
+    "laptop":   "Lost or stolen laptops must be reported to the security desk within 24 hours.",
+    "parental": "New parents receive 26 weeks of paid parental leave.",
+    "training": "Each employee has an annual learning budget of 40000 rupees for courses and books.",
+}
+import numpy as np
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.decomposition import TruncatedSVD
 
-## Intuition
+names = list(docs)
+words = TfidfVectorizer(stop_words="english")                        # exact words
+letters = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5))    # word pieces: meal ~ Meals
+W, L = words.fit_transform(docs.values()), letters.fit_transform(docs.values())
 
-A research assistant handling one question does roughly these same four things in order: skims the shelf for the books that look most relevant, reads the few that seem promising more carefully to judge which is actually best, lays out notes from the best ones in a sensible order, and then writes an answer that cites exactly which note supports each claim — rather than writing from memory and hoping it happens to line up with what was actually read.
+def rank(vectorizer, matrix, question):
+    scores = (matrix @ vectorizer.transform([question]).T).toarray().ravel()
+    return scores, [names[i] for i in np.argsort(-scores)]
 
-## Definition and notation
+def retrieve(question, k=2):
+    word_scores, by_word = rank(words, W, question)
+    piece_scores, by_piece = rank(letters, L, question)
+    fused = {n: 1 / (60 + by_word.index(n)) + 1 / (60 + by_piece.index(n)) for n in names}
+    best = max(word_scores.max(), piece_scores.max())
+    return sorted(names, key=lambda n: -fused[n])[:k], float(best)
 
-```text
-stage 1: embed + retrieve   — cosine similarity against the whole collection, keep the top few
-stage 2: re-rank            — a more careful joint score over just the kept shortlist
-stage 3: assemble           — place the kept passages into context, aware of position effects
-stage 4: generate + cite    — answer, then check each claim against what was retrieved
+import re
+question = "What is the daily meal limit when travelling?"
+
+hits, best = retrieve(question, k=3)
+print("1. retrieved:", hits, f"best score {best:.2f}")
+
+terms = lambda s: {w[:4] for w in re.findall(r"[a-z]+", s.lower()) if len(w) > 2} - {"the", "what", "when", "for"}
+hits = sorted(hits, key=lambda n: -len(terms(question) & terms(docs[n])))[:2]        # a simple re-ranker
+print("2. re-ranked:", hits)
+
+context = "\n".join(f"[{n}] {docs[n]}" for n in hits)
+print("3. context:\n" + context)
+
+answer = "Meals are reimbursed up to 1500 rupees a day [expenses]."     # written here in place of a model
+print("4. answer:", answer)
+
+cited = re.findall(r"\[(\w+)\]", answer)
+numbers = re.findall(r"\d+", answer)
+supported = all(c in hits for c in cited) and all(n in docs[cited[0]] for n in numbers)
+print("5. citation and numbers verified:", supported)
 ```
 
-## A worked example
-
-The question "how long do refunds take," traced through all four stages using the exact numbers already verified earlier in this subject:
-
-```text
-stage 1 (embed + retrieve): query vs. 4 documents by cosine similarity
-  top 2: "refund timeline" (0.998), "returns policy" (0.998)
-
-stage 2 (re-rank): a joint relevance score re-orders the shortlist
-  "refund timeline" (0.97) now clearly ahead of "returns policy" (0.80)
-
-stage 3 (assemble): with only 2 passages to place, both sit at context edges —
-  neither falls into a lost-in-the-middle position
-
-stage 4 (generate + cite): "Refunds take 5 business days."
-  cited to "refund timeline" (similarity 0.9997) — fully grounded
+```output
+1. retrieved: ['leave', 'expenses', 'remote'] best score 0.30
+2. re-ranked: ['expenses', 'leave']
+3. context:
+[expenses] Meals on business travel are reimbursed up to 1500 rupees a day. Submit receipts within 30 days.
+[leave] Employees get 24 days of paid leave each year. Unused leave of up to 5 days carries over to March.
+4. answer: Meals are reimbursed up to 1500 rupees a day [expenses].
+5. citation and numbers verified: True
 ```
 
-Retrieval alone couldn't have told you "refund timeline" was more reliable than "returns policy" — that's what re-ranking's joint score adds. Assembly mattered less here only because there were just two passages to place; with more, their positions would have mattered the way [[Context Assembly and Ordering]] already showed. The final claim's citation confirms the answer didn't drift from what was actually retrieved.
+## What could have gone wrong at each step
 
-## Bench
+1. Retrieval misses the passage: check recall on a test set.
+2. Re-ranking drops it: compare with and without.
+3. Context is truncated: count tokens.
+4. The model adds a claim: verify claims.
+5. The check passes a subtle error: sample answers for human review.
 
-```bench
-id: rag-capstone
-title: One question, every stage of this subject
-fallback: Step one question through retrieval, re-ranking, assembly and grounded generation, reusing this subject's own verified functions at each stage.
-```
+From here, [[Agents]] lets a model decide which of these steps to take, and when.
 
-**Try this**
+## Practise
 
-1. Step through all four stages and read each one's own number.
-2. Compare the retrieval ranking (stage 1) against the re-ranked order (stage 2) — notice the shortlist's membership didn't change, only its order.
-3. Reset and imagine skipping stage 4's citation check — would you be able to tell, just from reading the answer, whether it was actually grounded?
-
-**What you should notice:** each stage's number was independently verified earlier in this subject — this capstone doesn't introduce new mechanics, it chains the same four mechanisms together in the order they actually happen.
-
-## Where it appears in AI
-
-* **Stage 1 reuses [[Dense Retrieval]] exactly**, stage 2 reuses [[Re-Ranking Retrieved Results]]'s own worked example, stage 3 reuses [[Context Assembly and Ordering]]'s reasoning, and stage 4 reuses [[Grounded Generation and Faithfulness]]'s citation mechanism — nothing here is new mechanics, only the ordering.
-* **[[Common RAG Failure Modes]] names a specific failure for each of these stages** — this capstone is what the pipeline looks like when every stage works as intended, the reference case those failure modes deviate from.
-* **[[Production RAG Pipeline Architecture]] is this same four-stage shape, with the operational concerns (latency, cost, caching) layered on top.**
-
-## Common pitfalls
-
-* **Treating these four stages as interchangeable or reorderable.** Each stage assumes the previous one already happened — re-ranking assumes a shortlist retrieval already produced; generation assumes context assembly already placed the passages it's meant to cite.
-* **Expecting retrieval's similarity scores to directly predict re-ranking's verdict.** The worked example's stage 1 and stage 2 scores aren't on the same scale and aren't meant to be compared directly — re-ranking's whole purpose is to look more carefully than retrieval's cheap first pass could.
-* **Assuming a fully grounded final answer means the pipeline is working perfectly everywhere.** This worked example traces a case where every stage succeeds — a real system also needs the failure-mode handling ([[Corrective RAG]], permission filtering, conflict resolution) covered elsewhere in this subject for when a stage doesn't go this cleanly.
-
-## Quick check
-
-<details><summary>1. Why does stage 2's re-ranking matter here if stage 1 already retrieved the same two documents?</summary>
-Retrieval's cosine similarity scores for the two documents are nearly identical (0.998 vs. 0.998), barely distinguishing them; re-ranking's joint score reveals a much clearer gap (0.97 vs. 0.80), correctly identifying which of the two is actually the stronger source.
-</details>
-
-<details><summary>2. Why does context assembly (stage 3) matter less in this specific worked example than it generally would?</summary>
-With only two passages to place, both necessarily sit at the edges of the context rather than in a lost-in-the-middle position — assembly order would matter more with a longer list of passages, as [[Context Assembly and Ordering]]'s own worked example shows.
-</details>
-
-<details><summary>3. What would it mean if stage 4's citation check had found no supporting passage for the generated claim?</summary>
-It would mean the generated answer drew on something other than what was actually retrieved — exactly the ungrounded-claim problem [[Grounded Generation and Faithfulness]] measures, and a signal that the answer shouldn't be trusted as retrieval-backed.
+<details><summary>Which stage would you log to debug a complaint a week later?</summary>
+All of them: question, retrieved ids, final prompt, answer and versions.
 </details>
 
 ## Key terms
 
-* **End-to-end trace:** following one request through every stage of a pipeline in order, rather than examining each stage in isolation.
-* **Shortlist:** the reduced set of candidates retrieval passes on to re-ranking.
-* **Grounded answer:** a generated answer whose claims are verifiably supported by retrieved context.
-
-## Related
-
-[[Dense Retrieval]] · [[Re-Ranking Retrieved Results]] · [[Grounded Generation and Faithfulness]]
+* **Trace:** the recorded path of one request through the system.
