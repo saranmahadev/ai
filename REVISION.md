@@ -59,8 +59,8 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 
 - [x] Biological and Historical Foundations
 - [x] Energy-Based Networks
-- [ ] Layer-Wise and Unsupervised Pretraining
-- [ ] Self-Organization and Competitive Learning
+- [x] Layer-Wise and Unsupervised Pretraining
+- [x] Self-Organization and Competitive Learning
 - [ ] Spiking and Neuromorphic Computing
 - [ ] Alternative Architectures
 - [ ] Neural Networks in Practice

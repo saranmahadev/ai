@@ -1,104 +1,118 @@
-[[Deep Belief Networks|The previous topic]] stacked RBMs, each trained by contrastive divergence. The exact same greedy, one-frozen-layer-at-a-time idea works with a different building block: an [[Autoencoders|autoencoder]], trained by ordinary backpropagation on its own reconstruction error instead of contrastive divergence. This was the second major route into pretraining deep networks before end-to-end training of very deep nets was standard practice.
+The same layer-by-layer recipe works with **autoencoders**, which are simpler than RBMs: train each to reconstruct the layer below.
 
-**You need:** [[Autoencoders]], [[Deep Belief Networks]].
+**You need:** [[Autoencoders]] and [[Deep Belief Networks]].
 
-## The question it answers
+## The recipe
 
-"Does greedy, layer-wise pretraining require energy-based models like RBMs specifically, or does the same idea work with any unsupervised building block?" It works with any unsupervised building block that compresses and reconstructs its input — an autoencoder trained with ordinary gradient descent on reconstruction error does the same job as a greedily-trained RBM, with no sampling or energy function involved at all.
+1. Train an autoencoder on the inputs; keep its encoder.
+2. Encode the data, and train a second autoencoder on the codes.
+3. Repeat, stack the encoders, add a classifier and fine-tune everything.
 
-## Intuition
+[Bengio and others (2006)](https://papers.nips.cc/paper/2006/hash/5da713a690c067105aeb2fae32403405-Abstract.html) studied this; adding noise (denoising autoencoders, [Vincent and others, 2008](https://doi.org/10.1145/1390156.1390294)) improved it.
 
-Train a small autoencoder to compress a pattern down to a bottleneck and reconstruct it well. Once it reconstructs well, throw away the decoder and keep only the encoder's output — the **code** — as a compressed description of the input. Now train a *second* autoencoder whose job is to compress and reconstruct *that code*, not the original data. Stack as many of these as you like, each one trained independently on the previous one's code, each one frozen once it's done.
+## Measure it, and the modern alternative
 
-## Definition and notation
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+digits = load_digits()
+X, y = digits.data / 16.0, digits.target
+rng = np.random.default_rng(0)
+order = rng.permutation(1797)
+tr, te = order[:1200], order[1200:]
+sig = lambda z: 1 / (1 + np.exp(-z))
 
-```text
-1. Train autoencoder₁ (encoder + decoder) on raw data v, minimizing reconstruction
-   error ‖v − decoder(encoder(v))‖². Freeze the encoder.
-2. Compute code₁ = encoder₁(v) for every data point — this is layer 2's "data".
-3. Train autoencoder₂ on {code₁}, minimizing its own reconstruction error.
-   Freeze its encoder.
-4. Repeat for as many layers as wanted.
+def random_layers(sizes, seed):
+    r = np.random.default_rng(seed)
+    return [[r.normal(0, 1 / np.sqrt(a), (a, b)), np.zeros(b)] for a, b in zip(sizes, sizes[1:])]
+
+def fine_tune(layers, rows, steps=3000, lr=0.5):
+    """Ordinary backpropagation through sigmoid layers, then a softmax output."""
+    layers = [[W.copy(), b.copy()] for W, b in layers] + [[np.zeros((layers[-1][0].shape[1], 10)), np.zeros(10)]]
+    r = np.random.default_rng(1)
+    def forward(x):
+        hs = [x]
+        for W, b in layers[:-1]:
+            hs.append(sig(hs[-1] @ W + b))
+        return hs, hs[-1] @ layers[-1][0] + layers[-1][1]
+    for _ in range(steps):
+        i = rows[r.integers(0, len(rows), 20)]
+        hs, z = forward(X[i])
+        d = np.exp(z - z.max(1, keepdims=True))
+        d /= d.sum(1, keepdims=True)
+        d[np.arange(20), y[i]] -= 1
+        d /= 20
+        for k in range(len(layers) - 1, -1, -1):
+            W, b = layers[k]
+            gW, gb = hs[k].T @ d, d.sum(0)
+            if k:
+                d = (d @ W.T) * hs[k] * (1 - hs[k])
+            W -= lr * gW
+            b -= lr * gb
+    return np.mean(forward(X[te])[1].argmax(1) == y[te])
+
+sizes = [64, 64, 64, 64, 64]                              # four hidden sigmoid layers
+
+def autoencoder(data, hidden, steps=2000):
+    n = data.shape[1]
+    W, b, V, c = rng.normal(0, 1 / np.sqrt(n), (n, hidden)), np.zeros(hidden), rng.normal(0, 1 / np.sqrt(hidden), (hidden, n)), np.zeros(n)
+    for _ in range(steps):
+        x = data[rng.integers(0, len(data), 20)]
+        noisy = x * (rng.random(x.shape) > 0.2)            # denoising: blank some inputs
+        h = sig(noisy @ W + b)
+        out = sig(h @ V + c)
+        d_out = (out - x) / 20                             # cross-entropy gradient
+        d_h = (d_out @ V.T) * h * (1 - h)
+        V -= 0.5 * h.T @ d_out; c -= 0.5 * d_out.sum(0)
+        W -= 0.5 * noisy.T @ d_h; b -= 0.5 * d_h.sum(0)
+    return [W, b]
+
+pretrained, data = [], X[tr]
+for hidden in sizes[1:]:
+    W, b = autoencoder(data, hidden)
+    pretrained.append([W, b])
+    data = sig(data @ W + b)
+
+for n in (100, 1200):
+    plain, pre = [], []
+    for seed in range(3):
+        rows = np.random.default_rng(seed).choice(tr, n, replace=False)
+        plain.append(fine_tune(random_layers(sizes, seed), rows))
+        pre.append(fine_tune(pretrained, rows))
+    print(f"{n:4} labels:  random start {np.mean(plain):.2f}   pretrained {np.mean(pre):.2f}")
 ```
 
-Unlike [[Deep Belief Networks]], there is no Gibbs sampling and no energy function anywhere in this process — every layer is trained by plain backpropagation on a plain squared-error loss, exactly as in [[Autoencoders]], just applied one layer at a time instead of end to end.
-
-## A worked example
-
-The same four patterns as the previous two topics, `[1,1,0,0], [1,0,1,0], [0,0,1,1], [0,1,0,1]`. Train a 4→3→4 autoencoder (bottleneck of 3) by gradient descent on reconstruction error:
-
-```text
-after training:  mean reconstruction error ≈ 0.0042   (very low — 3 units is enough to nearly rebuild 4)
+```output
+ 100 labels:  random start 0.16   pretrained 0.91
+1200 labels:  random start 0.09   pretrained 0.98
 ```
 
-Freeze its encoder and compute the 3-number code for pattern `v = [1, 1, 0, 0]`:
+Now the same data with today's defaults, no pretraining: ReLU layers, suitable initial weights, and Adam.
 
-```text
-code₁ = encoder₁(v) ≈ [0.020, 0.605, 0.978]
+```python
+from sklearn.neural_network import MLPClassifier
+for n in (100, 1200):
+    scores = []
+    for seed in range(3):
+        rows = np.random.default_rng(seed).choice(tr, n, replace=False)
+        net = MLPClassifier((64, 64, 64, 64), random_state=seed, max_iter=400).fit(X[rows], y[rows])
+        scores.append(net.score(X[te], y[te]))
+    print(f"{n:4} labels, ReLU and Adam, random start: {np.mean(scores):.2f}")
 ```
 
-Train a second autoencoder, 3→2→3, on all four patterns' `code₁` vectors:
-
-```text
-after training:  mean reconstruction error ≈ 0.171   (higher — compressing 3 numbers into 2 loses more)
+```output
+ 100 labels, ReLU and Adam, random start: 0.86
+1200 labels, ReLU and Adam, random start: 0.98
 ```
 
-Pushing the same pattern's `code₁` through this second encoder:
+With all the labels, modern training needs no pretraining, which is why the layer-wise recipe left everyday use. With only 100 labels the pretrained network is still ahead, because it also learned from 1,100 unlabelled images. That advantage is what [[Self-Supervised Learning]] exploits today.
 
-```text
-code₂ = encoder₂(code₁) ≈ [0.012, 0.634]
-```
+## Practise
 
-The second layer's reconstruction error is noticeably higher than the first's — compressing to 2 numbers from 3 is a tighter bottleneck than compressing to 3 from 4, and the training reveals exactly that trade-off without needing to be told it in advance.
-
-## Bench
-
-```bench
-id: stacked-ae
-title: Stack two autoencoders, one frozen layer at a time
-fallback: Train a small autoencoder on raw data, freeze its encoder, then train a second autoencoder on the first one's codes, and watch the reconstruction error and a chosen pattern's code at each layer.
-```
-
-**Try this**
-
-1. Train the first autoencoder and watch its reconstruction error fall.
-2. Train the second autoencoder on the first one's codes and compare its final error.
-3. Compare each pattern's two-layer code against its raw form.
-
-**What you should notice:** the second layer's reconstruction error is consistently higher than the first's here, because it works with a smaller bottleneck on already-compressed input — a direct, measurable cost of stacking.
-
-## Where it appears in AI
-
-* **It is functionally the same pretraining idea as [[Deep Belief Networks]]**, built from backpropagation and reconstruction error instead of contrastive divergence and energy functions — proof that greedy layer-wise pretraining was never tied to RBMs specifically.
-* **It is a direct ancestor of [[Autoencoders|the autoencoder]] as covered in [[Deep Learning]]** today, which is almost always trained end to end rather than stacked, for the same reason DBNs fell out of favour — see [[Choosing Classical vs Modern Approaches]].
-* **The code-quality trade-off in the worked example (tighter bottleneck, higher error) is the same bias–variance-flavoured trade-off** that appears throughout [[Machine Learning]] wherever a model is forced to compress information.
-
-## Common pitfalls
-
-* **Assuming a stacked autoencoder needs an energy function.** It does not — ordinary backpropagation on reconstruction error, applied one layer at a time, is sufficient.
-* **Expecting every layer's reconstruction error to be similar.** Each layer has a different bottleneck size relative to its input, so errors are not directly comparable across layers.
-* **Treating the decoder as useful after pretraining.** Only the encoder is kept and stacked; this is also why the decoder only has to get the current layer's reconstruction right, not any earlier layer's.
-
-## Quick check
-
-<details><summary>1. What is kept from each trained autoencoder when stacking, and what is discarded?</summary>
-The encoder is kept (to produce the next layer's input); the decoder is discarded once that layer's training is finished.
-</details>
-
-<details><summary>2. How does a stacked autoencoder's training signal differ from a deep belief network's?</summary>
-It uses ordinary backpropagation on a reconstruction-error loss; a DBN uses contrastive divergence on an energy function, with no backpropagation in the pretraining stage.
-</details>
-
-<details><summary>3. In the worked example, why was the second layer's reconstruction error higher than the first's?</summary>
-It had to compress its 3-number input down to only 2 numbers, a tighter bottleneck relative to its input than the first layer's 4-to-3 compression.
+<details><summary>Why is the encoder kept and the decoder thrown away?</summary>
+The classifier needs the path from input to representation only.
 </details>
 
 ## Key terms
 
-* **Code:** the compressed, encoder-only output of a trained autoencoder, used as the next layer's input.
-* **Bottleneck:** the smallest layer of an autoencoder, forcing it to compress rather than copy its input.
-* **Reconstruction error:** the squared difference between an autoencoder's input and its decoded output, minimized during training.
-
-## Related
-
-[[Deep Belief Networks]] · [[Autoencoders]] · [[Contrastive Divergence]]
+* **Fine-tuning:** adjusting all pretrained weights together on the final task.

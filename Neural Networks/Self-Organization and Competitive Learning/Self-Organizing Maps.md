@@ -1,98 +1,76 @@
-Give a grid of units nothing but unlabelled data points, and a rule that says "move the unit closest to each point a little closer, and drag its neighbours along too" — and the grid gradually arranges itself to mirror the shape of the data, with nearby grid cells responding to similar inputs. That arrangement is a self-organizing map (SOM).
+A **self-organizing map** arranges units on a grid so that neighbouring units respond to similar inputs. It turns high-dimensional data into a picture, with no labels.
 
 **You need:** [[Norms and Distance]].
 
-## The question it answers
+![The unit closest to an input wins; it and its grid neighbours move towards the input.](_figures/som.svg)
 
-"How can a fixed grid of units learn to lay itself out so that nearby units respond to similar inputs, with no labels and no target output at all?" By competition with a twist: for each input, find the single unit whose weight vector is closest (the **best-matching unit**, or BMU), then move *that unit and its grid neighbours* toward the input — the neighbours just a little less than the winner itself.
+## The rule
 
-## Intuition
-
-Picture a grid of units, each holding a point in the same space as the data, scattered randomly at first. Show the map one data point at a time. Each time, the closest unit "wins" and gets pulled toward that point — and because its neighbours on the grid get pulled too (by a shrinking amount, the further away they are), the whole neighbourhood drifts together. Over many data points, units that keep winning for similar inputs end up near each other on the grid, and the grid as a whole stretches and folds to cover the shape the data actually occupies.
-
-## Definition and notation
-
-Each grid unit `i` holds a weight vector `wᵢ`, the same dimension as the data. For an input `x`:
-
-```text
-BMU(x) = argmin_i ‖wᵢ − x‖              (the closest unit, by Euclidean distance)
-
-update, for every unit i within radius r of the BMU on the grid:
-  influence(i) = exp(−dist_grid(i, BMU)² / (2r²))
-  wᵢ ← wᵢ + η · influence(i) · (x − wᵢ)
-```
-
-Units farther than `r` on the grid are left unchanged. Both the learning rate `η` and the radius `r` are typically shrunk over training, so the map makes large, coarse adjustments early and fine, local ones later.
-
-## A worked example
-
-A tiny 1D chain of four units with 2D weight vectors, `w₀=[0.1,0.1], w₁=[0.4,0.6], w₂=[0.8,0.2], w₃=[0.9,0.9]`, shown the input `x = [0.5, 0.5]`, with `η = 0.5` and `r = 1`:
-
-```text
-distances to x: ‖w₀−x‖=0.566, ‖w₁−x‖=0.141, ‖w₂−x‖=0.361, ‖w₃−x‖=0.566
-BMU = unit 1 (closest)
-
-grid distances from unit 1: unit0=1, unit1=0, unit2=1, unit3=2
-
-unit 0 (dist 1, within radius): influence = exp(−1/2) ≈ 0.607
-  w₀ ← [0.1,0.1] + 0.5×0.607×([0.5,0.5]−[0.1,0.1]) ≈ [0.221, 0.221]
-unit 1 (dist 0, the winner): influence = 1
-  w₁ ← [0.4,0.6] + 0.5×1×([0.5,0.5]−[0.4,0.6]) = [0.450, 0.550]
-unit 2 (dist 1, within radius): influence ≈ 0.607
-  w₂ ← [0.8,0.2] + 0.5×0.607×([0.5,0.5]−[0.8,0.2]) ≈ [0.709, 0.291]
-unit 3 (dist 2, outside radius r=1): unchanged, stays [0.9, 0.9]
-```
-
-One input moved three of the four units toward it — most for the winner, less for its neighbours, and not at all for the unit too far away on the grid.
-
-## Bench
+For each input: find the unit whose weight vector is closest (the **winner**), then move the winner **and its grid neighbours** towards the input, by less the farther they are on the grid. Shrink the step and the neighbourhood over time.
 
 ```bench
 id: som-train
-title: Watch a grid of units organize itself
-fallback: Feed a self-organizing map random points from a chosen 2D shape, one at a time, and watch the grid of units bend to cover that shape.
+title: Watch a map unfold
+fallback: Step through training and watch the grid stretch over the data.
 ```
 
-**Try this**
+## A map of handwritten digits
 
-1. Step through single updates and watch which unit wins and how far its neighbours move.
-2. Run many steps and watch the whole grid stretch to cover the data's shape.
-3. Shrink the neighbourhood radius partway through and see updates become more local.
+Each cell shows which digit it most often wins:
 
-**What you should notice:** nearby units on the grid end up responding to nearby regions of the data space — the grid's own 1D or 2D layout comes to mirror the structure of the data, entirely from local, competitive updates.
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+digits = load_digits()
+X, y = digits.data / 16.0, digits.target
+rng = np.random.default_rng(0)
+side = 8
+grid = np.array([(r, c) for r in range(side) for c in range(side)])
+units = X[rng.choice(len(X), side * side)].copy()
 
-## Where it appears in AI
+steps = 6000
+for t in range(steps):
+    x = X[rng.integers(len(X))]
+    win = np.argmin(((units - x) ** 2).sum(1))                    # the best matching unit
+    frac = t / steps
+    radius = 3.0 * (1 - frac) + 0.5 * frac                        # neighbourhood shrinks
+    near = np.exp(-((grid - grid[win]) ** 2).sum(1) / (2 * radius ** 2))
+    units += (0.5 * (1 - frac) + 0.01) * near[:, None] * (x - units)
 
-* **Topological, human-inspectable maps of high-dimensional data** — a SOM can be walked across visually, in a way that a raw high-dimensional dataset cannot.
-* **Vector quantization and clustering**, covered next in [[Competitive Learning and Vector Quantization]], is the same winner-take-all idea with the neighbourhood term removed.
-* **It predates and parallels unsupervised methods on [[Machine Learning]]** like [[K-Means Clustering|k-means]], which also assigns points to the nearest of several prototype vectors, but without a grid layout or neighbourhood update.
+best = np.argmin(((X[:, None] - units[None]) ** 2).sum(2), axis=1)
+for r in range(side):
+    row = []
+    for c in range(side):
+        hits = y[best == r * side + c]
+        row.append(str(np.bincount(hits).argmax()) if len(hits) else "·")
+    print(" ".join(row))
+```
 
-## Common pitfalls
+```output
+6 6 6 1 1 8 2 2
+6 6 6 4 1 8 2 2
+6 4 4 4 2 8 8 3
+0 0 4 4 1 3 3 3
+0 0 4 4 9 8 2 3
+0 0 5 4 7 7 2 3
+9 9 5 5 5 8 3 7
+9 5 5 5 5 5 8 7
+```
 
-* **Confusing the grid's geometry with the data's geometry.** The grid is an artificial layout chosen before training; what self-organizes is which *data* regions each grid position comes to represent.
-* **Using a fixed, large radius throughout training.** Without shrinking the radius, the map keeps making coarse, disruptive updates and never refines its boundaries.
-* **Expecting convergence from very few data points.** The worked example shows one update; a usable map needs many updates across many (or repeated) data points.
+Labels were used only to **print** the map. Equal digits form connected regions, and digits that look alike sit near each other.
 
-## Quick check
+## Uses and limits
 
-<details><summary>1. What determines how much a given unit moves on one update?</summary>
-Its grid distance from the best-matching unit — the BMU itself moves most, closer neighbours move less, and units beyond the neighbourhood radius don't move at all.
-</details>
+Exploration and visualisation of customer, sensor or gene data. There is no single objective it minimises, the result depends on the schedule and start, and distances on the grid are only roughly meaningful. Today [[t-SNE and UMAP]] are more common for pictures.
 
-<details><summary>2. In the worked example, why did unit 3 not move?</summary>
-Its grid distance from the BMU (unit 1) was 2, which is outside the neighbourhood radius of 1.
-</details>
+Source: Kohonen, [Self-organized formation of topologically correct feature maps](https://doi.org/10.1007/BF00337288) (1982).
 
-<details><summary>3. What typically happens to the learning rate and radius over the course of training?</summary>
-Both are shrunk over time, so training starts with large, coarse adjustments and ends with small, local refinements.
+## Practise
+
+<details><summary>What would happen with no neighbourhood at all?</summary>
+Units would still cluster the data, but their positions on the grid would mean nothing.
 </details>
 
 ## Key terms
 
-* **Best-matching unit (BMU):** the grid unit whose weight vector is closest to the current input.
-* **Neighbourhood function:** a function of grid distance from the BMU that scales how much each unit is updated.
-* **Topological map:** a layout where nearby positions on the grid correspond to similar regions of the input space.
-
-## Related
-
-[[Competitive Learning and Vector Quantization]] · [[Norms and Distance]] · [[K-Means Clustering]]
+* **Best matching unit:** the winner for an input.
