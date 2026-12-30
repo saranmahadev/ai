@@ -33,7 +33,7 @@ Training often goes in stages: first the projector with the rest frozen, then fi
 
 ## Reading the counts
 
-The image becomes 588 vectors of the language model's width, 98% of all tokens in this example. A short question is a small part of the input, and image detail is limited by the number of patches: tiny text in a large picture may never be legible to the model.
+The image becomes 576 vectors of the language model's width. With the 12 question tokens that makes 588, of which the image is 98%. A short question is a small part of the input, and image detail is limited by the number of patches: tiny text in a large picture may never be legible to the model.
 
 ## Where they fail
 
