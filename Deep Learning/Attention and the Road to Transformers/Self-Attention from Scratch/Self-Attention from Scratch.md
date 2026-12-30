@@ -53,6 +53,10 @@ Row i shows where token i looks.
 
 Token 1 keeps 0.78 of its weight on itself. Token 4 puts 0.6 on token 2 and only 0.28 on itself, so its output is mostly token 2's value. These weights come from random matrices here; training is what makes them point somewhere useful.
 
+## Follow one by hand
+
+To see every number for a three-word sentence, including two mistakes that run without errors, work through [[Self-Attention by Hand]].
+
 ## Why divide by √d
 
 A dot product of two random d-dimensional vectors has variance d. Large scores push the softmax to a single winner, where its gradient is nearly zero.

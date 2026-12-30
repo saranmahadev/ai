@@ -24,7 +24,7 @@ for r in range(4):
         f.rect(162 + c * 40, 34 + r * 32, 36, 28, "accent" if c <= r else "soft", 4)
 f.text(360, 70, "may look", 12, "link", "start"); f.text(360, 88, "(orange)", 12, "muted", "start")
 f.text(220, 176, "row looks at column", 12, "muted")
-f.save(CH)
+f.save(CH + "/Self-Attention from Scratch")
 
 f = Figure("gpt", 440, 360)
 def stage(y, label, style="plain", h=36):
