@@ -47,7 +47,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Regularization and Generalization
 - [x] Convolutional Neural Networks
 - [x] Sequence Models
-- [ ] Attention and the Road to Transformers
+- [x] Attention and the Road to Transformers
 - [ ] Representation Learning
 - [ ] Generative Deep Learning
 - [ ] Graphs, Structure and Beyond Grids
