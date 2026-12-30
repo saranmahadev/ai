@@ -10,6 +10,10 @@ Running diffusion on millions of pixels is expensive. **Latent diffusion** compr
 2. A **denoising network** that works on latents.
 3. A **text encoder** whose outputs the denoiser attends to (**cross-attention**).
 
+## Why compress first
+
+Much of an image's information is fine texture that a modest autoencoder can reproduce. Spending a large diffusion network on it, at every one of dozens of steps, would be waste.
+
 ## The saving
 
 A 512×512 colour image compressed by 8 in each direction with 4 channels:
@@ -29,6 +33,10 @@ The autoencoder handles fine texture; diffusion spends its effort on content and
 ## The denoiser
 
 Early systems used a **U-Net**, a CNN with skip connections. Many newer ones use a **diffusion Transformer** over latent patches ([Peebles and Xie, 2022](https://arxiv.org/abs/2212.09748)).
+
+## Tracing a generation
+
+The text encoder turns the prompt into vectors once. Starting from a grid of random numbers, the denoiser runs for each step, attending to those vectors. Only at the end does the decoder turn the grid into pixels, so the expensive loop never touches them.
 
 ## Consequences
 

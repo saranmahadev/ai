@@ -2,6 +2,10 @@ Many weights in a trained network can be set to zero with little loss, if you pr
 
 **You need:** [[The Multilayer Feedforward Network]] and [[Overfitting and Double Descent]].
 
+## Why small weights first
+
+A weight near zero changes its output little, so removing it is the smallest disturbance, though a small weight on a large input can still matter. Retraining lets the remaining weights take over the lost work.
+
 ## Magnitude pruning
 
 Remove the weights with the smallest absolute value, keeping a **mask** so they stay removed, then continue training.
@@ -95,6 +99,10 @@ id: prune-weights
 title: Prune the smallest weights
 fallback: Set a pruning threshold and see which weights are removed.
 ```
+
+## Reading the retraining column
+
+At 90% removed, accuracy is 0.193 straight after the cut and 0.968 after retraining. Judging a pruning method before retraining would reject it wrongly. At 95% even retraining cannot fully recover.
 
 ## Structured or not
 

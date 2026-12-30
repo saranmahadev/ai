@@ -4,6 +4,10 @@ Molecules, social networks and road maps are **graphs**: items and the links bet
 
 ![A node gathers messages from its three neighbours and combines them with its own vector.](_figures/message.svg)
 
+## Why ordinary networks do not fit
+
+A graph has no first node and no left or right. Numbering the same molecule differently must not change the answer, so the way neighbours are combined has to ignore their order.
+
 ## Message passing
 
 Each layer: every node **gathers** its neighbours' vectors, **combines** them without regard to order (sum, mean or maximum), and **transforms** the result. A popular form, the graph convolution ([Kipf and Welling, 2016](https://arxiv.org/abs/1609.02907)):
@@ -91,6 +95,10 @@ graph, 8 layers:  0.85
 ```
 
 Using the links helps enormously. Accuracy rises up to four layers and falls at eight, where neighbourhoods start to blur the communities together.
+
+## Reading the depths
+
+Ignoring links, accuracy is 0.40, little better than one in three. One layer gives 0.69, four give 0.97, eight drop to 0.85. Depth here means how far information travels, and past a point every node has heard from nearly everyone and they start to look alike.
 
 ## Variants and uses
 

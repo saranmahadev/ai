@@ -2,6 +2,10 @@ Before compressing a model, work out what it costs. A few multiplications tell y
 
 **You need:** [[The Multilayer Feedforward Network]] and [[Floating Point]].
 
+## Why estimate first
+
+An estimate takes a minute and rules out plans that could never work, such as a 28 GB model on a 16 GB machine, before any code is written.
+
 ## Parameters and operations
 
 A dense layer with n inputs and m outputs has n·m + m parameters and about n·m **multiply-accumulates**. A convolution reuses its weights at every position, so it has few parameters but many operations.
@@ -68,6 +72,10 @@ for device, bandwidth in (("50 GB/s (laptop-like)", 50), ("1,000 GB/s (data-cent
 ```
 
 These are ceilings, with round illustrative figures. That is why smaller numbers make generation faster, and why serving many requests in one **batch** raises total throughput.
+
+## Reading the two layers
+
+The dense layer has 16.8 million parameters and as many operations. The convolution has 36,928 parameters and 1.85 **billion** operations, because each weight is used at 50,176 positions. A small file is not necessarily a fast model.
 
 ## Then measure
 

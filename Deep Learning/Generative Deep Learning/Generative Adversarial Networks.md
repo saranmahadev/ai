@@ -4,6 +4,10 @@ Two networks compete. The **generator** turns noise into samples; the **discrimi
 
 ![Noise goes into the generator; the discriminator receives both real and generated samples and judges them.](_figures/gan.svg)
 
+## The forger and the examiner
+
+The forger makes a picture, the examiner says real or fake, and the forger learns from how the examiner decided. Each improvement by one raises the bar for the other. The forger never sees a real picture directly.
+
 ## The game
 
 $$\min_G \max_D\; E_{x}[\ln D(x)] + E_z[\ln(1 - D(G(z)))]$$
@@ -95,6 +99,10 @@ seed 1, step 6000: samples on a blob 83%, blobs covered 5/8
 ```
 
 Samples are sharp where they land, but blobs can be **missing**: nothing in the loss forces the generator to cover everything. Note also how results differ between seeds.
+
+## Reading the two seeds
+
+Both start at 4 of 8 blobs. One reaches 7 with 93% of samples on a blob, the other stays at 5 with 83%. Same code, same data. Report several seeds, and count coverage as well as quality.
 
 ## Character
 

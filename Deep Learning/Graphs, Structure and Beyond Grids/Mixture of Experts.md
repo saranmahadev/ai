@@ -4,6 +4,10 @@ A **mixture of experts** holds several sub-networks and a **router** that picks 
 
 ![A router sends an input to one of four experts; only that expert computes.](_figures/moe.svg)
 
+## The clinic picture
+
+A receptionist sends each patient to the one or two doctors who handle that kind of problem. The clinic knows much more than any single visit uses.
+
 ## The computation
 
 The router scores the experts, a softmax turns scores into weights, and only the top k run:
@@ -66,6 +70,10 @@ inputs in [3, 4): experts chosen [  0 199  15   0]
 ```
 
 Nobody told the experts which region to take.
+
+## Reading the routing table
+
+A single line cannot follow four different slopes (error 1.319); four lines chosen by the router can (0.036). The counts show each quarter of the range going almost entirely to one expert, a division the training found by itself. In larger models the specialisation is usually much less tidy.
 
 ## In large language models
 

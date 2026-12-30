@@ -4,6 +4,10 @@ A **diffusion model** is trained on one simple task: given a data point with noi
 
 ![A ring of eight blobs gradually dissolves into shapeless noise as noise is added.](_figures/diffusion.svg)
 
+## The idea in one picture
+
+Drop ink into water and it spreads until nothing of the drop's shape remains. Spreading is easy. If you could learn, at every moment, which way each bit of ink had just moved, you could run the film backwards.
+
 ## The forward process
 
 Destroying data needs no learning. At each step shrink slightly and add a little Gaussian noise:
@@ -118,6 +122,10 @@ step 7999: noise prediction error 0.26
 ```
 
 The error cannot reach zero: from a very noisy point it is impossible to know exactly what was added. The best the network can do is the **average** noise consistent with xₜ.
+
+## Reading the errors
+
+The weights table shows the signal fading from 1.00 to 0.07 while noise rises to 1.00. The network's error falls from 1.86 to 0.26. At small t the noise is tiny and hard to tell from the data; at large t it is almost the whole input and easy to guess. One network handles all levels because t is given to it.
 
 ## What the prediction means
 

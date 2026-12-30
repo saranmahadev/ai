@@ -4,6 +4,10 @@ A plain autoencoder's codes are scattered anywhere, so a random code decodes to 
 
 ![An encoder gives a mean and spread, a code is sampled from them, and a decoder turns it into data.](_figures/vae.svg)
 
+## Why clouds instead of points
+
+If every image is encoded as a single point, the decoder only learns what to do at those points. Making each code a small cloud forces the decoder to give sensible output for everything nearby, and pulling the clouds together leaves fewer empty gaps between them.
+
 ## The objective
 
 We want to maximise the probability of the data, p(x) = ∫p(x|z)p(z)dz, which cannot be computed. A lower bound can (the **ELBO**):
@@ -100,6 +104,10 @@ id: vae-sample
 title: Sample from the code space
 fallback: Move the mean and spread of a code and watch what is decoded.
 ```
+
+## Reading the three settings
+
+At β = 0.01 reconstruction is nearly perfect (0.001) and random codes hit only one blob: the codes sit far from where we later sample. At 1.0 all 8 blobs appear and 56% of samples lie on one. At 20 little changes but reconstruction is worse. Good reconstruction and good generation are different goals.
 
 ## Character
 

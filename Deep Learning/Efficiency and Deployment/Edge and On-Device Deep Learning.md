@@ -8,6 +8,10 @@ Running a model on a phone, camera or microcontroller avoids the network: lower 
 * **Power and heat:** sustained speed is lower than the first burst.
 * **Hardware:** accelerators support particular operations and number formats; unsupported ones fall back to the slow processor.
 
+## Why on the device
+
+A camera that must react in milliseconds cannot wait for a network round trip, and a hearing aid should not send audio anywhere. Those needs justify the effort of fitting a small budget.
+
 ## Stack the savings, and count honestly
 
 ```python
@@ -37,6 +41,10 @@ print(f"3×3 convolution, 128 → 128: {full:,} weights; depthwise separable: {s
 ```output
 3×3 convolution, 128 → 128: 147,456 weights; depthwise separable: 17,536
 ```
+
+## Reading the sizes
+
+int8 takes 16 MB to 4 MB. Pruning 70% gives only 3.6 MB, not 1.2, because each surviving value carries a 2-byte position. A distilled 1-million-parameter model at 1 MB beats both. The separable convolution needs about a ninth of the weights of the ordinary one.
 
 ## A workflow
 

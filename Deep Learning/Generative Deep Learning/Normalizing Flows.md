@@ -2,6 +2,10 @@ A **normalizing flow** turns noise into data through a chain of **invertible** s
 
 **You need:** [[Variational Autoencoders]] and [[Jacobian]].
 
+## Why the determinant appears
+
+If a step stretches a region to twice the volume, the same probability is spread over twice the space, so the density halves. The determinant measures that stretch.
+
 ## Change of variables
 
 With z = f(x):
@@ -125,6 +129,10 @@ samples on a blob 74%, blobs covered 8/8
 ```
 
 Training maximises the exact likelihood, with no bound and no opponent.
+
+## Reading the run
+
+The negative log-likelihood falls from 7.79 to 1.02, and the inverse recovers inputs to within 4e-15, which is rounding only. Yet 26% of samples miss the blobs: a continuous invertible map from one round cloud must leave thin bridges between separate clusters.
 
 ## Character
 

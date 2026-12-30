@@ -2,6 +2,10 @@ Attention compares every position with every other, so cost grows with the squar
 
 **You need:** [[Recurrent Neural Networks]] and [[Self-Attention from Scratch]].
 
+## Why linear matters
+
+In an ordinary RNN each state passes through a non-linearity, so step 100 cannot be computed before step 99. Without it, the state is a fixed weighted sum of past inputs, and weighted sums can be computed all at once.
+
 ## A linear recurrence
 
 $$h_t = a\,h_{t-1} + b\,x_t, \qquad y_t = c\,h_t$$
@@ -30,6 +34,10 @@ convolution: [1.    0.5   0.25  2.125 1.062 0.531]
 ```
 
 [S4](https://arxiv.org/abs/2111.00396) (2021) showed how to choose the matrices so that such models remember over very long ranges.
+
+## Reading the two numbers
+
+The task is to keep 5.00 through a run of noise. A fixed decay must forget the value at the same rate as the noise, ending at 0.73. A gate that depends on the input can close during the noise and keep 5.00. Here the gate was set by hand; in Mamba it is learned.
 
 ## Selectivity
 

@@ -2,6 +2,10 @@
 
 **You need:** [[Floating Point]] and [[Model Pruning]].
 
+## Rounding to a ruler
+
+Imagine a ruler with 255 marks spread over the range of your values. Each number is recorded as its nearest mark. The spacing of the marks, the scale, sets the largest possible error.
+
 ## The mapping
 
 Pick a **scale** s, store q = round(x / s) as an integer, and recover x ≈ q·s. The error of a value inside the range is **at most** s/2.
@@ -131,6 +135,10 @@ for bits in (8, 4, 3, 2):
 ```
 
 8 bits is nearly free here, and finer scales matter as bits run out.
+
+## Reading the tables
+
+With one outlier of 100 the scale grows from 0.031 to 0.787 and the ordinary values are 25 times less accurate. In the accuracy table, 8 bits costs nothing, 4 bits about a point, and 2 bits destroys the network (0.082) unless each channel has its own scale (0.446), and even that is unusable.
 
 ## In practice
 

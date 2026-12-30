@@ -2,6 +2,10 @@ Instead of choosing layer counts and widths by hand, **search** for them: define
 
 **You need:** [[CNN Architectures: From LeNet to ResNet]] and [[Hyperparameter Tuning]].
 
+## Why automate
+
+The number of possible designs is enormous, and hand-tuning explores only a few, shaped by habit. A search explores more, but only within the space **you** defined.
+
 ## Three ingredients
 
 | Ingredient | Examples |
@@ -91,6 +95,10 @@ budget 20,000: layers [16]          1,210 parameters  validation 0.980  test 0.9
 ```
 
 Extra budget stops helping once the network is big enough: the best small candidate also wins the large budgets. Note the separate validation set, since choosing among many candidates on the test set would inflate its score.
+
+## Reading the budgets
+
+The smallest budget forces a narrow design that scores 0.68 on test. From 1,500 upwards the same 16-unit network wins every time, so more budget buys nothing here. Test scores sit a little below validation scores, as expected after choosing on validation.
 
 ## Making it affordable
 

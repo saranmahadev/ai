@@ -4,6 +4,10 @@ Train a small **student** to imitate a large **teacher**. The teacher's probabil
 
 ![A large teacher and a small student see the same input; the student learns to match the teacher's probabilities.](_figures/distill.svg)
 
+## What a label leaves out
+
+"This is a 1" says nothing about whether it looks a bit like a 7. A teacher's probabilities do, for every example, which tells the student about the shape of the problem.
+
 ## Soft targets
 
 Divide the scores by a **temperature** T before the softmax:
@@ -115,6 +119,10 @@ student, teacher's probabilities  0.874
 ```
 
 The same hundred images teach more when each comes with the teacher's full opinion. A teacher can also label **unlabelled** data, which is often the larger gain.
+
+## Reading the students
+
+With the same 100 images the student reaches 0.829 from labels and 0.874 from the teacher's probabilities, while the teacher has 0.992. Distillation narrows the gap but does not close it: the small network cannot represent everything the large one does.
 
 ## Uses
 

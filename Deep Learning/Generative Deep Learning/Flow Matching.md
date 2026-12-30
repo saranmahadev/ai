@@ -2,6 +2,10 @@
 
 **You need:** [[Diffusion Sampling]] and [[Normalizing Flows]].
 
+## Arrows towards the data
+
+Picture every point of the space with an arrow. A sample starts as noise and follows the arrows for one unit of time. Training only ever shows straight lines between a noise point and a data point, and the network averages their directions.
+
 ## The recipe
 
 Pair a noise point x₀ with a data point x₁, pick a time t, and take the point on the straight line between them. Ask the network for the direction of that line:
@@ -89,6 +93,10 @@ for steps in (1, 2, 5, 10, 50):
 ```
 
 A handful of steps already works; one step does not, because the averaged paths are still curved.
+
+## Why one step fails
+
+At the start, a noise point has not yet "chosen" a blob, so the average direction points to the middle of all of them. One big step goes there and lands in the empty centre: 0% on a blob. As the point moves, the direction turns towards one blob, so five steps already give 78%.
 
 ## Relation to diffusion
 

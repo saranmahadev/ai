@@ -29,6 +29,10 @@ D(fake)=0.8808:  minimise ln(1-D): 0.8808   maximise ln D: 0.1192
 
 When fakes are obvious (D near 0), the original loss gives almost no gradient. The swapped loss gives nearly full strength.
 
+## No single hill
+
+In ordinary training there is one loss and going downhill is progress. In a game each player's step changes the other's landscape, so both can keep moving and get no closer to agreement.
+
 ## Why games can circle
 
 The simplest game, min over x and max over y of xy, has its solution at (0, 0):
@@ -58,6 +62,10 @@ Simultaneous gradient steps spiral **outwards**.
 | [gradient penalty](https://arxiv.org/abs/1704.00028), [spectral normalisation](https://arxiv.org/abs/1802.05957) | keep the discriminator smooth |
 | two learning rates, more discriminator steps | balance the players |
 | average the generator's weights | damp oscillation |
+
+## Reading the spiral
+
+The distance from the solution grows from 1.42 to 3.83 in 200 steps, although each player moved in its own best direction every time. Smaller steps slow the spiral without reversing it; averaging the positions over time does bring the estimate near the centre.
 
 ## Watching progress
 

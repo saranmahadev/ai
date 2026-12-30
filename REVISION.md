@@ -191,3 +191,6 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Deep Learning: Sequence Models
 - [x] Deep Learning: Attention and the Road to Transformers
 - [x] Deep Learning: Representation Learning
+- [x] Deep Learning: Generative Deep Learning
+- [x] Deep Learning: Graphs, Structure and Beyond Grids
+- [x] Deep Learning: Efficiency and Deployment

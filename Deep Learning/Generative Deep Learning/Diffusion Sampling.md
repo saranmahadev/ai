@@ -2,6 +2,10 @@ Generation starts from pure noise and removes it bit by bit with the trained noi
 
 **You need:** [[Diffusion Models]] and [[Variational Autoencoders]].
 
+## Why not jump straight to the answer
+
+From pure noise, the best single guess of the clean point is the average of all the data, here the middle of the ring, where there is no data at all. Taking small steps lets the sample commit gradually to one blob.
+
 ## DDPM: one small random step at a time
 
 $$x_{t-1} = \frac{1}{\sqrt{1-\beta_t}}\Big(x_t - \frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\,\varepsilon_\theta\Big) + \sqrt{\beta_t}\,z$$
@@ -125,6 +129,10 @@ DDIM, 100 steps: samples on a blob 94%, blobs covered 8/8
 ```
 
 DDIM reaches nearly the same quality with far fewer steps, but too few jumps overshoot.
+
+## Reading the step counts
+
+With 2 steps no sample lands on a blob, for the reason above. At 5 all blobs are covered but only 42% of samples are on one, at 10 it is 83%, and by 20 it is close to the 100-step result. The last 80 steps buy 3 points.
 
 ## Why steps cost
 
