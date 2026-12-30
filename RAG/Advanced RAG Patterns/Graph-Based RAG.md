@@ -40,6 +40,31 @@ fallback: Step outward from an entity and watch related facts accumulate.
 
 One hop gives Asha's office and manager. Two add the office's meal limit and the manager's office. Three reach the manager's limit. The answer to "what is the meal limit where Asha's manager works?" needs exactly that chain. Note how quickly the facts grow with each hop: in a real graph with many links per entity, the walk must be restricted to relevant relations or the prompt fills with noise.
 
+## The hard part is building it
+
+The walk above is easy because someone wrote clean edges. Extracted from documents, one person appears under several names.
+
+```python
+messy = edges + [("R. Kumar", "approves", "travel claims")]       # the same person as Ravi
+print("before merging:", [o for s_, r, o in facts_within("Asha", 3) if r == "approves"])
+
+def approves_after(aliases):
+    merged = [(aliases.get(s_, s_), r, aliases.get(o, o)) for s_, r, o in messy]
+    boss = next(o for s_, r, o in merged if s_ == "Asha" and r == "reports to")
+    return [o for s_, r, o in merged if s_ == boss and r == "approves"]
+
+print("not merged:    ", approves_after({}))
+print("merged:        ", approves_after({"R. Kumar": "Ravi"}))
+```
+
+```output
+before merging: []
+not merged:     []
+merged:         ['travel claims']
+```
+
+Without knowing that "R. Kumar" is Ravi, the graph holds the fact and cannot reach it, and nothing reports an error. Merging names wrongly is just as bad: two different people called Ravi would share each other's facts. This step, **entity resolution**, usually decides the quality of the whole system.
+
 ## Summarising a whole collection
 
 [Microsoft's GraphRAG (Edge and others, 2024)](https://arxiv.org/abs/2404.16130) extracts a graph with a language model, groups it into communities, and summarises each in advance, to answer questions such as "what are the main themes?".

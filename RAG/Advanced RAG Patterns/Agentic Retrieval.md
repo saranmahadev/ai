@@ -42,6 +42,36 @@ Neither source alone could answer.
 
 The policy document gives the total entitlement and the database gives days used. The answer, 15, is the difference: neither source contains it. Note the assumption: "leave used" must mean the same kind of leave, over the same year, as the policy. An agent will happily subtract mismatched numbers, so tool results should say what they measure and the answer should show its sources and working.
 
+## Knowing when to stop
+
+A model left to choose its own searches can circle: it rewords a query, gets nothing, and rewords it back.
+
+```python
+def agent(queries, limit=4):
+    tried = []
+    for query in queries:
+        if query in tried:
+            return f"stopped: repeating {query!r}"
+        if len(tried) == limit:
+            return f"stopped: {limit} searches without an answer"
+        tried.append(query)
+        if search_documents(query) != "nothing found":
+            return f"answered after {len(tried)} search(es)"
+    return "stopped: no more ideas"
+
+print(agent(["holiday", "leave"]))
+print(agent(["holiday", "vacation", "holiday", "vacation"]))
+print(agent(["pets", "animals", "dogs", "cats", "office pets"]))
+```
+
+```output
+answered after 2 search(es)
+stopped: repeating 'holiday'
+stopped: 4 searches without an answer
+```
+
+Both guards belong in ordinary code, not in the prompt: a limit on the number of steps, and a check for repeats. When either fires, the right reply is to say what was searched and that nothing was found, not to answer from memory.
+
 ## The price
 
 More model calls, variable delay and cost, and more ways to go wrong. Retrieved text can carry instructions that try to redirect the agent ([[Security and Data Leakage in RAG]]).

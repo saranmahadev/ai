@@ -14,10 +14,6 @@ A wiring diagram, a chart or a screenshot of a settings page may hold the whole 
 | shared space | embed images and text together ([CLIP](https://arxiv.org/abs/2103.00020)) | direct; weak on dense text |
 | page images | embed pictures of pages with many vectors ([ColPali](https://arxiv.org/abs/2407.01449)) | keeps layout; more storage |
 
-## Reading the ranking
-
-The wiring diagram scores 0.99, ahead of the safety text and the sales chart, so an image can be the best match for a text question. In real shared-space models, scores between images and text are often on a different scale from text-to-text scores, so ranking them together needs care: search each kind separately and merge by rank, as in [[Hybrid Retrieval Fusion]].
-
 ## Shared-space search
 
 ```python
@@ -37,6 +33,10 @@ for name, v in sorted(index.items(), key=lambda kv: -(kv[1] @ query)):
 ```
 
 The retrieved **image** is then given to a vision-language model ([[Vision-Language Models]]).
+
+## Reading the ranking
+
+The wiring diagram scores 0.99, ahead of the safety text and the sales chart, so an image can be the best match for a text question. In real shared-space models, scores between images and text are often on a different scale from text-to-text scores, so ranking them together needs care: search each kind separately and merge by rank, as in [[Hybrid Retrieval Fusion]].
 
 ## Not worth it when
 
