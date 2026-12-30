@@ -2,6 +2,10 @@ A general embedding model may not know that in your company "PTO", "leave" and "
 
 **You need:** [[Bi-Encoders and Dense Embeddings]] and [[Continued Pretraining and Domain Adaptation]].
 
+## Why general models miss it
+
+An encoder knows the words and pairings it was trained on. Internal project names, product codes and abbreviations were rare or absent, or meant something else: "PL" might be "profit and loss" to the model and "paid leave" to your staff.
+
 ## Teach it your jargon
 
 Same tiny retriever as before. Staff say "WFH" and "PL", which it has never seen:
@@ -65,6 +69,12 @@ before adapting: jargon alone 0/4
 after adapting:  jargon alone 4/4, mixed with known words 4/4
 earlier questions still matched: 4/4
 ```
+
+## Reading the run
+
+Before adapting, each jargon word has a random vector, so none finds its passage. A hundred steps on four pairs fix that, and the earlier questions still work, partly because the training touched only the few words involved and the passage words.
+
+With a real model every weight is shared, so fine-tuning **can** damage general ability, especially with little data or many steps. Hold out both domain questions and general ones, and compare before and after.
 
 ## With real models
 

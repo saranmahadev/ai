@@ -2,6 +2,10 @@ Retrieval can only find what parsing preserved. A PDF stores **where ink goes**,
 
 **You need:** [[Anatomy of a RAG Pipeline]].
 
+## Why this step is hard
+
+A PDF is a set of instructions for placing characters on a page. It usually does not say which characters form a paragraph, which line is a header or which numbers belong to one table row. The extractor has to guess from positions, and every wrong guess is copied into your index, where no later step can repair it.
+
 ## A messy page, cleaned
 
 This is what a PDF text extractor typically returns (the document is made up):
@@ -47,6 +51,12 @@ A doctor's note is required after 3 consecutive days of absence.
 ```
 
 Headers, footers and page breaks are gone; split words are whole again.
+
+## What each rule did
+
+The first rule drops lines that look like the running header and page number. The second joins "Un-" and "used". The third joins a line to the next when it does not end a sentence and the next starts in lower case.
+
+Each rule is a guess that can misfire: a real hyphenated word split at its hyphen ("well-" / "known") would be glued into "wellknown", and a heading in lower case would be swallowed. Cleaning rules are written **per source**, and checked against the originals.
 
 ## What else goes wrong
 

@@ -2,6 +2,10 @@ Small chunks are precise but lose context. Large chunks keep context but blur th
 
 **You need:** [[Fixed-Size and Recursive Chunking]].
 
+## Two pulls in opposite directions
+
+Retrieval likes small chunks: the vector describes one point precisely. The model likes larger ones: the surrounding sentences say who, when and under what condition. "It does not apply to contractors" is useless if "it" is in the previous chunk.
+
 ## Measure it
 
 Cut a text at several sizes and count how often a two-part fact ends up whole in some chunk:
@@ -34,6 +38,12 @@ for size, overlap in ((100, 0), (100, 20), (100, 50), (400, 0), (400, 50)):
 ```
 
 Overlap rescues facts at boundaries, at the price of storing and sometimes retrieving the same text twice. Larger chunks also cut fewer facts.
+
+## Reading the table
+
+Take a fact 40 characters long. With chunks of 100 and no overlap it is cut whenever it starts in the last 40 of a chunk, so only about 61% survive. Overlap of 50 makes the step 50, and every 40-character fact then fits inside some chunk, at twice the storage. Chunks of 400 cut far fewer (91% survive with no overlap). The general rule: overlap at least as long as the longest thing you cannot afford to split.
+
+The simulation counts only whether the text stays whole. It says nothing about whether a large chunk will still be **found**, which only a retrieval test can tell you.
 
 ## Choosing
 

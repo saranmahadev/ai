@@ -4,6 +4,10 @@ A model can know something in two ways: stored in its **weights**, or **looked u
 
 ![Parametric knowledge sits inside the model's weights; non-parametric knowledge sits in documents the model reads at answer time.](_figures/two.svg)
 
+## Two ways of remembering
+
+Training squeezes billions of sentences into a fixed number of weights. What survives is mostly **pattern**: grammar, how arguments go, common facts. Exact details are blurred, and nothing records where a fact came from. A document store keeps the exact words and their source, but understands nothing by itself: something must find the right passage and read it.
+
 ## The difference
 
 ```python
@@ -28,6 +32,10 @@ weights: slope 1.97, intercept 1.09
 at 3.2: model says 7.39, lookup says 7.2 (from x = 3)
 after adding a fact, lookup at 6 says 40.0; the fitted line still says 12.91
 ```
+
+## Reading the run
+
+The fitted line compresses five points into two numbers and can answer at 3.2, between the examples. The lookup can only return what is stored, here the value at 3. Then a surprising fact arrives (40 at x = 6). The lookup has it at once. The line still says 12.91, and refitting would move it for **every** x, a small picture of why editing one fact inside a model tends to disturb others.
 
 ## What follows from it
 

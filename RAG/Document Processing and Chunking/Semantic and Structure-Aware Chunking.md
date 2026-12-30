@@ -2,6 +2,10 @@ Better boundaries come from the document itself: its **headings**, or the places
 
 **You need:** [[Fixed-Size and Recursive Chunking]] and [[Embeddings and Similarity Search]].
 
+## Let the author do the work
+
+Whoever wrote the document already grouped related sentences under headings. Using those boundaries costs nothing and keeps each chunk on one subject. Cutting by meaning is for text without useful structure, such as transcripts or long unbroken prose.
+
 ## By structure
 
 Cut at headings and keep the heading **path** with each chunk:
@@ -60,6 +64,10 @@ id: semantic-chunk-boundary
 title: Where does the topic change
 fallback: Move the similarity threshold and see where chunks are cut.
 ```
+
+## Choosing the threshold
+
+Neighbouring sentences scored 0.38, 0.00 and 0.26. A threshold of 0.1 cuts once, between leave and laptops. Raise it to 0.3 and the last pair is split too. There is no universal value: it depends on the embedding model and the text, so choose it by reading the chunks it produces. Also cap the chunk size, or a long document on one topic becomes a single huge chunk.
 
 ## Is it worth it?
 

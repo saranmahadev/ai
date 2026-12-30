@@ -4,6 +4,10 @@ Documents are cut into **chunks** so that retrieval can return the relevant part
 
 ![Fixed-size cuts fall mid-sentence; recursive cuts follow paragraphs and sentences.](_figures/cuts.svg)
 
+## Why chunk at all
+
+One vector summarises one piece of text. Embed a whole handbook and the vector is an average of every topic, close to nothing in particular. Embed single words and each has no context. A chunk should be about **one thing** and make sense read alone, because the model will see it without its neighbours.
+
 ## Two methods
 
 **Fixed-size:** every n characters or tokens. **Recursive:** split on the biggest natural break first (paragraph, then sentence, then word), only as far as needed to fit.
@@ -47,6 +51,10 @@ recursive
 ```
 
 Fixed cuts break words and sentences. Recursive chunks are uneven but readable.
+
+## Reading the output
+
+The fixed cut at 100 characters ends with "New p", so the fact about parental leave begins in one chunk and ends in another. A question about new parents may retrieve a fragment that starts with "arents receive". The recursive method tried paragraphs first, and both fit within 100 characters, so each topic stayed whole. When a paragraph is too long it falls back to sentences, then words.
 
 ## In practice
 

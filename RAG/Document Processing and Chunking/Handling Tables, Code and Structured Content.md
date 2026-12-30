@@ -2,6 +2,10 @@ Prose splitters damage structured content: a table row without its header, or ha
 
 **You need:** [[Metadata Extraction and Enrichment]].
 
+## Why these break
+
+In prose, each sentence carries much of its own meaning. A table cell means something only together with its column and row headings, and a line of code only within its function. Splitting by length separates the value from what explains it.
+
 ## Tables: repeat the header
 
 ```python
@@ -49,6 +53,12 @@ chunk: ClassDef Expense
 ```
 
 Whole functions and classes, with file path and name as metadata.
+
+## Reading the output
+
+Each table row became a sentence-like line naming its columns, so "hotel limit in Pune" now matches text that contains all three ideas. This suits lookups of one row. It does **not** help "which city has the highest limit?", which needs all rows compared: that is a query, not a search.
+
+The code split gave one chunk per function and class. A very large class should be split again by method, keeping the class name with each piece.
 
 ## Lists, forms and figures
 

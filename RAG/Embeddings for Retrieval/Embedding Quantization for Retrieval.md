@@ -2,6 +2,10 @@ A million 1,024-number vectors in 32-bit take 4 GB. Storing fewer bits per numbe
 
 **You need:** [[Bi-Encoders and Dense Embeddings]].
 
+## What is being traded
+
+A search compares the question's vector with many stored ones. Fewer bits per number means less memory and faster comparisons. **int8** stores each value as one of 256 levels. **Binary** keeps only the sign, one bit, and similarity becomes a count of matching bits, which processors do very fast.
+
 ## Measure the loss
 
 ```python
@@ -39,6 +43,10 @@ binary, then rescore 100 with full vectors  recall 97%
 ```
 
 The pattern that works: **search cheaply, rescore the shortlist precisely**. Results depend on the model; some are trained to survive it, and to be **truncated** ([Matryoshka embeddings](https://arxiv.org/abs/2205.13147)).
+
+## Reading the results
+
+int8 is a quarter of the size and keeps 98% of the true top ten: an easy win. Binary is 32 times smaller and alone finds only 43%, too poor to use. As a **shortlist** of 100, rescored with the full vectors, it recovers 97%: binary is bad at ordering close neighbours but good at not losing them. The shortlist length is the dial: longer means higher recall and more rescoring work.
 
 ## Practise
 

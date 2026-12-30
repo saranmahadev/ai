@@ -10,6 +10,10 @@ A model has read nothing written after its training data ends, and nothing priva
 | never seen | your leave policy |
 | seen rarely | details about an obscure topic |
 
+## Why obscure facts are the riskiest
+
+A fact repeated thousands of times in training is learned well. A fact seen once or twice leaves little trace, yet the question about it looks just like any other, so the model completes it with something **typical**: a likely-sounding year, name or number. That is why errors cluster around details, references, figures and quotations, and why a confident, specific answer is no sign of a correct one.
+
 ## Why it does not just say "I don't know"
 
 The network always produces a probability for every next token ([[What Is a Language Model]]). Fluency does not depend on knowing. Training and scoring that reward guesses over admitting uncertainty make this worse ([Kalai and others, 2025](https://arxiv.org/abs/2509.04664)):
@@ -27,6 +31,10 @@ penalty for a wrong answer 1.0: guessing scores -0.50, abstaining scores +0.00
 ```
 
 With no penalty for being wrong, guessing always pays.
+
+## Reading the scores
+
+A guess that is right one time in four is worth +0.25 when wrong answers cost nothing, so a system trained or ranked that way should always guess. Charge one point for a wrong answer and the same guess is worth −0.50: now saying "I don't know" is the better move. In general it pays to answer only when the chance of being right exceeds penalty ÷ (1 + penalty). Your own application sets that penalty, high for a dosage and low for a film suggestion.
 
 ## What retrieval changes
 

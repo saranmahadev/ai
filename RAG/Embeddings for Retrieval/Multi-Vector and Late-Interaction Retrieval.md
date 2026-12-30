@@ -2,6 +2,10 @@ Instead of one vector per passage, keep **one per token**, and compare them only
 
 **You need:** [[Bi-Encoders and Dense Embeddings]] and [[Cross-Encoders and Re-Rankers]].
 
+## The middle way
+
+A single vector must blur everything a passage says into one point. Late interaction keeps a vector per token, so a rare and important word keeps its own representation and can match its counterpart in the question.
+
 ## MaxSim
 
 For each question token take its best-matching passage token, then add up:
@@ -32,6 +36,10 @@ id: multi-vector-maxsim
 title: Token by token
 fallback: Change the passage and compare single-vector and MaxSim scores.
 ```
+
+## Reading the two scores
+
+The first passage contains both query words plus four of "shipping". Averaged into one vector, "shipping" dominates and the score drops to 0.33, below the vague "policy" passage at 0.82. MaxSim lets each query word pick its best partner: both find an exact match, giving 1.00. The filler is simply never chosen. The same property is a weakness too: MaxSim rewards a passage that mentions every query word, even if they are unrelated to each other there.
 
 ## The price
 

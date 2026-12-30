@@ -2,6 +2,10 @@ A **cross-encoder** reads the question and a passage **together** and outputs on
 
 **You need:** [[Bi-Encoders and Dense Embeddings]].
 
+## Why reading together helps
+
+A bi-encoder must decide what to keep in a passage's vector **before knowing the question**. A cross-encoder reads both at once, so it can attend to exactly the part of the passage the question is about, and notice negation, direction and conditions.
+
 ## What separate vectors can lose
 
 Squeezed into one vector each, details such as who did what can vanish. In the extreme case of averaging word vectors:
@@ -26,6 +30,10 @@ joint score: 4 vs 3
 ```
 
 A real cross-encoder is a Transformer over "question [SEP] passage", with attention between every word of both.
+
+## Reading the example
+
+The two sentences contain the same words, so a bag of words cannot separate them. Comparing adjacent word pairs can: the first shares more order with the question. This stand-in is far cruder than a real cross-encoder, and real bi-encoders do keep some word order, but the direction of the weakness is the same.
 
 ## Cost forces two stages
 

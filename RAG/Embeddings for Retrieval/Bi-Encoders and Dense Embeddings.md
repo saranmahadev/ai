@@ -4,6 +4,10 @@ A **bi-encoder** turns the question and each passage into vectors **separately**
 
 ![The question and the passage pass through encoders separately; only their two vectors are compared.](_figures/bi.svg)
 
+## The idea
+
+Word matching fails when the question and the answer use different words. A trained encoder places texts that **answer each other** near one another, whatever words they use. "Bi" refers to the two sides, question and passage, each encoded without seeing the other. That independence is the source of both its speed and its limits.
+
 ## Training one
 
 It learns from (question, matching passage) pairs with a **contrastive** loss: raise the similarity of the right passage, lower the others (InfoNCE, as in [[Contrastive Learning]]):
@@ -70,6 +74,12 @@ id: bi-encoder-ranking
 title: Rank by vector similarity
 fallback: Change the query and watch passages reorder by similarity.
 ```
+
+## Reading the loss and the run
+
+In the formula, the numerator is the score of the right passage and the denominator includes all the candidates. The loss falls only if the right one gains **relative** to the others. The temperature τ sets how sharply: a small τ punishes near-misses hard. **Hard negatives**, passages that look right and are not, teach far more than random ones.
+
+The test questions are new combinations of words that were each seen in training, so 8 out of 8 shows that word links carry over, not that unseen words would work. "Sabbatical" would still mean nothing to this model. Large pretrained encoders have simply met far more words and phrasings.
 
 ## Real ones
 

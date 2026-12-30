@@ -4,6 +4,12 @@ Every RAG system has two paths: one that **prepares** documents ahead of time, a
 
 ![Indexing: documents are chunked, embedded and stored. Answering: the question is embedded, chunks are retrieved, a prompt is built and the model answers.](_figures/pipeline.svg)
 
+## Why two paths
+
+A model cannot read your whole library for each question: it would be slow, costly and often larger than its context window. So the expensive work of reading and organising documents is done **once**, ahead of time, and each question touches only a few passages.
+
+The pieces are loosely coupled. You can change how documents are split, how they are searched or which model answers, and test the change on its own. That is also why a RAG system is mostly an information-retrieval system with a language model at the end.
+
 ## A whole system in a few lines
 
 A six-entry company handbook, used throughout this course. Retrieval here is by word weights (TF-IDF):
@@ -54,6 +60,10 @@ id: rag-pipeline-anatomy
 title: Follow a question through
 fallback: Step through chunking, embedding, retrieval, assembly and generation.
 ```
+
+## Reading the run
+
+The `leave` passage scores 0.67 and `parental` 0.37, because both contain "paid leave". The second is not wrong to fetch, but it is a distraction, and the model is left to ignore it. Note also that no score says "this answers the question": the retriever only ranks by resemblance. Ask about something the handbook does not cover and it will still return two passages, which is why systems need a rule for declining ([[Build a RAG System, Step by Step]], at the end of this course).
 
 ## Where it goes wrong
 

@@ -2,6 +2,10 @@
 
 **You need:** [[Semantic and Structure-Aware Chunking]].
 
+## What similarity cannot see
+
+An embedding captures what a passage is about. It barely separates "2023 travel rules" from "2026 travel rules", or a draft from the approved version, or your team's policy from another's. Those distinctions are facts **about** the text, so store them beside it and filter or sort on them.
+
 ## Attach it, then use it
 
 ```python
@@ -32,6 +36,10 @@ travel-2026 | Meals: 1500 rupees a day.
 ```
 
 Similarity cannot tell which of two near-identical rules is current. A date can.
+
+## Reading the run
+
+Three chunks match a question about meals. The permission filter removes the directors' rule **before** anything is ranked, and of the two remaining travel policies the 2026 one wins. Deriving the policy name from the document id is fragile; record it as its own field. Extraction by a model is convenient and sometimes wrong, so do not let an unchecked guess decide who may see a document.
 
 ## Where it comes from
 

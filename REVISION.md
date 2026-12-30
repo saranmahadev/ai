@@ -148,3 +148,6 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Agents: Evaluating Agents
 - [x] Agents: Agent Safety and Governance
 - [x] Agents: Agents in Practice
+- [x] RAG: Why Retrieval and Grounding
+- [x] RAG: Document Processing and Chunking
+- [x] RAG: Embeddings for Retrieval

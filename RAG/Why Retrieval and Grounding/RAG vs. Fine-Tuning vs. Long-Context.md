@@ -2,6 +2,10 @@ Three ways to make a model work with your information: **retrieve** it, **train*
 
 **You need:** [[Parametric vs. Non-Parametric Knowledge]], [[Long-Context Transformers]] and [[Fine-Tuning for a Specific Task]].
 
+## What each one changes
+
+**Retrieval** changes what the model reads for this question. **Long context** also changes what it reads, but gives it everything and lets attention do the finding. **Fine-tuning** changes the model itself, and is good at teaching *how to respond*, much less reliable at teaching facts that can be quoted exactly.
+
 ## Cost per question
 
 ```python
@@ -23,6 +27,10 @@ retrieve 3,000 tokens  $0.0153 per question   $    1,530 per 100,000
 ```
 
 Retrieval also has to be built and maintained, and embedding and searching cost something (usually far less than the model call).
+
+## Reading the costs
+
+Pasting 500,000 tokens into every question costs about a hundred times as much as retrieving 3,000. Caching the unchanging prefix closes most of the gap, to about ten times, where the provider supports it and the documents stay fixed. Cost is not the only difference: a very long prompt is slower, and facts placed in the middle of it are more easily missed ([[Context Rot and Lost-in-the-Middle Effects]]). The prices are illustrative; put your own into the calculation.
 
 ## Choose
 
