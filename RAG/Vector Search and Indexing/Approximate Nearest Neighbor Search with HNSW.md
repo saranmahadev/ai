@@ -4,6 +4,10 @@ Link each vector to some of its neighbours, then **walk the graph** towards the 
 
 ![Sparse top layer with long links; dense bottom layer with short links; search descends from one to the other.](_figures/hnsw.svg)
 
+## The idea
+
+Think of finding a house by asking directions: at each step you move to the neighbour closest to the destination. That is fast, but can end on a street where every neighbour is further away although the house is elsewhere. Keeping a **shortlist** of several promising places, not only the best one, lets the search back out of such dead ends.
+
 ## Greedy search with a shortlist
 
 A one-layer version, built and measured. `ef` is the size of the shortlist kept while searching:
@@ -71,6 +75,10 @@ id: hnsw-greedy-search
 title: Walk towards the query
 fallback: Step through a greedy search over a graph of points.
 ```
+
+## Reading the table
+
+With a shortlist of 10, about 200 of 20,000 vectors are compared (1%) and only a third of the true neighbours are found. At 100, about 3% are compared and 95% found. At 200, 99% for 6%. Each further point of recall costs more than the last, and there is no setting that is right for everyone: pick the smallest `ef` that meets your recall target on your own data. `ef` can be changed at query time; the number of links per vector is fixed when the graph is built.
 
 ## The H
 

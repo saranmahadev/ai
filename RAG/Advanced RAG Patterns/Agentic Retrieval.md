@@ -2,6 +2,10 @@ In **agentic** retrieval the model controls the search: it chooses a source, wri
 
 **You need:** [[Corrective RAG]] and [[Tool-Augmented Reasoning (ReAct-Style)]].
 
+## What changes
+
+A pipeline runs the same steps for every question. An agent chooses: which source, what query, whether to search again, when to stop. It is [[From a Single Call to a Loop]] applied to looking things up.
+
 ## A loop with several tools
 
 The decisions are scripted here; in practice a model makes them:
@@ -33,6 +37,10 @@ Asha has 15 days of leave left.
 ```
 
 Neither source alone could answer.
+
+## Reading the trace
+
+The policy document gives the total entitlement and the database gives days used. The answer, 15, is the difference: neither source contains it. Note the assumption: "leave used" must mean the same kind of leave, over the same year, as the policy. An agent will happily subtract mismatched numbers, so tool results should say what they measure and the answer should show its sources and working.
 
 ## The price
 

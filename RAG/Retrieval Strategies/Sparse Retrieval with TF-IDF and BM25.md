@@ -2,6 +2,10 @@
 
 **You need:** [[Anatomy of a RAG Pipeline]].
 
+## Why "sparse"
+
+Each passage is represented by one number per word in the vocabulary, almost all zero. An **inverted index** lists, for every word, the passages containing it, so a query only touches passages that share a word with it. That is why it stays fast over very large collections.
+
 ## Step 1: count, weighted by rarity
 
 A word that appears in a passage matters more if it is **rare** across passages. TF-IDF multiplies the term's frequency by its inverse document frequency:
@@ -31,6 +35,10 @@ one occurrence, by length: {0.5: 1.29, 1: 1.0, 2: 0.69, 4: 0.43}
 ```
 
 Going from five occurrences to twenty adds less than going from one to two.
+
+## Reading the curves
+
+With the usual settings, one occurrence scores 1.0, two 1.43 and twenty only 2.33: each repeat is worth less, so stuffing a word in does not pay. For length, the same single occurrence scores 1.29 in a passage half the average length and 0.43 in one four times the average. A match in a short passage is stronger evidence that the passage is **about** that word. k₁ around 1.2 to 2 and b around 0.75 are common starting points; tune them on your questions.
 
 ## On the handbook
 

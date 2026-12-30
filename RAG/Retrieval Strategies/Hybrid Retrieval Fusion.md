@@ -25,6 +25,12 @@ print(rrf([sparse, dense]))
 
 A passage both methods rank reasonably beats one that only a single method likes. There is nothing to train, and no scores to calibrate ([Cormack and others, 2009](https://doi.org/10.1145/1571941.1572114)).
 
+## Why ranks
+
+A BM25 score of 4.4 and a cosine similarity of 0.82 measure different things on different scales. Ranks are comparable: first is first in any list. The constant k softens the top: with k = 60, rank 1 is worth 1/61 and rank 2 1/62, nearly the same, so **appearing in both lists** counts for more than being first in one.
+
+In the result, `expenses` scores 0.0323, about twice the others, because both lists placed it high. The rest, near 0.016, were each favoured by one list only.
+
 ## Alternative
 
 A weighted sum of normalised scores can do better when you have data to tune the weight, and break when score ranges shift.

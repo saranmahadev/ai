@@ -4,6 +4,10 @@ A question and its answer often look different. **HyDE** asks a model to **write
 
 ![Question to a made-up answer, that answer is embedded, and real passages near it are retrieved.](_figures/hyde.svg)
 
+## Searching answer with answer
+
+A question and the passage that answers it are different kinds of text. A made-up answer is the **same kind** as the passage: a statement, in document-like wording. Its vector therefore tends to land nearer to real answers than the question's does.
+
 ## Why it can help
 
 ```python
@@ -24,6 +28,12 @@ made-up answer  shares 8 words with the passage: ['days', 'employees', 'leave', 
 ```
 
 The guess says "20", which is wrong, and that does not matter: it is used only to **find** the real passage. The answer must come from what is retrieved.
+
+## Reading the overlap
+
+The question shares no words with the passage; the invented answer shares eight, including "paid leave". Word overlap only illustrates the effect, since HyDE is used with dense search, where the closeness is in meaning.
+
+The guess must never reach the user. Keep it apart from the retrieved text in your code, so that the invented "20" cannot slip into the prompt as if it were a source. And try it against a simpler fix, a better encoder or hybrid search, which adds no model call per question.
 
 ## When it backfires
 

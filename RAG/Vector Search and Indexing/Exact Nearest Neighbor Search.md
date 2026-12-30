@@ -23,6 +23,10 @@ print("top 3:", top.tolist(), (X[top] @ q).round(3).tolist())
 top 3: [4937, 1962, 1918] [0.786, 0.768, 0.757]
 ```
 
+## Why start here
+
+Exact search has no index to build, nothing to tune and no misses. It is also the **yardstick**: every faster method is judged by how much of this answer it recovers. Build it first, even if you will replace it.
+
 ## The cost
 
 ```python
@@ -45,6 +49,10 @@ id: exact-nn-cost
 title: Cost of comparing everything
 fallback: Change collection size and dimension and see the work per query.
 ```
+
+## Reading the costs
+
+Work grows in a straight line with the collection and with the vector length: ten times the passages means ten times the operations and memory. At a million vectors the estimate is 15 ms, usually less than the model call that follows. At a hundred million it is 1.5 s and 307 GB for one question, which is where approximate indexes earn their keep. These are estimates of arithmetic only; reading that much data from memory can be the slower part.
 
 ## Recall
 

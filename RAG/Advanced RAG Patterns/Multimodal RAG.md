@@ -2,6 +2,10 @@ Knowledge also lives in diagrams, screenshots, slides and scans.
 
 **You need:** [[Dense Retrieval]] and [[Contrastive Learning]].
 
+## Why text extraction is not enough
+
+A wiring diagram, a chart or a screenshot of a settings page may hold the whole answer, with hardly any text. Parsing it gives a few stray labels, so it is never retrieved.
+
 ## Three designs
 
 | Design | How | Trade-off |
@@ -9,6 +13,10 @@ Knowledge also lives in diagrams, screenshots, slides and scans.
 | describe | caption each image with a model, index the text | simple; loses detail |
 | shared space | embed images and text together ([CLIP](https://arxiv.org/abs/2103.00020)) | direct; weak on dense text |
 | page images | embed pictures of pages with many vectors ([ColPali](https://arxiv.org/abs/2407.01449)) | keeps layout; more storage |
+
+## Reading the ranking
+
+The wiring diagram scores 0.99, ahead of the safety text and the sales chart, so an image can be the best match for a text question. In real shared-space models, scores between images and text are often on a different scale from text-to-text scores, so ranking them together needs care: search each kind separately and merge by rank, as in [[Hybrid Retrieval Fusion]].
 
 ## Shared-space search
 

@@ -4,6 +4,10 @@ Retrieve **many** candidates cheaply, then let an accurate model pick the **few*
 
 ![A funnel: a million passages, a hundred candidates, five sent to the model.](_figures/funnel.svg)
 
+## Why two stages
+
+The first search is built to be fast over everything and accepts being rough. Its job is **not to lose** the right passage. The re-ranker sees only the survivors and can afford to read each with the question. Recall is decided by the first stage, precision by the second.
+
 ## What it changes
 
 ```python
@@ -23,6 +27,10 @@ re-ranked    top 2: ['leave policy 2026', 'carry-over rule']  relevant: 2/2
 ```
 
 (Scores are made up to show the step.)
+
+## Reading the example
+
+The first stage put the old policy at the top: it uses the same words. The re-ranker moved the 2026 policy and the carry-over rule up. A real re-ranker reads meaning, but it has no sense of date unless the date is in the text, so outdated documents are better removed by metadata than left for ranking to sort out.
 
 ## How many candidates?
 

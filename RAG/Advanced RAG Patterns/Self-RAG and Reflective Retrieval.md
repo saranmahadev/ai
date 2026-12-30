@@ -2,6 +2,10 @@ Not every question needs a search, and not every result deserves trust. A **refl
 
 **You need:** [[Anatomy of a RAG Pipeline]].
 
+## Why not always retrieve
+
+A fixed pipeline searches even for "thank you", and passes whatever it finds to the model, which may then try to use it. It also trusts the first answer. Adding decision points lets the system skip needless search, retry a poor one and catch an unsupported claim.
+
 ## The decisions
 
 ```python
@@ -31,6 +35,10 @@ id: self-rag-routing
 title: Retrieve or not
 fallback: Change the confidence thresholds and see which questions trigger retrieval.
 ```
+
+## Reading the four traces
+
+Arithmetic needs no documents. A bad first retrieval leads to a rewritten query. An answer that the passages do not support is revised. A good one is returned with citations. Each check is another judgement that can err in **both** directions: skipping a search that was needed is worse than doing an unneeded one, so measure both, and limit how many times the loop may retry.
 
 ## The paper's version
 

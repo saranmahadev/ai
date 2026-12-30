@@ -2,6 +2,12 @@
 
 **You need:** [[Handling Tables, Code and Structured Content]].
 
+## Why search fails here
+
+Retrieval returns a **few** similar rows. A count, a sum or a maximum needs **all** matching rows. A model given ten of four hundred orders will add up ten and report it as the total.
+
+So the model writes a query and the database does the arithmetic.
+
 ## Query, do not retrieve
 
 ```python
@@ -24,6 +30,10 @@ id: structured-query-vs-chunks
 title: Count with a query or with chunks
 fallback: Change the table size and compare an exact query with retrieving only a few rows.
 ```
+
+## Reading the result, and where it goes wrong
+
+The answer, 2 orders totalling 3,000, comes from every row that matches the condition. The usual failures are in the meaning of the query, not its syntax: the wrong date column, cancelled orders included, "last month" read as the last 30 days, or a join that counts rows twice. Give the model the table descriptions and definitions of business terms, and keep a set of questions with known answers to test against.
 
 ## Safety
 

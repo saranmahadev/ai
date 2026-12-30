@@ -2,6 +2,10 @@ If retrieval returns poor passages, generating from them produces confident nons
 
 **You need:** [[Self-RAG and Reflective Retrieval]].
 
+## The problem it targets
+
+A retriever returns its nearest passages whether or not any is relevant. A model given irrelevant text often answers from it anyway, or blends it with guesses. Grading the passages first turns "always answer" into a choice.
+
 ## Three outcomes
 
 ```python
@@ -24,6 +28,10 @@ for scores in ([0.91, 0.4], [0.12, 0.05], [0.55, 0.2]):
 ```
 
 [CRAG (Yan and others, 2024)](https://arxiv.org/abs/2401.15884) trains a small retrieval evaluator, falls back to web search, and strips irrelevant sentences from kept passages.
+
+## Reading the three cases
+
+The best score decides the route: 0.91 is clearly usable, 0.12 clearly not, 0.55 uncertain. Raising the upper threshold sends more cases to the slower fallback; lowering the lower one lets more junk through. The scores must come from something that judges **relevance**, such as a cross-encoder, and they mean different things for different graders, so numbers cannot be copied between systems.
 
 ## Choose the thresholds from data
 

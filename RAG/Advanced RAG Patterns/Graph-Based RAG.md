@@ -2,6 +2,10 @@ Some questions are about **connections**, or about a whole collection, which a h
 
 **You need:** [[Multi-Hop and Iterative Retrieval]].
 
+## What a graph adds
+
+Similar-passage search answers "what text is like this question?". A graph answers "what is connected to this?", following named relations that may be spread over documents which never mention each other.
+
 ## Walk the relations
 
 ```python
@@ -31,6 +35,10 @@ id: graph-rag-traversal
 title: Follow the edges
 fallback: Step outward from an entity and watch related facts accumulate.
 ```
+
+## Reading the hops
+
+One hop gives Asha's office and manager. Two add the office's meal limit and the manager's office. Three reach the manager's limit. The answer to "what is the meal limit where Asha's manager works?" needs exactly that chain. Note how quickly the facts grow with each hop: in a real graph with many links per entity, the walk must be restricted to relevant relations or the prompt fills with noise.
 
 ## Summarising a whole collection
 

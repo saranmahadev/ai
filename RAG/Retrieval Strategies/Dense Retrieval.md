@@ -11,6 +11,10 @@
 | "can I work from Spain" | weak | strong |
 | a rare product name | strong | weak if unseen in training |
 
+## How meaning becomes geometry
+
+The encoder places texts used in similar ways near each other, so "holiday allowance" lands close to "paid leave" without sharing a word. The search is then only a question of which stored points are nearest. Everything clever happens in the training of the encoder.
+
 ## A toy dense retriever
 
 Concept vectors stand in for a trained encoder, to show the mechanism:
@@ -36,6 +40,10 @@ stolen computer {'paid leave': 0.0, 'lost laptop': 1.0, 'meals receipts': 0.0}
 ```
 
 A real model learns such directions from data ([[Bi-Encoders and Dense Embeddings]]).
+
+## Reading the scores
+
+"Holiday allowance" scores 1.0 against paid leave. It also scores 0.24 against meal receipts, because "allowance" leans towards money in this toy. Nothing is exactly zero in real models: unrelated passages still get positive scores, often not far below related ones. So a threshold must be set from examples of good and bad matches for **your** model, and re-set when the model changes.
 
 ## Cautions
 

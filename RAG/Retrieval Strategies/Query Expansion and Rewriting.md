@@ -2,6 +2,10 @@ Sometimes the fix is to the **question**: add synonyms, resolve "it", or split t
 
 **You need:** [[Sparse Retrieval with TF-IDF and BM25]].
 
+## The mismatch being fixed
+
+Users write short, informal, incomplete questions; documents are written formally and in full. Changing the query is cheap, because nothing in the index has to be rebuilt.
+
 ## Expansion
 
 ```python
@@ -47,6 +51,10 @@ holiday          → holiday leave                [('leave', 1.32), ('parental',
 wfh abroad       → wfh abroad remote            [('remote', 2.75)]
 notebook stolen  → notebook stolen laptop       [('laptop', 1.66)]
 ```
+
+## Reading the three rows
+
+Adding "leave" let "holiday" find the leave passage; "remote" did the same for "wfh", and "laptop" for "notebook". The synonym list here was written by hand, which works for a company's known jargon and does not scale beyond it. Expansion can also hurt: "notebook" might mean a paper one, and every added word pulls in its own matches. Compare retrieval with and without on real questions.
 
 ## Rewriting with a model
 

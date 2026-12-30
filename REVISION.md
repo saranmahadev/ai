@@ -151,3 +151,7 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] RAG: Why Retrieval and Grounding
 - [x] RAG: Document Processing and Chunking
 - [x] RAG: Embeddings for Retrieval
+
+- [x] RAG: Vector Search and Indexing
+- [x] RAG: Retrieval Strategies
+- [x] RAG: Advanced RAG Patterns

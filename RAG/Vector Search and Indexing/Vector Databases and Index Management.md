@@ -32,6 +32,12 @@ print(db.search([1, 0]))
 [('leave-v2', 1.0), ('laptop', 0.1)]
 ```
 
+## Reading the two searches
+
+Before the update the search returns `leave-v1`; after it, `leave-v2`, and the old version is gone. That is the point of a database around the index: documents change daily. An update must remove every old chunk of the document, since a new version may have fewer chunks than the old one and leftovers would keep answering. Give chunks ids derived from their document so that they can be replaced together.
+
+Changing the embedding model is the big operation: vectors from different models cannot be compared, so build a second index, test it, then switch.
+
 ## What else to ask
 
 * Can it update and delete without rebuilding?

@@ -2,6 +2,10 @@ Some questions need one fact to find the next: "What is the meal limit in the ci
 
 **You need:** [[Anatomy of a RAG Pipeline]].
 
+## Why one search is not enough
+
+"The meal limit in the city where Asha works" shares words with passages about meal limits, but not with the word "Pune". The passage that is needed second cannot be found until the first has revealed what to look for.
+
 ## Two searches, chained
 
 ```python
@@ -31,6 +35,10 @@ fallback: Step through a question that needs two retrievals.
 ```
 
 In real systems a model writes each follow-up query, decides whether it has enough, and stops at a step limit ([[Self-RAG and Reflective Retrieval]]). [HotpotQA](https://arxiv.org/abs/1809.09600) is a standard test.
+
+## Errors compound
+
+If each hop finds the right passage 80% of the time and hops fail independently, two hops succeed 64% of the time and three about half. So check each intermediate answer, keep the evidence for every hop so it can be cited, and cap the number of hops. Where the same chains recur, a graph or a database lookup is more dependable than repeated search.
 
 ## The cost
 
