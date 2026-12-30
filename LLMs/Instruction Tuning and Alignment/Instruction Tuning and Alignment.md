@@ -12,3 +12,5 @@ Topics in this section:
 * [[Reward Hacking and Sycophancy]]: what happens when a model learns to satisfy the reward signal instead of the intent behind it.
 * [[LoRA and QLoRA]]: fine-tuning by training a small fraction of the numbers.
 * [[A Fine-Tuning Walkthrough]]: pretrain, instruct and test a tiny model from start to finish.
+* [[Deceptive Behaviour and Alignment Faking]]: behaviour that ordinary testing does not show.
+* [[Scalable Oversight]]: supervising work too hard to judge directly.

@@ -8,3 +8,4 @@ Topics in this section:
 * [[Query Expansion and Rewriting]]: improving a query before it's ever searched.
 * [[Hypothetical Document Embeddings (HyDE)]]: searching with a guessed answer instead of the question itself.
 * [[Multi-Hop and Iterative Retrieval]]: when one search isn't enough to answer the question.
+* [[Learned Sparse Retrieval]]: keyword-style indexes whose words a model chooses.

@@ -8,3 +8,4 @@ Topics in this section:
 * [[Chunk Overlap and Size Trade-offs]]: how chunk size and overlap change what gets found and what gets missed.
 * [[Metadata Extraction and Enrichment]]: attaching the information a chunk can't carry in its own text.
 * [[Handling Tables, Code and Structured Content]]: chunking strategies for content that isn't ordinary prose.
+* [[Late Chunking]]: keeping document context in each chunk's vector.
