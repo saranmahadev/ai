@@ -67,7 +67,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 
 ## Transformers
 
-- [ ] Tokenization
+- [x] Tokenization
 - [ ] Embeddings and Masking
 - [ ] The Transformer Block
 - [ ] Positional Information Beyond Sinusoids

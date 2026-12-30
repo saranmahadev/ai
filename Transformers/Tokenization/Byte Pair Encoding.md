@@ -1,97 +1,114 @@
-A transformer needs a fixed, finite vocabulary of symbols to look up — but raw text has effectively unlimited distinct words. Byte pair encoding (BPE) builds a vocabulary that sits between individual characters and whole words, by repeatedly merging whatever pair of symbols shows up most often.
+Models read **tokens**, not characters or words. **Byte pair encoding (BPE)** builds a vocabulary of useful chunks by repeatedly joining the most frequent neighbouring pair.
 
 **You need:** [[Vector Operations]].
 
-## The question it answers
+## The algorithm
 
-"How do you build a vocabulary small enough to look up in a table, but still able to represent any word — including ones never seen during training?" BPE's answer: start from individual characters (which can represent anything), then greedily merge the most frequent adjacent pair into a new symbol, over and over, until the vocabulary reaches a target size. Frequent whole words end up as single symbols; rare or unseen words fall back to smaller, still-meaningful pieces.
+1. Split every word into characters.
+2. Count all neighbouring pairs across the text.
+3. Merge the most frequent pair into a new symbol.
+4. Repeat until the vocabulary is the size you want.
 
-## Intuition
+```python
+from collections import Counter
 
-Think of it as starting with the finest possible spelling of every word and gradually "gluing together" the letter pairs that keep showing up next to each other. "T" and "h" glue into "th" because they co-occur constantly; "th" and "e" glue into "the" for the same reason. Keep going, and common whole words eventually become single symbols, while rare words stay broken into smaller, still-reusable fragments — never falling back to an "unknown" symbol the way a fixed whole-word vocabulary would.
+corpus = """the cat sat on the mat . the dog sat on the log . a cat and a dog are friends .
+the dogs chased the cats and the cats hid . running , jumping and sleeping are things cats do .
+the lower the newer , the newest the widest . low lower lowest new newer newest wide wider widest ."""
 
-## Definition and notation
+def pair_counts(words):
+    pairs = Counter()
+    for symbols, n in words.items():
+        for a, b in zip(symbols, symbols[1:]):
+            pairs[a, b] += n
+    return pairs
 
-```text
-1. Represent every word as a sequence of characters, with an end-of-word marker.
-2. Count every adjacent symbol pair's frequency across the whole corpus.
-3. Merge the single most frequent pair into one new symbol, everywhere it occurs.
-4. Repeat steps 2–3 for a fixed number of merges (the vocabulary's target size).
+def merge(symbols, pair):
+    out, i = [], 0
+    while i < len(symbols):
+        if symbols[i:i + 2] == pair:
+            out.append(pair[0] + pair[1])
+            i += 2
+        else:
+            out.append(symbols[i])
+            i += 1
+    return tuple(out)
+
+def train_bpe(text, merges):
+    words = Counter(tuple(w) + ("_",) for w in text.split())     # "_" marks the end of a word
+    rules = []
+    for _ in range(merges):
+        pairs = pair_counts(words)
+        if not pairs:
+            break
+        best = max(pairs, key=lambda p: (pairs[p], p))           # ties broken the same way every time
+        rules.append(best)
+        words = Counter({merge(s, best): n for s, n in words.items()})
+    return rules
+
+def encode(word, rules):
+    symbols = tuple(word) + ("_",)
+    for rule in rules:                                           # apply merges in the order learned
+        symbols = merge(symbols, rule)
+    return list(symbols)
+
+rules = train_bpe(corpus, 60)
+print("first merges:", ["".join(r) for r in rules[:8]])
+for word in ("lowest", "cats", "widely", "catdog", "zebra"):
+    print(f"{word:7} → {encode(word, rules)}")
 ```
 
-To tokenize a new word later, the same merges are replayed in the order they were learned.
-
-## A worked example
-
-A tiny corpus — `low` (×5), `lower` (×2), `newest` (×6), `widest` (×3) — starts as character sequences with an end-of-word marker `</w>`. The first 8 merges, in order:
-
-```text
-merge 1: e + s      (count 9)  → ...n e w es t</w>...,  ...w i d es t</w>...
-merge 2: es + t     (count 9)  → ...est</w>...
-merge 3: est + </w> (count 9)  → est</w>
-merge 4: l + o      (count 7)  → lo
-merge 5: lo + w     (count 7)  → low
-merge 6: n + e      (count 6)  → ne
-merge 7: ne + w     (count 6)  → new
-merge 8: new + est</w> (count 6) → newest</w>
+```output
+first merges: ['e_', 'th', 'the_', 't_', 'we', '._', 's_', 'g_']
+lowest  → ['lo', 'west_']
+cats    → ['cats_']
+widely  → ['wide', 'l', 'y', '_']
+catdog  → ['ca', 't', 'dog_']
+zebra   → ['z', 'e', 'b', 'r', 'a_']
 ```
 
-After 8 merges, the vocabulary has settled into: `low</w>` (whole word), `low e r </w>` (still split — "lower" was rarer), `newest</w>` (whole word), `w i d est</w>` (partially split). Apply this exact sequence of learned merges to a brand-new, never-seen word, `lowest`:
-
-```text
-lowest → [low, est</w>]
-```
-
-Even though `lowest` never appeared in training, the learned pieces `low` and `est</w>` — both built from genuinely frequent patterns — combine to tokenize it sensibly.
-
-## Bench
+Frequent words become one token, rarer ones split into familiar pieces, and unseen words still encode, falling back to characters.
 
 ```bench
 id: bpe-merges
-title: Building a vocabulary one merge at a time
-fallback: Step through BPE training on a small corpus, watching which pair merges at each step and why, then tokenize a brand-new word with the learned merges.
+title: Merge by merge
+fallback: Step through the merges of a small text and watch tokens grow.
 ```
 
-**Try this**
+## Bytes and spaces
 
-1. Step through the first several merges and read off which pair wins at each step and its count.
-2. Once several merges have run, tokenize a new word that shares pieces with the training corpus.
-3. Tokenize a word that shares almost nothing with the corpus and see it fall back to individual characters.
+Real tokenizers often start from **bytes**, so that any text in any language can be represented, and attach the space to the following word:
 
-**What you should notice:** the number of merges directly controls vocabulary size — stop early and words stay split into small pieces; run many merges and common words become single symbols, while rare ones still fall back gracefully instead of becoming "unknown."
+```python
+for text in ("hello", "héllo", "こんにちは", "🙂"):
+    print(f"{text!r:12} {len(text)} characters, {len(text.encode('utf-8')):2} bytes")
+```
 
-## Where it appears in AI
+```output
+'hello'      5 characters,  5 bytes
+'héllo'      5 characters,  6 bytes
+'こんにちは'      5 characters, 15 bytes
+'🙂'          1 characters,  4 bytes
+```
 
-* **It is the first step in nearly every modern transformer's input pipeline**, before a single embedding or attention computation happens — see [[Token Embeddings and Embedding Scaling]] next.
-* **[[WordPiece and SentencePiece]] are variations on exactly this idea**, changing which pair gets merged at each step rather than the overall greedy-merge structure.
-* **The number of merges is a real design decision** with direct consequences — see [[Vocabulary Size and Out-of-Vocabulary Trade-offs]].
+Before any merges, non-Latin scripts cost more symbols. A tokenizer trained mostly on English keeps that gap, so the same sentence can cost several times more tokens in another language.
 
-## Common pitfalls
+## Quirks that follow
 
-* **Assuming BPE works on whole words.** It operates on sequences of characters (or bytes); "words" only emerge as a byproduct of enough frequent merges.
-* **Forgetting the end-of-word marker's role.** Without it, a frequent fragment at the end of one word could merge with the start of the next, blurring word boundaries.
-* **Expecting a merge order learned on one corpus to generalize to very different text.** A vocabulary trained on English prose will tokenize code, or a different language, much less efficiently.
+* The model does not see letters, which is why spelling and letter-counting tasks can be hard.
+* "word" and " word" are different tokens.
+* Numbers may split unevenly, which affects arithmetic.
+* A tokenizer is fixed with the model: changing it means retraining.
 
-## Quick check
+Source: Sennrich, Haddow and Birch, [Neural machine translation of rare words with subword units](https://arxiv.org/abs/1508.07909) (2015). Byte-level BPE was used in GPT-2.
 
-<details><summary>1. What determines which pair gets merged at each step of BPE training?</summary>
-Whichever adjacent symbol pair currently has the highest frequency across the whole corpus.
-</details>
+## Practise
 
-<details><summary>2. In the worked example, why did "newest" become a single token but "lower" did not?</summary>
-"Newest" appeared 6 times and its component merges (e+s, es+t, est+</w>, n+e, ne+w, new+est</w>) were each the most frequent pair at their step; "lower" appeared only twice, so its own merges never won out within the first 8 steps.
-</details>
-
-<details><summary>3. How does BPE tokenize a word it never saw during training?</summary>
-By replaying the learned merges in order against the new word's characters — any pieces that match still merge, and the rest stays split into smaller fragments rather than becoming an unknown symbol.
+<details><summary>Why can BPE never meet an unknown word, when it starts from bytes?</summary>
+Every string is a sequence of bytes, and every byte is in the vocabulary.
 </details>
 
 ## Key terms
 
-* **Merge:** combining the most frequent adjacent symbol pair into one new symbol, BPE's single training step.
-* **Subword token:** a vocabulary entry smaller than a whole word but larger than a single character.
-* **End-of-word marker:** a symbol marking where one word ends, preventing merges across word boundaries.
-
-## Related
-
-[[WordPiece and SentencePiece]] · [[Vocabulary Size and Out-of-Vocabulary Trade-offs]] · [[Token Embeddings and Embedding Scaling]]
+* **Token:** one unit of the vocabulary.
+* **Merge rule:** a pair of symbols joined into one.
