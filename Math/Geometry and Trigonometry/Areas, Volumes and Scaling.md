@@ -16,6 +16,10 @@ Scale a shape by k and its lengths grow by k, its areas by k² and its volumes b
 
 Double the side of a square and four copies of the original fit inside. Double a cube's side and eight fit. This holds for any shape.
 
+## Why the big grows awkwardly
+
+An elephant scaled from a mouse would have far more weight than its legs could carry, since weight grows with k³ and leg cross-section with k². Computing has the same surprise: a model twice as wide needs about four times the memory for its weights.
+
 ## The same law in computing
 
 | Quantity | Grows like | Doubling gives |

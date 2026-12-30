@@ -2,6 +2,10 @@ Four small operations appear everywhere in code: **rounding**, **floor and ceili
 
 **You need:** [[Numbers and Their Kinds]] and [[Order of Operations and Properties]].
 
+## Why ties go to even
+
+If every .5 rounded upwards, a long column of rounded figures would drift high. Sending half the ties down and half up keeps the total about right.
+
 ## Down, up, nearest, towards zero
 
 ![A number line from minus 3 to 3 showing that floor moves left, ceiling moves right and truncation moves towards zero.](_figures/floor-ceil.svg)
@@ -57,6 +61,10 @@ print(-7 % 3, math.fmod(-7, 3))
 ```
 
 Languages disagree for negative numbers. Python's `%` takes the sign of the divisor; C and Java take the sign of the dividend, as `fmod` does here.
+
+## Reading the two averages
+
+The errors partly cancel in the plain average, 1.33, which understates how far off the predictions are. The average of absolute errors, 2.33, is the typical size of a miss.
 
 ## Where these appear
 

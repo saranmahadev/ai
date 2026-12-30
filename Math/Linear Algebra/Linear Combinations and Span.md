@@ -15,6 +15,10 @@ c₁v₁ + c₂v₂, with any numbers c₁ and c₂, negative ones included.
 
 The zero vector is always in the span: take every amount to be zero.
 
+## Mixing paint
+
+With two paints you can make every blend of them and nothing else. A third colour helps only if it cannot already be mixed from the first two. Span is the set of colours you can reach.
+
 ## Can we reach the target?
 
 Asking whether t lies in the span of v₁ and v₂ is asking for amounts that make it. That is a system of equations.

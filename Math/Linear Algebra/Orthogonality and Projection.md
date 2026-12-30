@@ -26,6 +26,10 @@ print(a @ a, shadow @ shadow + rest @ rest)
 25.0 25.0
 ```
 
+## The shadow picture
+
+At noon a slanted stick casts a shadow straight down onto the ground. The shadow is the part of the stick that lies along the ground; what is left points straight up and has nothing to do with the ground.
+
 ## Orthonormal bases
 
 If basis vectors are unit length and mutually orthogonal, coordinates are plain dot products. No system to solve.

@@ -6,6 +6,10 @@
 
 ∑ over i from 1 to 4 of i² means: for each i from 1 to 4, compute i², and add. That is 1 + 4 + 9 + 16 = 30. ∏ does the same with multiplication; ∏ of i from 1 to 4 is 24, written 4! ("four factorial").
 
+## Read it as a loop
+
+The letter under the symbol is the loop variable, the numbers below and above its start and end, and what follows is the loop body. When a formula puzzles you, write out the first three terms by hand.
+
 ## Rules
 
 | Rule | Why |

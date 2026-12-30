@@ -31,6 +31,10 @@ print(shoelace(square @ M.T), round(float(np.linalg.det(M)), 6))
 2.75 2.75
 ```
 
+## Zero means information lost
+
+If the unit square is squashed to a line, its area is zero, and points that were different now coincide. That is why det = 0 and "no inverse" are the same statement.
+
 ## Rules
 
 * det(AB) = det(A) det(B): scale factors multiply.

@@ -23,6 +23,10 @@ for vectors in ([[1, 2], [2, 4]], [[1, 0], [1, 1]], [[1, 0], [0, 1], [3, 5]]):
 
 Three vectors in a plane are always dependent.
 
+## Why exactly one address
+
+If a point had two addresses in the same basis, subtracting them would give a way of mixing the basis vectors to zero with amounts not all zero, which independence forbids.
+
 ## Basis and dimension
 
 Every basis of a space has the same number of vectors: its **dimension**. (1, 0), (0, 1) is the standard basis of the plane, but it is not the only one.

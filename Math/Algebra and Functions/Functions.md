@@ -8,6 +8,10 @@ f(x) = 2x + 1 is read "f of x". f(3) means put 3 wherever x appears, giving 7. T
 
 In a graph, that means every vertical line crosses at most once.
 
+## The vending machine
+
+Press a button, get a drink. The same button must always give the same drink, though two buttons may give the same one. A button that gave different drinks at random would not be a function.
+
 ## Domain and range
 
 The **domain** is the inputs allowed; the **range** is the outputs that occur. √x needs x ≥ 0. 1/x excludes 0. x² − 4 takes any number and never goes below −4.

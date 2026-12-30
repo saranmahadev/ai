@@ -25,6 +25,10 @@ rank 2 nullity 1
 
 The third row is twice the second minus the first, so there are only two independent directions.
 
+## A flat shadow
+
+A shadow keeps width and height and loses depth. Rank is how many directions survive, the null space is the directions that vanish. Objects differing only in depth cast the same shadow.
+
 ## What the null space means
 
 If Az = 0, then A(x + z) = Ax. No observation of the output can tell x from x + z. In a linear model with redundant features, many weight vectors give identical predictions.

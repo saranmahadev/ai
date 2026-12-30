@@ -28,6 +28,10 @@ print((np.array(A) @ B).tolist())
 
 AB swaps A's columns and BA swaps its rows. **Order matters.** Grouping does not: (AB)C = A(BC).
 
+## Why order matters
+
+Putting on socks and then shoes differs from shoes and then socks. Matrices are actions, and the product is one action after another, written right to left because the vector stands on the right.
+
 ## Four readings of one product
 
 1. Each entry is a row-column dot product.

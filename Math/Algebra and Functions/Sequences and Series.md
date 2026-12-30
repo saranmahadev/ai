@@ -32,6 +32,10 @@ r = 0.9: [6.51, 9.95, 10.0]  limit 10.0
 r = 1.1: [15.94, 1163.91, 1899052754.6]  no limit
 ```
 
+## Seeing an endless sum stop
+
+Walk half way to a wall, then half the remainder, and so on. The steps never end, yet the total never passes the whole distance. With ratio 0.5 the terms 1, 0.5, 0.25, … add towards 2.
+
 ## Where this shows up
 
 **Discounting.** In reinforcement learning a reward k steps ahead is worth γᵏ as much as one now. A reward of 1 every step for ever is worth 1/(1 − γ): with γ = 0.99, that is 100. So 1/(1 − γ) is a rough measure of how far ahead the agent looks.

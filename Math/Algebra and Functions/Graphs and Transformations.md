@@ -2,6 +2,10 @@ A **graph** draws a function: input along the bottom, output up the side. Four m
 
 **You need:** [[Functions]].
 
+## Why sideways is backwards
+
+The function only sees what is inside the brackets. In f(x − 3), the value that used to appear at x = 0 now needs x = 3 to produce the same input, so every feature appears 3 further right.
+
 ## The four moves
 
 | Change | Effect |

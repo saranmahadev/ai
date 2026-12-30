@@ -2,6 +2,10 @@ An **exponent** says how many copies of a number to multiply together, and a **r
 
 **You need:** [[Order of Operations and Properties]].
 
+## The paper-folding picture
+
+Fold a sheet and it has 2 layers, again and it has 4, then 8. Ten folds give 1,024. Each step multiplies, so a few steps produce numbers that adding would need thousands of steps to reach.
+
 ## Where the rules come from
 
 2³ × 2² is (2·2·2)(2·2): five twos. So **powers of the same base add their exponents**. Every other rule keeps that one true.

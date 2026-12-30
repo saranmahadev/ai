@@ -213,3 +213,8 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Machine Learning: Bias, Fairness and Failure
 - [x] Machine Learning: Reinforcement Learning Basics
 - [x] Machine Learning: Machine Learning in Practice
+- [x] Math: Arithmetic and Number Sense
+- [x] Math: Geometry and Trigonometry
+- [x] Math: Sets, Logic and Counting
+- [x] Math: Algebra and Functions
+- [x] Math: Linear Algebra

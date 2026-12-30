@@ -49,6 +49,10 @@ fallback: Sliders for a, b and c draw a parabola and mark its tip, its roots and
 2. Make a negative. What is the tip now?
 3. Change b alone and watch the path the tip takes.
 
+## Why parabolas are everywhere
+
+Zoom in on the bottom of almost any smooth valley and it looks like a parabola. So what you learn about quadratics, where the lowest point is and how sharply it curves, applies approximately to losses far more complicated.
+
 ## Higher powers
 
 A polynomial of degree n has at most n roots and n − 1 turns. More degrees bend more, which fits more points, including their noise. Through any n + 1 points with different x values there is exactly one polynomial of degree at most n, so a high enough degree fits the training data perfectly and can swing wildly between points.

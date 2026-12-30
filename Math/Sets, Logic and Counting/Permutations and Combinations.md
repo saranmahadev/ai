@@ -6,6 +6,10 @@ A **permutation** is a selection where **order matters**, a **combination** one 
 
 n things can be lined up in n! = n × (n − 1) × … × 1 ways: n choices for the first place, n − 1 for the next, and so on. 0! is 1, since there is one way to arrange nothing.
 
+## Why divide
+
+Choose 3 from 5 in order: 60 ways. But the committee Ana, Ben, Cy is the same in any of its 6 orders, each counted separately among the 60. So there are 60 / 6 = 10 committees.
+
 ## Pick k of n
 
 With order: P(n, k) = n!/(n − k)!. Without order, divide out the k! orderings of each selection:

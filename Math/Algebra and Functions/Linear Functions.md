@@ -10,6 +10,10 @@ m = (y₂ − y₁)/(x₂ − x₁), rise over run. Through (1, 3) and (4, 9): m
 
 The slope carries units and meaning. In price = 2.2 × size + 35 (thousands, m²), each extra square metre adds 2.2 thousand.
 
+## What "linear" buys
+
+Equal steps in the input give equal steps in the output, everywhere. So two points determine the line, and the effect of one input does not depend on the values of the others. Both are strong assumptions.
+
 ## Several inputs
 
 y = w₁x₁ + w₂x₂ + b. Each weight is the change in y when its input rises by one **and the others stay put**.

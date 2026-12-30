@@ -19,6 +19,10 @@ t=20  linear  300  exponential    672.7
 t=40  linear  500  exponential   4525.9
 ```
 
+## Reading the race
+
+At step 5 the two are close, 150 and 161. By step 40 it is 500 against 4,526. Early on, exponential growth looks much like linear growth, which is why it is so often underestimated.
+
 ## The number e
 
 (1 + 1/n)ⁿ approaches a limit as n grows: e ≈ 2.71828. eˣ is special because its slope at every point equals its height, which makes calculus with it simple. That is why formulas use eˣ and ln, though any base could be converted: bᵗ = e^(t ln b).

@@ -31,6 +31,10 @@ print(a @ b, round(float(np.linalg.norm(a) * np.linalg.norm(b) * np.cos(theta)),
 5 5.0
 ```
 
+## A shared-taste score
+
+Rate two people's liking for action, romance and comedy. Multiply their scores genre by genre and add. Genres both like push the total up; one liking what the other dislikes pulls it down.
+
 ## Drag it
 
 ```bench

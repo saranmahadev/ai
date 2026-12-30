@@ -31,6 +31,10 @@ for point in [(0, 0), (2, 1), (4, 3)]:
 
 That is a **linear classifier**: the sign of the score picks the class, and the distance says how far from the boundary the point is.
 
+## Why the sign tells the side
+
+The score w·x + b changes steadily as you move in the direction of w. It is zero on the line, so going one way makes it positive and the other negative. Moving along the line leaves it unchanged.
+
 ## Planes and hyperplanes
 
 With three coordinates, w·x + b = 0 is a flat plane. With n it is called a **hyperplane**, and the code above works unchanged. A [[Functions AI Loves|sigmoid]] applied to the score turns it into a probability.

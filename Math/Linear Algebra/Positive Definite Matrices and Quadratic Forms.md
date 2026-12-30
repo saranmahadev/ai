@@ -30,6 +30,10 @@ trough  [0. 2.]
 saddle  [-1.  1.]
 ```
 
+## Reading the eigenvalues
+
+(1, 3): curving up both ways, a bowl. (0, 2): flat along one direction, a trough with a whole line of lowest points. (−1, 1): up one way and down the other, a saddle with no lowest point.
+
 ## Where they come from
 
 AᵀA is always positive semidefinite, because xᵀAᵀAx = ‖Ax‖², a squared length. It is positive definite when A's columns are independent, which is exactly when least squares has one answer. **Covariance matrices** are of this form too.

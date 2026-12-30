@@ -47,6 +47,10 @@ Going up 50% and then down 50% does not return to the start, because the second 
 
 When the quantity is itself a percentage, keep two phrases apart. Accuracy rising from 80% to 88% is **8 percentage points**, and a **10%** relative rise.
 
+## Why up and down do not cancel
+
+Start with 100. Up 50% gives 150. Down 50% takes half of **150**, leaving 75. The two percentages look equal but are shares of different amounts.
+
 ## Two averages that differ
 
 A model is right on 9 of 10 cats and 500 of 1,000 dogs.
@@ -63,6 +67,10 @@ overall rate:             0.504
 ```
 
 Both are correct answers to different questions. The first treats cats and dogs as equally important (a **macro average**), the second treats every picture equally (a **micro average**). Always ask which one a report means.
+
+## Reading the two averages
+
+The model is excellent on cats (0.9) and poor on dogs (0.5). The macro average, 0.7, gives the 10 cats as much say as the 1,000 dogs. The micro average, 0.504, is close to the dog figure because dogs are nearly all the pictures.
 
 ## Quick check
 

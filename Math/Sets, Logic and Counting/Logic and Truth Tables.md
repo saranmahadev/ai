@@ -15,6 +15,10 @@ In mathematics "or" includes both. "Exclusive or" means exactly one.
 
 And, or, not behave like intersection, union, complement.
 
+## A promise, not a cause
+
+Read "if p then q" as a promise. It is broken only when the condition happens and the result does not. When it does not rain, the promise about the umbrella has not been broken, so the statement counts as true.
+
 ## The surprising column
 
 "If p then q" is false only when p is true and q is false. "If it rains, I will take an umbrella" is broken only by a wet day without one.

@@ -33,6 +33,10 @@ print(len(A | B), len(A) + len(B) - len(A & B))
 5 5
 ```
 
+## Reading the output
+
+With A = {1, 2, 3, 4} and B = {3, 4, 5}, the union holds five elements, not seven, because 3 and 4 are shared. Subtracting the overlap once is all the correction needed for two sets.
+
 ## Overlap as a score
 
 How well does a predicted region match the true one? Divide the overlap by the union. This is **intersection over union** (IoU), also called the Jaccard index: 1 for identical sets, 0 for no overlap.

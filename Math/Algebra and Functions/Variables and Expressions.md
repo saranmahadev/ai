@@ -12,6 +12,10 @@ cost = 12 + 0.5g
 
 and every case is covered. In `12 + 0.5g`, the **terms** are 12 and 0.5g, the **coefficient** of g is 0.5, and 12 is a **constant**.
 
+## Why letters
+
+Arithmetic answers one question at a time. A letter lets you state the whole pattern once and then work with the pattern itself: rearrange it, solve it backwards or hand it to a computer.
+
 ## Simplifying
 
 **Like terms**, with the same variable part, combine: 3x + 2x = 5x. Unlike terms do not: 2x + 3y stays as it is. The distributive property expands and factors:

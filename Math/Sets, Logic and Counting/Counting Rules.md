@@ -18,6 +18,10 @@ print("3 letters then 2 digits:", 26 ** 3 * 10 ** 2)
 3 letters then 2 digits: 1757600
 ```
 
+## The tree picture
+
+Draw a branch for each shirt, and from each a branch for each pair of trousers. The number of ends is the number of outfits, 3 × 4. Multiplication is counting the ends of such a tree without drawing it.
+
 ## Overlap
 
 Numbers from 1 to 20 divisible by 2 or 3: 10 + 6 − 3 = 13, because 6, 12 and 18 were counted twice.

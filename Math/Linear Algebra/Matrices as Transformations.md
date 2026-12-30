@@ -14,6 +14,10 @@ The vector x(1, 0) + y(0, 1) becomes the same mix of the two columns. Know where
 
 This works because the map is **linear**: A(u + v) = Au + Av and A(cv) = cAv. Grid lines stay straight and evenly spaced, and the origin stays put.
 
+## Read the columns first
+
+To understand any 2 × 2 matrix, look at its two columns and picture the arrows (1, 0) and (0, 1) moving there. The grid follows them. This takes seconds and tells you more than the four numbers do.
+
 ## A small catalogue
 
 ```python

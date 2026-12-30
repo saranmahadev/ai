@@ -32,6 +32,10 @@ Mathematics is written in shorthand: letters stand for quantities and a few symb
 
 These are habits, not laws: σ is also used for the sigmoid function. Read the definitions near a formula.
 
+## How to approach a new formula
+
+Do not try to take it in at once. Name each letter and what kind of thing it is, a number, a list or a table. Then find the innermost expression and work outwards, saying each step in words.
+
 ## A formula as a loop
 
 ∑ means a loop that adds; ∏ means a loop that multiplies.

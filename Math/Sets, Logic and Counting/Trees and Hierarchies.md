@@ -8,6 +8,10 @@ A **tree** is a connected graph with no cycles. Starting at the **root**, each n
 
 A tree with n nodes has n − 1 edges. **Depth** counts edges from the root. A full binary tree of depth d has 2ᵈ leaves and 2ᵈ⁺¹ − 1 nodes.
 
+## Why exactly one route
+
+A tree has no loops. If there were two routes between two nodes, together they would form one. So following parents from any node leads to the root in one way only, which is what makes trees easy to search.
+
 ## Halving
 
 Keep data sorted in a tree and each comparison throws away half of what is left.

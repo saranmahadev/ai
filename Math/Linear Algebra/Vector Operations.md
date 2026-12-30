@@ -28,6 +28,10 @@ print(a + b, a - b, 2 * a, a * b)
 
 The last result multiplies matching entries. It is the **element-wise** (Hadamard) product, not the dot product.
 
+## Directions as differences
+
+b − a is the step that takes you from a to b. Adding that step to a third vector applies the same change to it, which is the idea behind shifting a model's weights and behind word-vector analogies.
+
 ## Averages
 
 The mean of several vectors is their sum divided by their count. It is the **centroid**, the middle of the cloud.

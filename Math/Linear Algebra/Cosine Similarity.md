@@ -33,6 +33,10 @@ print(round(float(np.linalg.norm(np.subtract(A, B))), 3))
 
 A and B are some distance apart and still have similarity 1.
 
+## Why ignore length
+
+A long report and a short note on the same subject use words in similar proportions. Their vectors point the same way while differing greatly in length, and the angle is what says they match.
+
 ## Searching a collection
 
 Scale every row to length 1 once. Then one matrix product gives all the similarities.

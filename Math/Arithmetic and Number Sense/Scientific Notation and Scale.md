@@ -2,6 +2,10 @@
 
 **You need:** [[Exponents and Roots]].
 
+## Why keep the size in front
+
+The numbers 6,000,000 and 600,000 look alike at a glance and differ tenfold. Written as 6 × 10⁶ and 6 × 10⁵, the difference is the first thing you see.
+
 ## Count the places
 
 The exponent is how far the decimal point moved: positive for large numbers, negative for small ones. Each step is one **order of magnitude**, a factor of ten.

@@ -25,6 +25,10 @@ print(compose(double_add, square)(2), compose(square, double_add)(2))
 
 A three-layer network is compose(layer₁, layer₂, layer₃). Training it needs the slope of a composition, which is the [[Chain Rule]].
 
+## Reading the two outputs
+
+Doubling and adding 3, then squaring, turns 2 into 49. Squaring first turns it into 11. The same two steps in a different order are a different function.
+
 ## Undoing
 
 To invert y = 2x + 3, solve for x: x = (y − 3)/2. Undo the steps in **reverse order**, as you would take off shoes before socks.

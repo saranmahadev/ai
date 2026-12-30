@@ -2,6 +2,10 @@ An **equation** says two expressions are equal. **Solving** it means finding the
 
 **You need:** [[Variables and Expressions]].
 
+## The balance scale
+
+Picture the two sides on a pair of scales. Adding or removing the same weight from both keeps them level. Every solving move is one of these, chosen to leave the unknown alone on one side.
+
 ## Keep the balance
 
 Do the same thing to both sides, and undo operations with their opposites, until the unknown stands alone.

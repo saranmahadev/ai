@@ -6,6 +6,10 @@ An **inequality** compares with <, >, ≤ or ≥, and its answer is usually a wh
 
 x > 3 is every number right of 3, not including 3. x ≥ 3 includes it. 1 ≤ x < 5 means both conditions at once.
 
+## Why one rule differs
+
+Adding the same amount to two numbers slides both along the line and keeps their order. Multiplying by a negative number reflects the line through zero, so the one that was further right ends up further left.
+
 ## The one surprise
 
 2 < 5, but −2 > −5: negating mirrors the number line. So

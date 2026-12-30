@@ -2,6 +2,10 @@
 
 **You need:** [[Scientific Notation and Scale]] and [[Rounding, Absolute Value and Modulo]].
 
+## The habit
+
+Before running a calculation, say roughly what the answer should be. If the result differs by a factor of ten, you have found a mistake before it did any harm. Without a prior guess, any number looks plausible.
+
 ## Round first
 
 Use friendly numbers: 4,872 × 19.6 ≈ 5,000 × 20 = 100,000. The exact value is about 95,000. If your program says 9,500, a digit has gone missing.

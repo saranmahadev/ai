@@ -6,6 +6,10 @@ With more equations than unknowns there is usually no exact solution. **Least sq
 
 Fit y = c + mx to (1, 1), (2, 2), (3, 2). Each point gives a row (1, x) of A and an entry of b. No (c, m) satisfies all three.
 
+## Why not make the errors add to zero
+
+Errors of +5 and −5 cancel, so many bad lines have a total error of zero. Squaring makes every miss count and punishes big ones more, and it leads to equations that can be solved exactly.
+
 ## Derivation
 
 Ax ranges over the span of A's columns. The point of that span closest to b is the **projection** of b, and then the residual r = b − Ax is orthogonal to every column:

@@ -10,6 +10,10 @@ v = (3, 4) is an arrow from the origin to the point 3 along and 4 up. It is also
 
 The **length** of v is √(3² + 4²) = 5. A vector of length 1 is a **unit vector**.
 
+## Why turn things into vectors
+
+Once two houses, pictures or words are lists of numbers, questions about them become arithmetic: how far apart are they, what lies between them, which way does one differ from another.
+
 ## Things as vectors
 
 ```python

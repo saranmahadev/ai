@@ -16,6 +16,10 @@ fallback: Turn a test arrow and watch its image under a matrix; where the two li
 2. Find the second such direction.
 3. Try a rotation matrix. Can you find one?
 
+## What is special about these directions
+
+Most arrows are turned as well as stretched. A few are only stretched. Along those, the matrix behaves like a single number, and repeated application is just repeated multiplication by it.
+
 ## By algebra
 
 Av = λv means (A − λI)v = 0 with v not zero, so A − λI must flatten something:

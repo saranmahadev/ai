@@ -12,6 +12,10 @@ A **linear system** asks for numbers satisfying several linear equations togethe
 | parallel | b outside their span | none |
 | identical | b on their common line | infinitely many |
 
+## Reading the three cases
+
+Ask whether the two lines cross, run parallel or coincide. A computer meets all three, and nearly parallel lines, the fourth case in practice, are the dangerous one: a solution exists but is badly determined.
+
 ## Elimination
 
 Subtract multiples of one equation from others until each has one unknown fewer, then substitute back. This is **Gaussian elimination**.

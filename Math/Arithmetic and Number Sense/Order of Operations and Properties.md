@@ -2,6 +2,10 @@
 
 **You need:** [[Fractions, Ratios and Percentages]].
 
+## Why there must be a rule
+
+Read left to right, 2 + 3 × 4 gives 20; multiplying first gives 14. Neither is forced by nature. The convention exists so that one written formula means one number to everyone, including a compiler.
+
 ## The order
 
 1. Parentheses, innermost first.

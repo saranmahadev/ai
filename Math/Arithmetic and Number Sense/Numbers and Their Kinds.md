@@ -30,6 +30,10 @@ This is one of the oldest proofs, and a good first one to follow. Suppose √2 =
 
 So no such fraction exists.
 
+## What the proof does
+
+It assumes the thing exists and follows the consequences until they clash with the assumption. This is **proof by contradiction**, and it lets you show that something is impossible without checking infinitely many fractions.
+
 ## What a computer stores
 
 ```python

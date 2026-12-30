@@ -30,6 +30,10 @@ inf 4.0
 
 A norm is zero only for the zero vector, scales with the vector, and obeys the **triangle inequality**: ‖a + b‖ ≤ ‖a‖ + ‖b‖.
 
+## Three travellers
+
+From home to a point 3 blocks east and 4 north: a bird flies 5 (L2), a taxi drives 7 (L1), and a chess king, moving diagonally when it can, needs 4 steps (L∞).
+
 ## Which error to minimise
 
 Squared error (L2) punishes a large miss heavily; absolute error (L1) counts every unit the same. The best single guess differs.

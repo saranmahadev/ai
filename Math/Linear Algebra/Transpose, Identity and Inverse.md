@@ -56,6 +56,10 @@ Undoing two steps reverses their order: (AB)⁻¹ = B⁻¹A⁻¹.
 
 If the columns are unit vectors at right angles to each other, then QᵀQ = I, so the inverse is simply the transpose. These are rotations and reflections, which keep all lengths and angles.
 
+## Undo, when it can be undone
+
+A rotation can be undone by rotating back. Flattening the plane onto a line cannot, since many different points landed on the same spot and nothing records which was which.
+
 ## In practice, do not invert
 
 To solve Ax = b, use a solver. It does less work and loses less accuracy than forming A⁻¹ ([[Solving Linear Systems]]).

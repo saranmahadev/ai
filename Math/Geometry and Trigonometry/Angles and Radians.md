@@ -14,6 +14,10 @@ Lay the radius along the edge of the circle. The angle it spans is one radian. T
 
 Multiply degrees by π/180 to get radians.
 
+## The wheel picture
+
+Roll a wheel of radius 1 along the ground. The distance travelled equals the angle turned, in radians. Degrees are a human choice of 360; radians are read off the circle itself.
+
 ## Why radians
 
 The formulas come out clean: arc length is s = rθ and the slice's area is r²θ/2. Later, the slope of sin x is exactly cos x only when x is in radians.

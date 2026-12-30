@@ -16,6 +16,10 @@ The gaps along each axis are the short sides of a right triangle, and the distan
 
 d = √((x₁ − y₁)² + (x₂ − y₂)² + … + (xₙ − yₙ)²)
 
+## Why the formula still works in 3,000 dimensions
+
+Each new coordinate adds one more right angle: the distance across the first axes is one short side, the new gap the other. Repeat for every axis and the squared gaps simply accumulate.
+
 ## Other ways to be far
 
 | Name | Formula | Picture |
@@ -36,6 +40,10 @@ print(euclidean(a, b), manhattan(a, b), chebyshev(a, b))
 ```output
 5.0 7 4
 ```
+
+## Reading the three distances
+
+Between the same two points, the straight line is 5.0, the city-block route 7 and the largest single gap 4. Which is right depends on what moving costs in your problem.
 
 ## Units decide who is near
 
