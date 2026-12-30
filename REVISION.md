@@ -70,7 +70,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Tokenization
 - [x] Embeddings and Masking
 - [x] The Transformer Block
-- [ ] Positional Information Beyond Sinusoids
+- [x] Positional Information Beyond Sinusoids
 - [ ] Architectural Families
 - [ ] Efficient and Scaled Attention
 - [ ] Scaling the Block
