@@ -1,108 +1,95 @@
-An **eigenvector** of a matrix is a direction that the matrix only stretches, without turning: `A v = λ v`. The stretch factor `λ` is its **eigenvalue**. They reveal the natural axes of a transformation, and they are how we find the most important directions in data.
+An **eigenvector** of a matrix is a direction it only stretches: Av = λv. The factor λ is the **eigenvalue**. They expose what a transformation does when applied again and again, and where data varies most.
 
 **You need:** [[Matrices as Transformations]], [[Determinant]] and [[Polynomials and Quadratics]].
 
-## The question it answers
-
-"Which directions does this transformation leave pointing the same way?" Most vectors get turned by a matrix. A few special ones are only scaled, and those tell you what the matrix is really doing.
-
-## Intuition: axes that survive the warp
-
-Warp a grid with a matrix. Most arrows swing to new directions. But along certain lines, an arrow stays on the same line, just longer or shorter (or flipped, if `λ` is negative). Those lines are the eigenvector directions, and how much they stretch is the eigenvalue.
-
-```text
-A v = λ v
-λ > 1  stretches       0 < λ < 1  shrinks       λ < 0  flips       λ = 0  crushes to zero
-```
-
-## Finding them
-
-Rewrite `A v = λ v` as `(A − λ I) v = 0`. A non-zero `v` exists only when `A − λ I` is singular, so its determinant is zero:
-
-```text
-det(A − λ I) = 0          the characteristic equation
-```
-
-For a 2 × 2 matrix this is a quadratic in `λ` (see [[Polynomials and Quadratics]]). Two handy checks:
-
-```text
-sum of eigenvalues = trace (sum of the diagonal)
-product of eigenvalues = determinant
-```
-
-## A worked example
-
-```text
-A = [2 1]
-    [1 2]
-
-det(A − λI) = (2 − λ)² − 1 = λ² − 4λ + 3 = (λ − 1)(λ − 3) = 0
-eigenvalues:  λ = 3  and  λ = 1
-```
-
-Find the eigenvectors: for `λ = 3`, `(A − 3I) v = 0` gives `−v₁ + v₂ = 0`, so `v = (1, 1)`. For `λ = 1`: `v₁ + v₂ = 0`, so `v = (1, −1)`.
-
-```text
-A (1, 1)  = (2 + 1, 1 + 2) = (3, 3) = 3 · (1, 1)     ✓
-A (1, −1) = (2 − 1, 1 − 2) = (1, −1) = 1 · (1, −1)   ✓
-```
-
-Checks: trace `2 + 2 = 4 = 3 + 1` ✓ and determinant `4 − 1 = 3 = 3 × 1` ✓. This matrix stretches by 3 along the diagonal and leaves the anti-diagonal alone.
-
-**Symmetric matrices** (equal to their transpose) always have real eigenvalues and perpendicular eigenvectors, as here (`(1, 1) · (1, −1) = 0`). Covariance matrices are symmetric, which is why PCA works.
-
-## Bench
+## Find them
 
 ```bench
 id: eigen-finder
 title: Find the directions that only stretch
-fallback: A 2 by 2 matrix set by sliders acts on a test arrow whose angle you rotate; the bench shows the arrow and its image, the angle between them, and marks the eigenvector directions with their eigenvalues.
+fallback: Turn a test arrow and watch its image under a matrix; where the two line up, you have found an eigenvector.
 ```
 
 **Try this**
 
-1. Rotate the test arrow and watch the image swing around.
-2. Find the angles where the arrow and its image line up.
-3. Compare the stretch there with the eigenvalues reported.
-4. Choose a rotation matrix. Do any real directions survive?
+1. Turn the arrow until input and output line up. Read the stretch.
+2. Find the second such direction.
+3. Try a rotation matrix. Can you find one?
 
-**What you should notice:** the arrow and its image line up only at the eigenvector directions, and the stretch there equals the eigenvalue.
+## By algebra
 
-## Where it appears in AI
+Av = λv means (A − λI)v = 0 with v not zero, so A − λI must flatten something:
 
-* **PCA** uses eigenvectors of the covariance matrix (see [[SVD and PCA]]).
-* **PageRank** ranks web pages by an eigenvector.
-* **Stability of training:** the eigenvalues of the Hessian describe curvature (see [[Hessian]]).
-* **Repeated multiplication** grows or shrinks along eigenvectors, explaining exploding and vanishing signals.
+det(A − λI) = 0
 
-## Common pitfalls
+For [[2, 1], [1, 2]] this is (2 − λ)² − 1 = 0, giving λ = 3 with v = (1, 1) and λ = 1 with v = (1, −1). Checks: the eigenvalues add to the **trace** (the sum of the diagonal, 4) and multiply to the determinant (3).
 
-* **Assuming every matrix has real eigenvalues.** Rotations do not.
-* **Forgetting eigenvectors are only defined up to scaling.**
-* **Confusing eigenvalues with the matrix entries.**
-* **Computing by hand for large matrices.** Use numerical routines.
+```python
+import numpy as np
+A = np.array([[2.0, 1.0], [1.0, 2.0]])
+values, vectors = np.linalg.eigh(A)
+print(values)
+print(np.round(vectors, 4))
+```
 
-## Quick check
+```output
+[1. 3.]
+[[-0.7071  0.7071]
+ [ 0.7071  0.7071]]
+```
 
-<details><summary>1. What are the eigenvalues of [[3, 0], [0, 5]]?</summary>
-3 and 5.
+A rotation by 90° turns every arrow, so it has no real eigenvector; its eigenvalues are complex numbers.
+
+## Applying a matrix many times
+
+Write a vector as a mix of eigenvectors. Each application multiplies each part by its own λ, so the largest |λ| comes to dominate. Repeating this and rescaling is **power iteration**.
+
+```python
+v = np.array([1.0, 0.0])
+for step in range(1, 7):
+    w = A @ v
+    v = w / np.linalg.norm(w)
+    print(step, np.round(v, 4), round(float(v @ A @ v), 4))
+```
+
+```output
+1 [0.8944 0.4472] 2.8
+2 [0.7809 0.6247] 2.9756
+3 [0.7328 0.6805] 2.9973
+4 [0.7158 0.6983] 2.9997
+5 [0.71   0.7042] 3.0
+6 [0.7081 0.7061] 3.0
+```
+
+The direction settles on (1, 1)/√2 and the value on 3. PageRank is computed by this kind of iteration.
+
+The same fact explains instability: a signal passed repeatedly through a matrix grows if |λ| > 1 and fades if |λ| < 1, which troubles recurrent networks.
+
+## Symmetric matrices
+
+A symmetric matrix always has real eigenvalues and a full set of orthogonal eigenvectors, so A = QΛQᵀ: rotate, stretch along the axes, rotate back.
+
+```python
+values, Q = np.linalg.eigh(A)
+print(np.allclose(Q @ np.diag(values) @ Q.T, A))
+```
+
+```output
+True
+```
+
+## Practise
+
+<details><summary>What are the eigenvalues of a diagonal matrix?</summary>
+Its diagonal entries, with the axes as eigenvectors.
 </details>
 
-<details><summary>2. If a 2 × 2 matrix has trace 7 and determinant 10, what are its eigenvalues?</summary>
-5 and 2.
-</details>
-
-<details><summary>3. What does λ = −1 do to its eigenvector?</summary>
-Flips it to the opposite direction, same length.
+<details><summary>If Av = 3v, what is A²v?</summary>
+9v.
 </details>
 
 ## Key terms
 
-* **Eigenvector:** a direction only scaled by a matrix.
-* **Eigenvalue:** the scaling factor along an eigenvector.
-* **Characteristic equation:** `det(A − λI) = 0`.
-* **Trace:** the sum of a matrix's diagonal entries.
-
-## Related
-
-[[Matrices as Transformations]] · [[Determinant]] · [[Polynomials and Quadratics]] · [[SVD and PCA]] · [[Hessian]]
+* **Eigenvector, eigenvalue:** a direction only stretched, and by how much.
+* **Trace:** the sum of the diagonal.
+* **Power iteration:** finding the dominant eigenvector by repeated multiplication.

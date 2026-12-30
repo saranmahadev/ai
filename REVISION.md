@@ -18,7 +18,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Algebra and Functions
 - [x] Geometry and Trigonometry
 - [x] Sets, Logic and Counting
-- [ ] Linear Algebra
+- [x] Linear Algebra
 - [ ] Calculus
 - [ ] Probability
 - [ ] Statistics

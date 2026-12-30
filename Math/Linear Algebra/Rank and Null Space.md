@@ -1,99 +1,72 @@
-The **rank** of a matrix is the number of independent directions it keeps, and its **null space** is the set of inputs it sends to zero. Together they say how much information a transformation preserves and how much it throws away.
+The **rank** of a matrix is the number of independent directions in its output. Its **null space** is the set of inputs it sends to zero. Together they say what a transformation keeps and what it throws away.
 
 **You need:** [[Linear Independence and Basis]], [[Matrices as Transformations]] and [[Determinant]].
 
-## The question it answers
+## Keep and discard
 
-"How much does this matrix actually use, and what does it forget?" A wide matrix of features may only carry a few independent directions; the rank counts them.
+[[1, 2], [2, 4]] sends the whole plane onto a single line: rank 1. Every multiple of (2, −1) goes to zero: that is its null space.
 
-## Intuition: how flat does it squash space?
+rank + dimension of the null space = number of columns
 
-A transformation can preserve all directions (a full-rank matrix), squash the plane onto a line (rank 1), or crush everything to a point (rank 0). The set of all possible outputs is the **image** (or column space): the span of the matrix's columns. **Rank = the dimension of the image**.
+This is the **rank–nullity** theorem. Also, the number of independent columns always equals the number of independent rows.
 
-The inputs that get crushed to the zero vector form the **null space**. If a matrix squashes the plane onto a line, a whole line of inputs collapses to zero, and that line is the null space.
-
-```text
-rank(A) + dim(null space of A) = number of columns of A       (rank–nullity)
+```python
+import numpy as np
+M = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
+rank = int(np.linalg.matrix_rank(M))
+print("rank", rank, "nullity", M.shape[1] - rank)
+print(M @ np.array([1, -2, 1]))
 ```
 
-## Examples
-
-```text
-[1 0]   rank 2: the columns are independent; the image is the whole plane; null space = {0}
-[0 1]
-
-[1 2]   rank 1: the second column is twice the first; the image is a line
-[2 4]   null space: inputs (x, y) with x + 2y = 0, i.e. multiples of (−2, 1)
+```output
+rank 2 nullity 1
+[0 0 0]
 ```
 
-Check: `[[1,2],[2,4]] · (−2, 1) = (−2 + 2, −4 + 4) = (0, 0)` ✓. Here `1 + 1 = 2` columns, matching rank–nullity.
+The third row is twice the second minus the first, so there are only two independent directions.
 
-## A worked example
+## What the null space means
 
-Is the matrix below full rank?
+If Az = 0, then A(x + z) = Ax. No observation of the output can tell x from x + z. In a linear model with redundant features, many weight vectors give identical predictions.
 
-```text
-[1 2 3]
-[4 5 6]
-[7 8 9]
+```python
+X = np.array([[1.0, 2.0], [2.0, 4.0], [3.0, 6.0]])     # second feature = 2 x first
+for w in ([3, 0], [1, 1], [-1, 2]):
+    print(w, X @ np.array(w))
 ```
 
-Notice `row 3 = 2·row 2 − row 1`: `2(4, 5, 6) − (1, 2, 3) = (7, 8, 9)` ✓. So the rows are dependent, and the rank is **2** (not 3). Its determinant is 0, so it has no inverse, and its null space has dimension `3 − 2 = 1`: one direction, `(1, −2, 1)`, is sent to zero (`1 − 4 + 3 = 0`, `4 − 10 + 6 = 0`, `7 − 16 + 9 = 0` ✓).
-
-A matrix with a full set of independent columns is **full rank**. For a square matrix, full rank is the same as being invertible.
-
-## Bench
-
-```bench
-id: rank-collapser
-title: How flat does the matrix squash space?
-fallback: Sliders set a 2 by 2 matrix; the bench shows the transformed grid, reports the rank, describes the image (plane, line or point), and gives a direction that is sent to zero when there is one.
+```output
+[3, 0] [3. 6. 9.]
+[1, 1] [3. 6. 9.]
+[-1, 2] [3. 6. 9.]
 ```
 
-**Try this**
+## Low rank as compression
 
-1. Start with the identity: rank 2, and nothing is lost.
-2. Make the second column a multiple of the first. What does the image become?
-3. Find the direction that gets sent to zero.
-4. Set all four numbers to zero.
+A matrix of rank r can be written as a product of an (m × r) and an (r × n) matrix, needing r(m + n) numbers in place of mn.
 
-**What you should notice:** when the columns line up, the whole plane collapses onto a line and one direction of inputs vanishes.
+```python
+m, n, r = 10_000, 10_000, 50
+print(f"{m * n:,} vs {r * (m + n):,}")
+```
 
-## Where it appears in AI
+```output
+100,000,000 vs 1,000,000
+```
 
-* **Low-rank structure:** weight matrices and data often have far fewer independent directions than their size suggests, which is what makes compression work (see [[SVD and PCA]]).
-* **Low-rank adaptation (LoRA)** fine-tunes large models by adding a low-rank update.
-* **Redundant features** reduce the rank of a data matrix.
-* **Solvability:** a system `A x = b` has a unique solution only for full rank.
+[[Low-Rank Approximation and Matrix Factorisation]] uses this.
 
-## Common pitfalls
+## Real data has noise
 
-* **Confusing rank with size.** A 100 × 100 matrix can have rank 3.
-* **Ignoring near-dependence.** Numerically, a tiny singular value behaves like a missing direction.
-* **Forgetting the null space** when a solution "is not unique".
-* **Reading rank from a determinant** for non-square matrices (not defined).
+Measured data is almost never exactly low rank. One looks at the singular values and asks how many are large ([[SVD and PCA]]).
 
-## Quick check
+## Practise
 
-<details><summary>1. What is the rank of [[1, 1], [2, 2]]?</summary>
-1.
-</details>
-
-<details><summary>2. A (5 × 5) matrix has rank 3. What is the dimension of its null space?</summary>
-2.
-</details>
-
-<details><summary>3. Is a full-rank square matrix invertible?</summary>
-Yes.
+<details><summary>A 5 × 8 matrix has rank 5. What is the dimension of its null space?</summary>
+3.
 </details>
 
 ## Key terms
 
-* **Rank:** the number of independent columns.
-* **Image (column space):** all outputs of a matrix.
-* **Null space:** the inputs mapped to zero.
-* **Full rank:** as much rank as the matrix's smaller dimension allows.
-
-## Related
-
-[[Linear Independence and Basis]] · [[Determinant]] · [[Solving Linear Systems]] · [[SVD and PCA]] · [[Tensors and Shapes]]
+* **Rank:** the dimension of the output.
+* **Null space:** inputs mapped to zero.

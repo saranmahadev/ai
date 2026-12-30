@@ -1,110 +1,77 @@
-A **linear system** is several linear equations that must all hold at once, such as `x + y = 5` and `x − y = 1`. Solving it means finding the values that satisfy every equation, and written with matrices it becomes the tidy form `A x = b`.
+A **linear system** asks for numbers satisfying several linear equations together, written Ax = b. There may be one solution, none or infinitely many.
 
 **You need:** [[Equations and Solving]], [[Linear Functions]] and [[Transpose, Identity and Inverse]].
 
-## The question it answers
+## Two pictures
 
-"Which numbers satisfy all these conditions together?" Many learning problems, such as fitting a model exactly to a few points, are linear systems.
+**Rows:** each equation is a line, and a solution is where they all cross. **Columns:** we are asking for amounts of each column of A that combine to b.
 
-## Intuition: where lines meet
+| Lines | Columns | Solutions |
+| --- | --- | --- |
+| cross once | independent | exactly one |
+| parallel | b outside their span | none |
+| identical | b on their common line | infinitely many |
 
-Each equation with two unknowns is a line in the plane. A solution is a point on **all** the lines: where they cross.
+## Elimination
 
-* **One solution:** the lines cross at a single point.
-* **No solution:** the lines are parallel and never meet.
-* **Infinitely many:** the lines are the same line.
+Subtract multiples of one equation from others until each has one unknown fewer, then substitute back. This is **Gaussian elimination**.
 
-## Solving by hand
+```python
+import numpy as np
 
-**Elimination:** combine equations to cancel an unknown.
+def solve(A, b):
+    M = np.column_stack([A, b]).astype(float)
+    n = len(b)
+    for i in range(n):
+        pivot = i + np.argmax(np.abs(M[i:, i]))     # biggest entry, for accuracy
+        M[[i, pivot]] = M[[pivot, i]]
+        M[i] /= M[i, i]
+        for r in range(n):
+            if r != i:
+                M[r] -= M[r, i] * M[i]
+    return M[:, -1]
 
-```text
-x + y = 5
-x − y = 1
-adding:   2x = 6   →   x = 3        then  y = 5 − 3 = 2
+A = [[2, 1, -1], [-3, -1, 2], [-2, 1, 2]]
+b = [8, -11, -3]
+print(np.round(solve(A, b), 6), np.round(np.linalg.solve(A, b), 6))
 ```
 
-Check both: `3 + 2 = 5` ✓ and `3 − 2 = 1` ✓.
-
-## Matrix form
-
-```text
-[1  1] [x]   [5]
-[1 −1] [y] = [1]        A x = b
-
-x = A⁻¹ b      when A has an inverse
+```output
+[ 2.  3. -1.] [ 2.  3. -1.]
 ```
 
-The system has exactly one solution when `A` is invertible (`det A ≠ 0`), and then `x = A⁻¹ b`. If `det A = 0`, the equations are either redundant or contradictory.
+It costs on the order of n³ operations. Swapping in the largest pivot avoids dividing by tiny numbers.
 
-## A worked example
+## Sensitivity
 
-Solve `2x + y = 7` and `x + y = 4`:
+Two nearly parallel lines cross at a point that moves a long way when one shifts slightly.
 
-```text
-A = [2 1]   b = [7]      det A = 2·1 − 1·1 = 1
-    [1 1]       [4]
-
-A⁻¹ = [ 1 −1]      x = A⁻¹ b = [ 1·7 − 1·4]   [3]
-      [−1  2]                  [−1·7 + 2·4] = [1]
+```python
+A = np.array([[1, 1], [1, 1.0001]])
+print(np.round(np.linalg.solve(A, [2, 2.0001]), 3))
+print(np.round(np.linalg.solve(A, [2, 2.0002]), 3))
+print("condition number:", round(float(np.linalg.cond(A))))
 ```
 
-So `x = 3`, `y = 1`. Check: `2·3 + 1 = 7` ✓ and `3 + 1 = 4` ✓.
-
-Now `x + 2y = 3` and `2x + 4y = 7`: the second left side is twice the first, but `7 ≠ 2·3`, so the equations contradict each other: no solution (parallel lines).
-
-## Bench
-
-```bench
-id: two-lines
-title: Where do the lines meet?
-fallback: Sliders set two lines a1·x + b1·y = c1 and a2·x + b2·y = c2; the bench draws them, shows the determinant, and says whether there is one solution, none, or infinitely many.
+```output
+[1. 1.]
+[0. 2.]
+condition number: 40002
 ```
 
-**Try this**
+A change of one part in twenty thousand in b moved the answer from (1, 1) to (0, 2). The **condition number** bounds how much relative errors can be magnified. Features that are nearly copies of each other give an ill-conditioned problem and unstable weights.
 
-1. Find the crossing point of two lines and read the solution.
-2. Make the lines parallel. What does the determinant show?
-3. Make them the same line.
-4. Change one constant and watch the solution move.
+## Very large systems
 
-**What you should notice:** a single crossing corresponds to a non-zero determinant, and parallel or identical lines correspond to a zero one.
+With millions of unknowns, elimination is too costly, and iterative methods improve a guess step by step. Gradient descent on ‖Ax − b‖² is one.
 
-## Where it appears in AI
+## Practise
 
-* **Exact fits** of a model to as many points as it has parameters.
-* **Normal equations** in regression (see [[Least Squares]]).
-* **Closed-form solutions** and many numerical routines sit on linear solves.
-* **Networks of constraints** in planning and optimisation.
-
-## Common pitfalls
-
-* **Assuming a solution always exists.** Contradictory equations have none.
-* **Computing `A⁻¹` when a direct solve is safer** (see [[Conditioning]]).
-* **Dropping an equation** and getting a family of solutions.
-* **Arithmetic slips** when eliminating. Always check in the originals.
-
-## Quick check
-
-<details><summary>1. Solve x + y = 10, x − y = 2.</summary>
-x = 6, y = 4.
-</details>
-
-<details><summary>2. What does det A = 0 tell you about A x = b?</summary>
-There is no unique solution: either none or infinitely many.
-</details>
-
-<details><summary>3. How many solutions do two parallel distinct lines have?</summary>
-None.
+<details><summary>How many solutions have x + 2y = 3 and 2x + 4y = 7?</summary>
+None: the left sides are proportional but the right sides are not.
 </details>
 
 ## Key terms
 
-* **Linear system:** several linear equations solved together.
-* **Elimination:** cancelling unknowns by combining equations.
-* **Consistent / inconsistent:** having / lacking a solution.
-* **Coefficient matrix:** the matrix `A` in `A x = b`.
-
-## Related
-
-[[Equations and Solving]] · [[Transpose, Identity and Inverse]] · [[Determinant]] · [[Rank and Null Space]] · [[Least Squares]]
+* **Gaussian elimination:** removing unknowns one at a time.
+* **Condition number:** how strongly errors in the input can be amplified.

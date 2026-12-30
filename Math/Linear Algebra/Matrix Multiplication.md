@@ -1,105 +1,85 @@
-**Matrix multiplication** combines two matrices into one that does both transformations in a row. Each entry of the result is a dot product of a row of the first matrix with a column of the second. It is the most-performed operation in machine learning.
+The product AB is the single matrix that does B first and then A. Each entry is the dot product of a row of A with a column of B. Training and running neural networks is mostly this.
 
 **You need:** [[Matrices as Transformations]] and [[Dot Product]].
 
-## The question it answers
+## The rule
 
-"If I apply one transformation and then another, what single matrix does the same job?" A network is a chain of layers, and multiplication is how chained matrices combine.
+(AB)ᵢⱼ = row i of A · column j of B
 
-## Intuition: rows meet columns
+The inner sizes must match: (m × n)(n × p) gives (m × p).
 
-To find the entry in row `i`, column `j` of `AB`, take **row `i` of `A`** and **column `j` of `B`**, multiply matching entries and add. That is a dot product.
+![Row 2 of the first matrix and column 1 of the second combine to give the entry in row 2, column 1 of the product.](_figures/matmul.svg)
 
-```text
-(AB)ᵢⱼ = Σₖ Aᵢₖ · Bₖⱼ
+```python
+import numpy as np
+
+def matmul(A, B):
+    return [[sum(a * b for a, b in zip(row, col)) for col in zip(*B)] for row in A]
+
+A, B = [[1, 2], [3, 4]], [[0, 1], [1, 0]]
+print(matmul(A, B), matmul(B, A))
+print((np.array(A) @ B).tolist())
 ```
 
-For this to work, the number of **columns of A** must equal the number of **rows of B**. Shapes combine like this:
-
-```text
-(m × n) · (n × p)  =  (m × p)
+```output
+[[2, 1], [4, 3]] [[3, 4], [1, 2]]
+[[2, 1], [4, 3]]
 ```
 
-## The rules
+AB swaps A's columns and BA swaps its rows. **Order matters.** Grouping does not: (AB)C = A(BC).
 
-```text
-associative:      (AB)C = A(BC)
-distributive:     A(B + C) = AB + AC
-NOT commutative:  AB ≠ BA in general
-identity:         A I = I A = A
+## Four readings of one product
+
+1. Each entry is a row-column dot product.
+2. Each column of AB is A applied to a column of B.
+3. Each row of AB is a combination of the rows of B.
+4. AB is a sum of **outer products**, one for each column of A with the matching row of B.
+
+```python
+A, B = np.array([[1, 2], [3, 4], [5, 6]]), np.array([[1, 0, 2], [0, 1, 1]])
+parts = [np.outer(A[:, k], B[k, :]) for k in range(2)]
+print(np.array_equal(sum(parts), A @ B))
 ```
 
-`AB` means "apply `B` first, then `A`": the matrix on the right acts first on the vector.
-
-## A worked example
-
-```text
-A = [1 2]      B = [0 1]
-    [3 4]          [1 0]
-
-AB:  row 1 · col 1 = 1·0 + 2·1 = 2      row 1 · col 2 = 1·1 + 2·0 = 1
-     row 2 · col 1 = 3·0 + 4·1 = 4      row 2 · col 2 = 3·1 + 4·0 = 3
-
-AB = [2 1]                BA = [3 4]
-     [4 3]                     [1 2]
+```output
+True
 ```
 
-`B` swaps things, so `AB` swaps the *columns* of `A` and `BA` swaps its *rows*. Since `AB ≠ BA`, the order matters, like putting on socks then shoes.
+The fourth reading explains low-rank methods: two thin matrices can only produce a product built from a few pieces.
 
-A layer example: weights `W` of shape `(3 × 2)` and an input vector `x` of shape `(2 × 1)` give an output of shape `(3 × 1)`. The number of multiplications is `3 × 2 = 6`. For an `(m × n)` times `(n × p)` product, the cost is `m · n · p` multiplications.
+## A batch at once
 
-## Bench
+Stack 32 inputs as rows of X and multiply by weights W: all 32 outputs come out together. Graphics processors are built for exactly this.
 
-```bench
-id: matrix-multiply
-title: Rows meet columns
-fallback: Choose a pair of matrices and step through the product; each step highlights a row of the first matrix and a column of the second and shows the dot product that fills one entry of the result.
+```python
+X, W = np.ones((32, 784)), np.ones((784, 10))
+print((X @ W).shape, "multiplications:", 32 * 784 * 10)
 ```
 
-**Try this**
+```output
+(32, 10) multiplications: 250880
+```
 
-1. Step through the 2 by 2 example and watch the row and column.
-2. Switch to the non-square pair. Which shape does the result have?
-3. Compare AB with BA for the swapping matrix.
-4. Try the identity and see that nothing changes.
+## Grouping changes the cost
 
-**What you should notice:** each result entry is one dot product, the shapes decide whether the product exists, and swapping the order changes the answer.
+The answer is the same, the work is not. Multiplying (m × n)(n × p) takes mnp multiplications.
 
-## Where it appears in AI
+```python
+m, n, p = 1000, 1000, 1          # A and B are 1000 x 1000, v has 1000 entries
+print("(AB)v:", m * n * n + m * n * p, "  A(Bv):", n * n * p + m * n * p)
+```
 
-* **Every layer** of a neural network multiplies an input by a weight matrix.
-* **Batches:** stacking many inputs as rows lets one product process them all.
-* **GPUs** are built to do matrix multiplication quickly.
-* **Attention** is a chain of matrix products.
+```output
+(AB)v: 1001000000   A(Bv): 2000000
+```
 
-## Common pitfalls
+## Practise
 
-* **Mismatched shapes.** Inner dimensions must agree.
-* **Assuming commutativity.** `AB ≠ BA`.
-* **Multiplying entry by entry** (that is the Hadamard product).
-* **Reading the order backwards.** In `AB v`, `B` acts first.
-
-## Quick check
-
-<details><summary>1. Can a (2 × 3) matrix multiply a (2 × 3) matrix?</summary>
-No: the inner dimensions (3 and 2) differ.
-</details>
-
-<details><summary>2. What shape is (4 × 5)(5 × 2)?</summary>
-(4 × 2).
-</details>
-
-<details><summary>3. How many multiplications for (3 × 4)(4 × 2)?</summary>
-3 · 4 · 2 = 24.
+<details><summary>Can a 3 × 4 matrix be multiplied by a 3 × 4 one?</summary>
+No: the inner sizes 4 and 3 differ.
 </details>
 
 ## Key terms
 
-* **Matrix product:** the matrix combining two transformations.
-* **Inner dimension:** the shared size that must match.
-* **Non-commutative:** the order changes the result.
-* **Batch:** many inputs multiplied at once.
-
-## Related
-
-[[Matrices as Transformations]] · [[Dot Product]] · [[Transpose, Identity and Inverse]] · [[Tensors and Shapes]] · [[A Forward Pass by Hand]]
+* **Matrix product:** the composition of two linear maps.
+* **Outer product:** a column times a row, giving a whole matrix.

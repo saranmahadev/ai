@@ -1,107 +1,70 @@
-A **matrix** is a grid of numbers, and multiplying a vector by a matrix **transforms** it: stretching, rotating, flipping or shearing space. Each column of the matrix says where one basis arrow lands, which is enough to describe the whole transformation.
+A **matrix** is a grid of numbers. Multiplying a vector by it **transforms** the vector: stretching, rotating, flipping or shearing the whole space at once. The columns say where the basis arrows land.
 
 **You need:** [[Vector Operations]], [[Linear Combinations and Span]] and [[Linear Independence and Basis]].
 
-## The question it answers
+## Follow two arrows
 
-"What does a grid of numbers *do*?" A neural-network layer is a matrix: it takes an input vector and produces a new vector, and the matrix decides how the space is reshaped.
+For A with columns (a, c) and (b, d):
 
-## Intuition: a machine that warps a grid
+A(x, y) = x (a, c) + y (b, d) = (ax + by, cx + dy)
 
-Imagine the plane drawn as a square grid. A matrix warps that grid, keeping lines straight and the origin fixed. To know the warp, follow just two arrows: where `(1, 0)` lands and where `(0, 1)` lands. Those two landing points are the two **columns** of the matrix.
+The vector x(1, 0) + y(0, 1) becomes the same mix of the two columns. Know where (1, 0) and (0, 1) go and you know everything.
 
-```text
-A = [ a  b ]        A · (1, 0) = (a, c)   first column
-    [ c  d ]        A · (0, 1) = (b, d)   second column
+![The unit square on the left and its image under the matrix with columns 2, 0.5 and 0.5, 1.5 on the right, a parallelogram.](_figures/transform.svg)
+
+This works because the map is **linear**: A(u + v) = Au + Av and A(cv) = cAv. Grid lines stay straight and evenly spaced, and the origin stays put.
+
+## A small catalogue
+
+```python
+import numpy as np
+point = np.array([3, 4])
+transforms = {
+    "stretch x": [[2, 0], [0, 1]],
+    "rotate 90": [[0, -1], [1, 0]],
+    "reflect":   [[1, 0], [0, -1]],
+    "shear":     [[1, 1], [0, 1]],
+    "project":   [[1, 0], [0, 0]],
+}
+for name, M in transforms.items():
+    print(f"{name:10}", np.array(M) @ point)
 ```
 
-## The rule
-
-To transform `(x, y)`, take a combination of the columns:
-
-```text
-A (x, y) = x · (a, c) + y · (b, d) = (a x + b y,  c x + d y)
+```output
+stretch x  [6 4]
+rotate 90  [-4  3]
+reflect    [ 3 -4]
+shear      [7 4]
+project    [3 0]
 ```
 
-Each output component is a dot product of a **row** with the input vector.
+The last one flattens the plane onto a line, and cannot be undone.
 
-## Common transformations
-
-```text
-stretch x by 2:     [ 2 0 ]         reflect in the x-axis:   [ 1  0 ]
-                    [ 0 1 ]                                  [ 0 −1 ]
-
-rotate by θ:        [ cos θ  −sin θ ]      shear:            [ 1 1 ]
-                    [ sin θ   cos θ ]                        [ 0 1 ]
-```
-
-## A worked example
-
-Rotate `(1, 0)` by 90° (θ = π/2, so `cos θ = 0`, `sin θ = 1`):
-
-```text
-[ 0 −1 ] [1]   [ 0·1 + (−1)·0 ]   [0]
-[ 1  0 ] [0] = [ 1·1 +   0·0  ] = [1]
-```
-
-The point `(1, 0)` moves to `(0, 1)`, a quarter turn. The second column `(−1, 0)` says `(0, 1)` moves to `(−1, 0)`, also a quarter turn.
-
-Try the stretch `[[2, 0], [0, 1]]` on `(3, 4)`: `(2·3 + 0, 0 + 1·4) = (6, 4)`. Only the x-part doubled.
-
-The transformation is **linear**: `A(u + v) = Au + Av` and `A(c v) = c Av`. Grids stay grids, and lines stay lines.
-
-## Bench
+## Warp it
 
 ```bench
 id: grid-warper
 title: Warp the grid with a matrix
-fallback: Sliders for the four numbers of a 2 by 2 matrix draw the original grid and the transformed one, along with the two column vectors and the unit square's new shape; presets give stretch, rotation, shear and flip.
+fallback: Sliders for the four numbers of a 2 by 2 matrix draw the original and the transformed grid; presets give stretch, rotation, shear and flip.
 ```
 
 **Try this**
 
-1. Press "Rotate" and see the grid turn without stretching.
-2. Change only the first column and watch where (1, 0) lands.
-3. Make the two columns point along the same line. What happens to the grid?
-4. Try a flip and see the orientation reverse.
+1. Change only the first column and watch where (1, 0) lands.
+2. Make the columns point along one line.
+3. Find a matrix that changes shape but not area.
 
-**What you should notice:** the columns are where the basis arrows land, and the whole grid follows them.
+## Between different dimensions
 
-## Where it appears in AI
+A 3 × 2 matrix takes 2 numbers and gives 3; a 2 × 3 one does the reverse and must lose something. A **layer** of a neural network is such a matrix, followed by a shift and a non-linear function.
 
-* **Dense layers** apply a weight matrix to their input vector.
-* **Embedding lookups** are matrix operations.
-* **Data augmentation** rotates and scales images with transformation matrices.
-* **PCA** rotates data to new axes (see [[SVD and PCA]]).
+## Practise
 
-## Common pitfalls
-
-* **Confusing rows and columns.** Columns show where the basis arrows land.
-* **Assuming a matrix can shift the origin.** Adding a bias vector does that.
-* **Forgetting that order matters** when combining matrices.
-* **Treating any grid as a transformation** without checking its shape matches the vector.
-
-## Quick check
-
-<details><summary>1. What does [[1, 0], [0, 1]] do to a vector?</summary>
-Nothing: it is the identity.
-</details>
-
-<details><summary>2. Apply [[2, 0], [0, 3]] to (1, 1).</summary>
-(2, 3).
-</details>
-
-<details><summary>3. Where does (1, 0) go under [[a, b], [c, d]]?</summary>
-To (a, c), the first column.
+<details><summary>Which matrix doubles every vector?</summary>
+The one with 2 on the diagonal and 0 elsewhere.
 </details>
 
 ## Key terms
 
-* **Matrix:** a rectangular grid of numbers.
-* **Linear transformation:** a warp that keeps lines straight and fixes the origin.
-* **Column:** where a basis vector lands.
-* **Rotation / shear / stretch:** common transformations.
-
-## Related
-
-[[Linear Independence and Basis]] · [[Matrix Multiplication]] · [[Determinant]] · [[Eigenvalues and Eigenvectors]] · [[A Forward Pass by Hand]]
+* **Linear map:** one that preserves addition and scaling.
+* **Matrix:** the table of where the basis vectors land.

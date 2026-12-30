@@ -1,94 +1,93 @@
-When a system of equations has more equations than unknowns, it usually has no exact solution. **Least squares** finds the values that come *closest*, by minimising the total squared error. It is the foundation of linear regression.
+With more equations than unknowns there is usually no exact solution. **Least squares** chooses the unknowns that make the sum of squared errors as small as possible. It is linear regression.
 
 **You need:** [[Solving Linear Systems]], [[Transpose, Identity and Inverse]] and [[Orthogonality and Projection]].
 
-## The question it answers
+## Set-up
 
-"If I cannot hit every point exactly, what is the best compromise?" Real data is noisy, so no straight line passes through every point, but one line has the smallest overall error.
+Fit y = c + mx to (1, 1), (2, 2), (3, 2). Each point gives a row (1, x) of A and an entry of b. No (c, m) satisfies all three.
 
-## Intuition: the closest reachable point
+## Derivation
 
-The equation `A x = b` asks whether `b` lies in the span of the columns of `A`. With noisy data it does not. Least squares picks `x` so that `A x` is the point in that span **closest** to `b`, which is the projection of `b` onto the span. The leftover error, `b − A x`, is perpendicular to the span.
+Ax ranges over the span of A's columns. The point of that span closest to b is the **projection** of b, and then the residual r = b − Ax is orthogonal to every column:
 
-That perpendicularity gives the **normal equations**:
+Aᵀ(b − Ax) = 0, so **AᵀAx = Aᵀb**
 
-```text
-Aᵀ A x = Aᵀ b        →      x = (Aᵀ A)⁻¹ Aᵀ b
+These are the **normal equations**.
+
+```python
+import numpy as np
+x = np.array([1.0, 2.0, 3.0])
+b = np.array([1.0, 2.0, 2.0])
+A = np.column_stack([np.ones_like(x), x])
+
+c, m = np.linalg.solve(A.T @ A, A.T @ b)
+r = b - A @ [c, m]
+print(f"c = {c:.4f}, m = {m:.4f}")
+print(np.round(r, 4), np.round(A.T @ r, 10) + 0)
 ```
 
-The quantity minimised is the sum of squared residuals: `‖A x − b‖² = Σ (predictionᵢ − targetᵢ)²`.
-
-## A worked example
-
-Fit a line `y = c + m x` to the points `(1, 1)`, `(2, 2)`, `(3, 2)`. Each row of `A` is `(1, x)` and `b` holds the `y` values:
-
-```text
-A = [1 1]      b = [1]
-    [1 2]          [2]
-    [1 3]          [2]
-
-AᵀA = [3  6]      Aᵀb = [ 5]
-      [6 14]            [11]
-
-det(AᵀA) = 3·14 − 6·6 = 6
-x = (1/6) [14 −6] [ 5]  = (1/6) (70 − 66, −30 + 33)  = (0.667, 0.5)
-          [−6  3] [11]
+```output
+c = 0.6667, m = 0.5000
+[-0.1667  0.3333 -0.1667] [0. 0.]
 ```
 
-The best line is `y = 0.667 + 0.5 x`. Predictions: `1.167, 1.667, 2.167`. Residuals: `−0.167, +0.333, −0.167` (they add to 0, as the perpendicularity requires). Sum of squared errors: `0.028 + 0.111 + 0.028 = 0.167`, and no other line does better.
+The residuals are orthogonal to both columns; against the column of ones, that means they add to zero.
 
-## Bench
+## Move the line
 
 ```bench
 id: least-squares-fit
 title: The line with the smallest squared error
-fallback: Drag points on a plot; the bench draws the least-squares line, shows each squared error as a square, and lets you tilt the line away from the best one to watch the total error grow.
+fallback: A slider tilts a line away from the best slope and the bench shows the squares on the residuals and their total.
 ```
 
 **Try this**
 
-1. Drag a point far from the line. How does the best line respond?
-2. Use the tilt slider to move away from the best slope. How does the total error change?
-3. Add an outlier and watch its pull.
-4. Check that the residuals add to about zero.
+1. Set the tilt to zero and note the total.
+2. Tilt either way. Does the total ever fall below it?
 
-**What you should notice:** the best line minimises the total area of the error squares, and a single far-away point can pull it noticeably.
+## Use a stable solver
 
-## Where it appears in AI
+Forming AᵀA squares the condition number. Libraries solve least squares by other factorisations.
 
-* **Linear regression** is least squares (see [[Linear Regression End to End]]).
-* **Mean squared error** is the same quantity divided by the count.
-* **Ridge regression** adds a penalty to the normal equations (see [[Regularization as a Constraint]]).
-* **Numerical methods** solve least squares with decompositions rather than the normal equations, for stability (see [[Conditioning]]).
+```python
+fit, *_ = np.linalg.lstsq(A, b, rcond=None)
+print(np.round(fit, 4))
+print(round(float(np.linalg.cond(A)), 1), round(float(np.linalg.cond(A.T @ A)), 1))
+```
 
-## Common pitfalls
+```output
+[0.6667 0.5   ]
+6.8 46.1
+```
 
-* **Forgetting outliers have large influence** because errors are squared.
-* **Inverting `AᵀA` when it is nearly singular.** Use a stable solver.
-* **Confusing vertical and perpendicular error.** Ordinary least squares measures vertical gaps.
-* **Extrapolating far outside the data.**
+## Curves too
 
-## Quick check
+"Linear" refers to the unknowns. Add a column x² and the same method fits a parabola.
 
-<details><summary>1. What does least squares minimise?</summary>
-The sum of the squared differences between predictions and targets.
-</details>
+```python
+x = np.array([-2.0, -1, 0, 1, 2])
+y = np.array([4.1, 0.9, 0.2, 1.1, 3.9])
+A = np.column_stack([np.ones_like(x), x, x ** 2])
+print(np.round(np.linalg.lstsq(A, y, rcond=None)[0], 3))
+```
 
-<details><summary>2. Why are the residuals orthogonal to the columns of A?</summary>
-The best fit is the projection of b onto the columns' span.
-</details>
+```output
+[ 0.097 -0.02   0.971]
+```
 
-<details><summary>3. Why does one outlier pull the line so much?</summary>
-Squaring makes a large error count disproportionately.
+## When to distrust it
+
+Squared error gives a single outlier great influence, and nearly dependent columns make the weights unstable. Adding λ‖x‖² (**ridge regression**) solves (AᵀA + λI)x = Aᵀb, which steadies them.
+
+## Practise
+
+<details><summary>What is the least-squares fit of a single constant to 2, 4 and 9?</summary>
+Their mean, 5.
 </details>
 
 ## Key terms
 
-* **Least squares:** choosing parameters that minimise the sum of squared errors.
-* **Residual:** the difference between a target and its prediction.
-* **Normal equations:** `AᵀA x = Aᵀb`.
-* **Outlier:** a point far from the pattern.
-
-## Related
-
-[[Orthogonality and Projection]] · [[Solving Linear Systems]] · [[Loss Functions]] · [[Linear Regression End to End]] · [[Regularization as a Constraint]]
+* **Residual:** target minus prediction.
+* **Normal equations:** AᵀAx = Aᵀb.
+* **Ridge regression:** least squares with a penalty on the size of the weights.
