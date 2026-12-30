@@ -16,7 +16,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 
 - [x] Arithmetic and Number Sense
 - [x] Algebra and Functions
-- [ ] Geometry and Trigonometry
+- [x] Geometry and Trigonometry
 - [ ] Sets, Logic and Counting
 - [ ] Linear Algebra
 - [ ] Calculus

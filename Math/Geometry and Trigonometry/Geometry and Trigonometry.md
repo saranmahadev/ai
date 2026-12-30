@@ -1,6 +1,6 @@
 Geometry is the maths of position, distance, angle and shape. It matters for AI because data points are positions in space: closeness means similarity, direction means meaning, and much of [[Linear Algebra]] is geometry with a longer list of coordinates. Trigonometry adds angles and circles, which return in rotations, waves and the positional patterns of modern models.
 
-Topics in this section:
+Read the topics in order:
 
 * [[Coordinates and Distance]]: locating points and measuring how far apart they are.
 * [[Angles and Radians]]: two ways to measure a turn.
