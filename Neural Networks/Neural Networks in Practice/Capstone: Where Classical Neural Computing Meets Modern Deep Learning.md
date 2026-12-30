@@ -60,7 +60,7 @@ fallback: Store a few patterns, corrupt a cue, and compare the classical network
 
 ## Where it appears in AI
 
-* **It closes the loop this subject opened** in [[Why This Planet Looks Different from Deep Learning]]: a training signal with no target at all (energy-driven settling) turns out, decades later, to be mathematically inside one of the most important mechanisms in modern deep learning.
+* **It closes the loop this subject opened** in [[Learning Without Backpropagation]]: a training signal with no target at all (energy-driven settling) turns out, decades later, to be mathematically inside one of the most important mechanisms in modern deep learning.
 * **It is a template for reading research claims critically**: rather than taking "these are equivalent" on faith, this capstone checked it directly on numbers small enough to verify by hand.
 * **The deployment framing connects back to [[Efficiency and Deployment]] in [[Deep Learning]]**: the same instinct — measure the actual cost of a specific deployment constraint — applies whether the constraint is memory, latency, or (as here) power.
 
@@ -92,4 +92,4 @@ How often the lookup is actually queried (its duty cycle or firing rate) — the
 
 ## Related
 
-[[Hopfield Networks]] · [[Modern Hopfield Networks and Attention]] · [[Neuromorphic Hardware]] · [[Why This Planet Looks Different from Deep Learning]]
+[[Hopfield Networks]] · [[Modern Hopfield Networks and Attention]] · [[Neuromorphic Hardware]] · [[Learning Without Backpropagation]]

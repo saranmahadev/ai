@@ -108,6 +108,7 @@ function route() {
   const parts = pathPart.split("/").filter(Boolean);
   const key = parts.join("/");
   if (key === "ai") return location.replace("#/fundamentals/the-big-picture"); // the old overview page moved into course 1
+  if (key === "neural-networks/why-this-planet-looks-different-from-deep-learning") return location.replace("#/neural-networks/learning-without-backpropagation"); // renamed
   const at = query.startsWith("at=") ? query.slice(3) : null;
   const course = parts.length === 1 && content.courses.find((c) => c.id === key && !c.planned);
   // checked ahead of any lesson lookup: a lesson id is also <course>/<slug>-shaped, so a sub-route wins

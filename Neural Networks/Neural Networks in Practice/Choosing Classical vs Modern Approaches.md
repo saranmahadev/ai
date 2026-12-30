@@ -1,6 +1,6 @@
 Every topic in this subject solves a real problem, but almost none of them is anyone's first choice for a brand-new project today. This topic is about when one of them should still be the choice: matching a concrete constraint — no labels, a tiny energy budget, no time to train — to the classical tool actually built for it.
 
-**You need:** [[Why This Planet Looks Different from Deep Learning]], [[Content-Addressable Memory and Capacity]], [[Neuromorphic Hardware]], [[Extreme Learning Machines]].
+**You need:** [[Learning Without Backpropagation]], [[Content-Addressable Memory and Capacity]], [[Neuromorphic Hardware]], [[Extreme Learning Machines]].
 
 ## The question it answers
 
@@ -102,4 +102,4 @@ No — each one is matched to a constraint a standard deep network doesn't handl
 
 ## Related
 
-[[Why This Planet Looks Different from Deep Learning]] · [[Content-Addressable Memory and Capacity]] · [[Extreme Learning Machines]] · [[Neuromorphic Hardware]]
+[[Learning Without Backpropagation]] · [[Content-Addressable Memory and Capacity]] · [[Extreme Learning Machines]] · [[Neuromorphic Hardware]]

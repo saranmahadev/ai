@@ -51,7 +51,7 @@ fallback: Set the time gap between a presynaptic and postsynaptic spike, in eith
 
 ## Where it appears in AI
 
-* **It is the biologically-grounded answer to the training-signal question** raised all the way back in [[Why This Planet Looks Different from Deep Learning]]: a genuinely different, local, timing-based learning rule, needing no global error signal at all.
+* **It is the biologically-grounded answer to the training-signal question** raised all the way back in [[Learning Without Backpropagation]]: a genuinely different, local, timing-based learning rule, needing no global error signal at all.
 * **It is one of the main learning rules implemented directly in neuromorphic hardware** (see [[Neuromorphic Hardware]]), since it is cheap to compute locally at each synapse using only the timing of the two spikes it connects.
 * **It gives a mechanistic account of causal learning**: wiring strengthens exactly where timing is consistent with one neuron's spike contributing to another's, without ever computing an explicit notion of "cause."
 
@@ -83,4 +83,4 @@ It shrinks exponentially toward zero in either direction — STDP's effect is co
 
 ## Related
 
-[[Hebbian Learning]] · [[Rate and Temporal Coding]] · [[Neuromorphic Hardware]] · [[Why This Planet Looks Different from Deep Learning]]
+[[Hebbian Learning]] · [[Rate and Temporal Coding]] · [[Neuromorphic Hardware]] · [[Learning Without Backpropagation]]

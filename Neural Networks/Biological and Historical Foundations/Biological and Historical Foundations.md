@@ -5,4 +5,4 @@ Topics in this section:
 * [[The Biological Neuron]]: how a real neuron fires, and what an artificial neuron keeps and discards from it.
 * [[Hebbian Learning]]: "cells that fire together wire together" — learning with no error signal at all.
 * [[The McCulloch-Pitts Neuron]]: the first mathematical model of a neuron, a decade before the perceptron.
-* [[Why This Planet Looks Different from Deep Learning]]: what unites the topics ahead, and why none of them train by plain backpropagation.
+* [[Learning Without Backpropagation]]: the other ways a connection can be told how to change.

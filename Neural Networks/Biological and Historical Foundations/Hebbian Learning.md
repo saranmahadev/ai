@@ -1,87 +1,78 @@
-"Cells that fire together wire together." **Hebbian learning** strengthens the connection between two neurons in direct proportion to how often they're active at the same time — no error signal, no label, no teacher telling it what the right answer should have been. It is the oldest learning rule in this field, and the ancestor of every unsupervised rule in this subject.
+**Hebbian learning** strengthens a connection when the neurons at both ends are active together. It uses only what the synapse can see: no error, no teacher.
 
 **You need:** [[The Biological Neuron]] and [[Vector Operations]].
 
-## The question it answers
+## The rule
 
-"Every learning rule so far in these subjects corrects a *mistake* — what would a rule that has no notion of 'mistake' at all even look like?" One that simply strengthens connections between neurons that tend to activate together, and weakens nothing on its own — correlation, not correction, as the entire basis for learning.
+$$\Delta w = \eta\, x\, y$$
 
-## Intuition: wiring follows coincidence
-
-If neuron A reliably fires whenever neuron B does, Hebb's rule says: make the connection from A to B a little stronger, every single time. There's no concept of "right" or "wrong" here, no target output to compare against — just raw co-occurrence, strengthened a little more each time it happens. Over many repetitions, connections between neurons that are frequently active together grow large; connections between neurons whose activity is unrelated stay small.
-
-## Definitions
-
-```text
-Δw_ij = η · x_i · y_j
-
-x_i    presynaptic neuron's activation (the "input" side)
-y_j    postsynaptic neuron's activation (the "output" side)
-η      learning rate
-```
-
-Unlike the [[The Perceptron|perceptron's]] mistake-driven update, Hebb's rule needs no label `y` to compare against — only the two neurons' own activations, making it entirely **unsupervised**.
-
-## A worked example
-
-Two neurons, activations `x = 0.8` and `y = 0.6`, starting weight `w = 0.2`, learning rate `η = 0.1`, updated every time they co-activate:
-
-```text
-step        1       2       3       4       5
-Δw        0.048   0.048   0.048   0.048   0.048
-w         0.248   0.296   0.344   0.392   0.440
-```
-
-The weight grows by the same fixed amount every step, as long as the two neurons keep co-activating the same way — and nothing in the plain rule ever stops it. Five repetitions already moved the weight by more than its entire starting value; left unchecked, it keeps growing without bound.
-
-## Bench
+where x is the input, y the output and η a small rate. Hebb proposed the idea in *The Organization of Behavior* (1949).
 
 ```bench
 id: hebb-update
-title: Strengthening a connection by co-activation
-fallback: Two adjustable neuron activations and a learning rate. Step through repeated Hebbian updates and watch the weight grow, unbounded, as long as the two neurons keep firing together.
+title: Strengthen together
+fallback: Change the activity on both sides of a connection and watch its weight grow.
 ```
 
-**Try this**
+## Its flaw: nothing stops it
 
-1. Step through several updates with both activations held fixed and watch the weight climb steadily.
-2. Lower one activation to near zero and watch the weight stop changing almost entirely.
-3. Notice there is no mechanism in the plain rule to ever make the weight shrink.
+Larger w gives larger y, which gives larger Δw:
 
-**What you should notice:** plain Hebbian learning has no ceiling — nothing in the rule itself prevents a weight from growing forever, which is exactly the instability later variants (not covered in depth here) add normalization specifically to fix.
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+C = np.array([[3.0, 1.5], [1.5, 1.0]])                  # two correlated inputs
+X = rng.multivariate_normal([0, 0], C, 2000)
 
-## Where it appears in AI
+w = np.array([0.1, 0.1])
+for step, x in enumerate(X, 1):
+    w += 0.002 * x * (w @ x)
+    if step % 500 == 0:
+        print(f"after {step} inputs: size of the weights {np.linalg.norm(w):.1e}")
+```
 
-* **Every other unsupervised rule in this subject traces back to this idea**: [[Self-Organizing Maps|self-organizing maps]], [[Competitive Learning and Vector Quantization|competitive learning]], and [[Spike-Timing-Dependent Plasticity|spike-timing-dependent plasticity]] are all, at heart, correlation-driven updates in Hebb's spirit.
-* **Modern self-supervised learning** (see [[Self-Supervised Learning]] in Deep Learning) is a very different, much more engineered answer to the same underlying question: how do you learn something useful with no labels?
-* **Hebb's original 1949 proposal predates the perceptron by nearly a decade**, making it one of the earliest concrete theories of how learning might work in a nervous system.
+```output
+after 500 inputs: size of the weights 5.3e+00
+after 1000 inputs: size of the weights 3.3e+02
+after 1500 inputs: size of the weights 1.2e+04
+after 2000 inputs: size of the weights 5.0e+05
+```
 
-## Common pitfalls
+## Oja's rule: a brake
 
-* **Expecting Hebbian learning to solve a classification problem on its own.** It has no notion of a target output to get right or wrong — it is a mechanism for strengthening correlations, not minimizing an error.
-* **Assuming the weight update eventually settles.** Without an added normalization or saturation term, repeated co-activation keeps growing the weight indefinitely.
-* **Confusing "unsupervised" with "no structure in the data."** Hebbian learning still needs the input activations themselves to carry real, exploitable correlations — it finds structure, it doesn't invent it.
+Subtract a little of the weight in proportion to y² ([Oja, 1982](https://doi.org/10.1007/BF00275687)):
 
-## Quick check
+$$\Delta w = \eta\, y\,(x - y\,w)$$
 
-<details><summary>1. What information does Hebb's rule need that the perceptron's update does not?</summary>
-Trick question — it needs less: only the two neurons' own activations, with no target label at all, unlike the perceptron's mistake-driven update.
-</details>
+```python
+w = np.array([0.1, 0.1])
+for x in np.tile(X, (5, 1)):
+    y = w @ x
+    w += 0.002 * y * (x - y * w)
 
-<details><summary>2. In the worked example, why does the weight keep growing by exactly the same amount each step?</summary>
-Both neurons' activations are held fixed, so the update `η·x·y` is the same constant value every step.
-</details>
+top = np.linalg.eigh(np.cov(X.T))[1][:, -1]
+top *= np.sign(top[0])
+print("learned weights:        ", np.round(w, 2), " length", round(float(np.linalg.norm(w)), 2))
+print("first principal component:", np.round(top, 2))
+```
 
-<details><summary>3. What problem does plain Hebbian learning have that later variants fix?</summary>
-Weights can grow without bound, since nothing in the basic rule caps or normalizes them.
+```output
+learned weights:         [0.88 0.48]  length 1.0
+first principal component: [0.88 0.48]
+```
+
+The weight vector settles at length 1, pointing along the direction in which the inputs vary most: a single neuron with a local rule performs [[Principal Component Analysis|PCA]]'s first step.
+
+## Where it leads
+
+Biology shows activity-dependent strengthening (**long-term potentiation**, Bliss and Lømo, 1973) and also timing effects: see [[Spike-Timing-Dependent Plasticity]]. Hopfield's memories are stored by a Hebbian rule: see [[Hopfield Networks]].
+
+## Practise
+
+<details><summary>What can a Hebbian rule not learn on its own?</summary>
+To produce a particular wanted output: it has no notion of being wrong.
 </details>
 
 ## Key terms
 
-* **Hebbian learning:** strengthening a connection in proportion to how often the two neurons it connects are active together.
-* **Presynaptic / postsynaptic:** the input-side and output-side neuron of a connection.
-* **Unsupervised rule:** a learning rule needing no labelled target to compare against.
-
-## Related
-
-[[The Biological Neuron]] · [[Vector Operations]] · [[The McCulloch-Pitts Neuron]] · [[Self-Organizing Maps]]
+* **Local rule:** an update that uses only information available at the connection.
