@@ -1,98 +1,83 @@
-**k-means** groups unlabelled points into `k` clusters by repeating two steps: assign every point to its nearest centre, then move each centre to the average of its points. It is the simplest and most used clustering method, and it shows how a model can learn structure with no answers given.
+**k-means** splits points into k groups by repeating two steps: assign each point to its nearest centre, then move each centre to the mean of its points.
 
 **You need:** [[Kinds of Learning]], [[Norms and Distance]] and [[Scaling and Normalisation]].
 
-## The question it answers
+## What it minimises
 
-"What natural groups are in this data?" Customers with similar habits, pixels of similar colour, documents on similar topics: no one labelled them, but the data has shape.
+$$J = \sum_i \|x_i - \mu_{c_i}\|^2$$
 
-## Intuition: centres and their catchment areas
+Assigning lowers J with the centres fixed; moving to the mean lowers it with the assignments fixed. So J never rises and the loop stops, but possibly at a **local** minimum.
 
-Drop `k` marker flags on the map at random. Every point walks to its nearest flag, forming `k` crowds. Each flag then moves to the middle of its crowd. Points may now be nearer a different flag, so they re-choose, the flags move again, and so on until nothing changes. Each round can only reduce the total squared distance from points to their centres, so the process always settles.
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+centres = np.array([[0, 0], [5, 0], [2.5, 4]])
+X = np.vstack([rng.normal(c, 0.8, (100, 2)) for c in centres])
 
-## Definitions
+def kmeans(X, k, seed=0, rounds=100):
+    r = np.random.default_rng(seed)
+    C = X[r.choice(len(X), k, replace=False)]
+    for _ in range(rounds):
+        d = ((X[:, None] - C[None]) ** 2).sum(axis=2)
+        group = d.argmin(axis=1)
+        new = np.array([X[group == j].mean(axis=0) if np.any(group == j) else C[j] for j in range(k)])
+        if np.allclose(new, C):
+            break
+        C = new
+    return group, C, float(d.min(axis=1).sum())
 
-```text
-assign   cᵢ = the centre nearest to point xᵢ
-update   each centre = the mean of the points assigned to it
-inertia  Σ ‖xᵢ − centre of xᵢ's cluster‖²      the quantity k-means reduces
+for seed in range(6):
+    group, C, J = kmeans(X, 3, seed)
+    print(f"start {seed}: J = {J:6.1f}   sizes {np.bincount(group, minlength=3)}")
 ```
 
-Two weaknesses matter in practice. The result depends on the starting centres, and k-means can settle in a poor **local minimum**; the standard fix is smarter seeding (k-means++) and several restarts, keeping the lowest inertia. It also assumes round, similar-sized clusters and uses distance, so features must be scaled.
-
-## A worked example
-
-One-dimensional points `1, 2, 9, 10, 11` and two centres starting at `1` and `2`.
-
-```text
-assign:  1 → centre 1;  2 → centre 2 (distance 0);  9, 10, 11 → centre 2
-update:  centre 1 = 1;   centre 2 = (2 + 9 + 10 + 11) / 4 = 8
-assign:  1 → centre 1;  2 → centre 1 (1 away, against 6);  9, 10, 11 → centre 2
-update:  centre 1 = 1.5; centre 2 = 10        → nothing changes next round: settled
-inertia  = (0.25 + 0.25) + (1 + 0 + 1) = 2.5
+```output
+start 0: J =  378.4   sizes [100  99 101]
+start 1: J =  378.4   sizes [ 99 100 101]
+start 2: J =  378.4   sizes [100  99 101]
+start 3: J =  378.4   sizes [ 99 100 101]
+start 4: J =  378.4   sizes [ 99 100 101]
+start 5: J =  378.4   sizes [101  99 100]
 ```
 
-On 100 points from four overlapping clouds (bench data), the outcome depends on the start:
-
-```text
-random start 2:  settles after 3 iterations at inertia 66.8
-random start 3:  settles after 8 iterations at inertia 116.9    ← stuck: two clusters share one cloud
-best of several starts: inertia 66.3
-```
-
-Start 3 leaves two centres inside one cloud and one centre stretched across two others. It is a stable configuration, just a bad one, and only a different start escapes it.
-
-## Bench
+These three groups are well separated, so every start finds the same answer. Harder data is not so kind.
 
 ```bench
 id: kmeans-steps
-title: k-means, one iteration at a time
-fallback: Points from four overlapping clusters are coloured by their nearest centre; step through k-means one iteration at a time, watching the centres move and the inertia fall, with a slider for k and a button to restart from a new random start.
+title: Assign, move, repeat
+fallback: Step through k-means and watch centres move; try different starting points.
 ```
 
-**Try this**
+## Starting well
 
-1. With k = 4, press **One iteration** until it settles.
-2. Press **New random start** several times and note the final inertia each time.
-3. Find a start that gets stuck in a poor arrangement.
-4. Change k to 2 and to 6.
+**k-means++** (Arthur and Vassilvitskii, 2007) picks starting centres far apart, each chosen with probability proportional to its squared distance from the ones already taken. Run several starts and keep the lowest J.
 
-**What you should notice:** inertia falls every step and stops, different starts can settle at different values, and the "right" k is not something the algorithm tells you.
+## What it assumes
 
-## Where it appears in AI
+Round clusters of similar size. Long, curved or very unequal groups are cut wrongly.
 
-* **Customer and market segmentation.**
-* **Colour quantisation and image compression:** replace colours by their cluster centre.
-* **Vector quantisation:** codebooks in search and speech; a step in building visual vocabularies.
+```python
+t = rng.uniform(0, 2 * np.pi, 400)
+r = np.repeat([1.0, 4.0], 200) + rng.normal(0, 0.1, 400)
+rings = np.c_[r * np.cos(t), r * np.sin(t)]
+group, _, _ = kmeans(rings, 2)
+truth = np.repeat([0, 1], 200)
+print("agreement with the two rings:", round(float(max(np.mean(group == truth), np.mean(group != truth))), 2))
+```
 
-## Common pitfalls
+```output
+agreement with the two rings: 0.54
+```
 
-* **One run only,** which may hit a bad local minimum.
-* **Unscaled features,** which let one column decide the groups.
-* **Non-round clusters,** such as crescents or rings, which k-means splits badly.
-* **Treating clusters as ground truth:** they are one way to slice the data.
+Density-based methods such as **DBSCAN** (Ester and others, 1996) follow shapes and leave noise unassigned.
 
-## Quick check
+## Practise
 
-<details><summary>1. What are k-means' two alternating steps?</summary>
-Assign each point to its nearest centre; move each centre to the mean of its points.
-</details>
-
-<details><summary>2. Why can k-means give different answers on the same data?</summary>
-It starts from random centres and can settle in different local minima.
-</details>
-
-<details><summary>3. Can inertia go up during k-means?</summary>
-No, each step lowers it or leaves it unchanged.
+<details><summary>What is J when k equals the number of distinct points?</summary>
+Zero.
 </details>
 
 ## Key terms
 
-* **Centroid:** the mean position of a cluster.
-* **Inertia:** total squared distance from points to their centres.
-* **Local minimum:** a stable arrangement that is not the best possible.
-* **k-means++:** a seeding rule that spreads the starting centres out.
-
-## Related
-
-[[Norms and Distance]] · [[Scaling and Normalisation]] · [[Choosing the Number of Clusters]] · [[Gaussian Mixtures and EM]] · [[Kinds of Learning]]
+* **Inertia:** the sum of squared distances J.
+* **Local minimum:** a solution no small change improves.
