@@ -1,85 +1,51 @@
-Every query in a basic RAG pipeline gets retrieved for, whether it needs it or not — "what is 2 + 2" triggers the exact same search-then-generate routine as a question about a company's confidential Q3 numbers. Self-RAG adds judgment to that routine: the model itself decides whether retrieval is even necessary, and afterward, whether what came back is actually worth using.
+Not every question needs a search, and not every result deserves trust. A **reflective** system decides **whether** to retrieve and then **checks** what it got and wrote.
 
 **You need:** [[Anatomy of a RAG Pipeline]].
 
-## The question it answers
+## The decisions
 
-"Does every query really need to trigger retrieval, and is every retrieved passage automatically trustworthy?" Self-RAG uses two self-assessment checks instead of always retrieving unconditionally: first, whether the model's own confidence in answering directly is already high enough that retrieval would add little; second, if it does retrieve, whether the retrieved passage actually looks relevant before using it to generate an answer. Both checks can be made by the same model, trained or prompted to produce this kind of self-judgment.
+```python
+def answer(question, needs_facts, passages_relevant, draft_supported):
+    if not needs_facts:
+        return "answer directly"
+    if not passages_relevant:
+        return "rewrite the query and search again"
+    if not draft_supported:
+        return "revise the answer against the passages"
+    return "return the answer with citations"
 
-## Intuition
-
-A knowledgeable person answering "what's 2 plus 2" doesn't pause to look anything up — their own confidence is already more than enough. Asked something they're genuinely unsure about, they do look it up — but a good researcher also checks whether what they found actually answers the question before citing it, rather than using the first thing that came back regardless of relevance.
-
-## Definition and notation
-
-```text
-retrieve?  = parametric_confidence < threshold
-use_passage?  = retrieved_passage.relevance ≥ threshold
+for case in (("What is 17 × 3?", False, False, False), ("Meal limit in Pune?", True, False, False),
+             ("Leave days?", True, True, False), ("Leave days?", True, True, True)):
+    print(f"{case[0]:22} → {answer(*case)}")
 ```
 
-## A worked example
-
-Two questions, routed by the model's own confidence, followed by a relevance check on what gets retrieved:
-
-```text
-"What is 2 + 2?" (confidence 0.98) → answer directly, no retrieval needed
-"What were last quarter's returns figures?" (confidence 0.25) → retrieve first
-
-after retrieving for the second question:
-  "Q3 returns were up 4%." (relevance 0.91) → used
-  "Unrelated HR policy update." (relevance 0.12) → discarded
+```output
+What is 17 × 3?        → answer directly
+Meal limit in Pune?    → rewrite the query and search again
+Leave days?            → revise the answer against the passages
+Leave days?            → return the answer with citations
 ```
-
-The first question never triggers retrieval at all — the model's own confidence is already well above the threshold. The second question does retrieve, and then applies a second check: one retrieved passage clears the relevance bar and gets used; another, clearly off-topic, gets discarded before it ever reaches generation.
-
-## Bench
 
 ```bench
 id: self-rag-routing
-title: Deciding whether to look something up at all
-fallback: Slide a model's own confidence and watch Self-RAG decide whether to retrieve at all, then whether to trust what it found.
+title: Retrieve or not
+fallback: Change the confidence thresholds and see which questions trigger retrieval.
 ```
 
-**Try this**
+## The paper's version
 
-1. Slide confidence above the retrieval threshold and watch the system skip retrieval entirely.
-2. Slide it below, forcing retrieval, then adjust the relevance slider to see the passage get used or discarded.
-3. Consider what happens to answer quality if the confidence threshold is set too high, so retrieval almost never triggers.
+[Self-RAG (Asai and others, 2023)](https://arxiv.org/abs/2310.11511) fine-tunes a model to emit special **reflection tokens** saying whether to retrieve, whether a passage is relevant and whether the output is supported. Simpler systems do the same with separate prompts.
 
-**What you should notice:** Self-RAG adds two separate decision points to the basic pipeline, not one — skipping unnecessary retrieval and discarding irrelevant retrieved content are each their own judgment call, made independently.
+## Not worth it when
 
-## Where it appears in AI
+Nearly every question needs retrieval anyway, or extra model calls break your latency budget. The checks are also a model's judgement and can be wrong.
 
-* **This is a direct refinement of [[Anatomy of a RAG Pipeline]]'s fixed five-stage sequence** — Self-RAG makes the "retrieve" and "assemble" stages conditional rather than automatic.
-* **[[Corrective RAG]] takes the relevance-checking idea further**, triggering an actual fallback action (not just discarding) when retrieval quality looks poor.
-* **This reuses the same confidence-decay reasoning from [[Hallucination and Knowledge Cutoff]]**: a model's own confidence is exactly the signal Self-RAG checks before deciding whether retrieval is worth the cost.
+## Practise
 
-## Common pitfalls
-
-* **Setting the confidence threshold too low, so retrieval almost always triggers.** This defeats the purpose of skipping retrieval for genuinely easy questions, adding cost and latency with little benefit.
-* **Setting it too high, so the model skips retrieval for questions it's only falsely confident about.** A model's own confidence isn't a perfect signal — [[Hallucination and Knowledge Cutoff]] already showed confidence can stay misleadingly high well past where it should be trusted.
-* **Trusting the relevance check as infallible.** It's still a model's own judgment, which can itself be wrong — a genuinely relevant passage phrased unusually could be discarded, or an irrelevant one that superficially resembles the query could pass.
-
-## Quick check
-
-<details><summary>1. Why does the "What is 2 + 2?" question skip retrieval entirely in the worked example?</summary>
-Its parametric confidence (0.98) is above the retrieval threshold, so the system judges that looking anything up wouldn't meaningfully improve an answer it's already essentially certain about.
-</details>
-
-<details><summary>2. What happens to the "Unrelated HR policy update" passage after it's retrieved?</summary>
-Its relevance score (0.12) falls below the relevance threshold, so it's discarded before reaching the generation stage, rather than being used as context for the answer.
-</details>
-
-<details><summary>3. Does Self-RAG eliminate the risk of a model answering confidently but incorrectly?</summary>
-No — both of its decision points rely on the model's own self-assessment, which can itself be wrong; it reduces unnecessary retrieval and some irrelevant-context use, but doesn't guarantee correctness.
+<details><summary>What must limit the "search again" loop?</summary>
+A maximum number of tries, then an honest "I could not find it".
 </details>
 
 ## Key terms
 
-* **Self-RAG:** a RAG variant where the model itself decides whether to retrieve and whether to trust what was retrieved.
-* **Parametric confidence:** the model's own estimate of how likely its unretrieved answer is to be correct.
-* **Relevance check:** a self-assessment of whether a retrieved passage actually bears on the question asked.
-
-## Related
-
-[[Anatomy of a RAG Pipeline]] · [[Corrective RAG]] · [[Hallucination and Knowledge Cutoff]]
+* **Reflection:** the system assessing its own inputs or output.
