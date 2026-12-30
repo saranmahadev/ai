@@ -1,89 +1,69 @@
-Precision and recall pull against each other: flagging more cases catches more real ones (higher recall) but also admits more false alarms (lower precision). Because you can always trade one for the other by moving the decision threshold, a model must be judged over a range of thresholds, or by a summary such as **F1**.
+**Precision** asks how many alarms were right. **Recall** asks how many real cases were caught. Moving the threshold trades one for the other.
 
 **You need:** [[Accuracy and the Confusion Matrix]], [[Continuous Distributions]] and [[Logistic Regression as a Classifier]].
 
-## The question it answers
-
-"Where should I set the threshold?" Every score-producing model turns a score into a yes/no by a cut-off, and the cut-off decides the balance between misses and false alarms.
-
-## Intuition: how wide is the net?
-
-Cast a wide net and you catch nearly every fish (high recall) along with plenty of boots (low precision). Cast a narrow net and what you haul up is nearly all fish (high precision) but you leave many behind (low recall). The score distributions of positives and negatives overlap, so no threshold avoids both errors.
-
 ## Definitions
 
-```text
-precision = TP / (TP + FP)          recall = TP / (TP + FN)
-F1        = 2 · precision · recall / (precision + recall)      the harmonic mean
-F_β       = (1 + β²) · P · R / (β² · P + R)    β > 1 favours recall, β < 1 favours precision
+$$\text{precision} = \frac{TP}{TP+FP}, \quad \text{recall} = \frac{TP}{TP+FN}, \quad F_1 = \frac{2PR}{P+R}$$
+
+F1 is the **harmonic** mean, which stays low unless both are high.
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+def scored(n, share=0.1, gap=1.8):
+    y = (rng.random(n) < share).astype(int)
+    return rng.normal(gap * y, 1.0), y
+score, y = scored(2000)
+for t in (0.0, 0.9, 1.5, 2.5):
+    pred = score > t
+    tp = np.sum(pred & (y == 1))
+    P, R = tp / pred.sum(), tp / y.sum()
+    print(f"threshold {t}: precision {P:.2f}  recall {R:.2f}  F1 {2 * P * R / (P + R):.2f}  plain average {(P + R) / 2:.2f}")
 ```
 
-The harmonic mean is dominated by the smaller of the two, so F1 is high only when *both* are decent: precision 100% with recall 1% gives F1 of about 2%, not 50%.
-
-## A worked example
-
-Positives score around 1.5 and negatives around 0 (bell curves of spread 1); 20% of 1,000 cases are positive (200 positives, 800 negatives). Expected counts at three thresholds:
-
-```text
-threshold   caught (TP)   false alarms (FP)   precision   recall    F1
-  0.75         154.7            181.3           46.0%     77.3%   57.7%
-  1.50         100.0             53.4           65.2%     50.0%   56.6%
-  2.25          45.3              9.8           82.3%     22.7%   35.5%
+```output
+threshold 0.0: precision 0.19  recall 0.96  F1 0.31  plain average 0.57
+threshold 0.9: precision 0.33  recall 0.77  F1 0.46  plain average 0.55
+threshold 1.5: precision 0.48  recall 0.59  F1 0.53  plain average 0.54
+threshold 2.5: precision 0.78  recall 0.22  F1 0.34  plain average 0.50
 ```
-
-Raising the threshold from 0.75 to 2.25 lifts precision from 46% to 82% while recall collapses from 77% to 23%. F1 is best in the middle and drops at the ends. Which threshold is "right" depends on cost: catching a rare disease favours recall; sending a legal notice favours precision.
-
-## Bench
 
 ```bench
 id: pr-tradeoff
 title: Precision against recall
-fallback: Two overlapping score distributions for positives and negatives with a slider for the threshold; the bench shows precision, recall, F1 and how many cases are flagged, with sliders for the class separation and the share of positives.
+fallback: Slide the threshold and trace the precision–recall curve.
 ```
 
-**Try this**
+## Precision depends on how common the class is
 
-1. Slide the threshold from low to high and watch precision and recall.
-2. Find the threshold that maximises F1.
-3. Increase the class separation and see both metrics improve.
-4. Lower the share of positives and watch precision fall at the same threshold.
+The same model, used where positives are rarer:
 
-**What you should notice:** precision and recall move in opposite directions along the threshold, better separation lifts both, and rarer positives make precision harder.
+```python
+for share in (0.5, 0.1, 0.01):
+    s, c = scored(200_000, share)
+    pred = s > 1.5
+    print(f"share {share:4}: recall {np.mean(pred[c == 1]):.2f}  precision {np.mean(c[pred] == 1):.2f}")
+```
 
-## Where it appears in AI
+```output
+share  0.5: recall 0.62  precision 0.90
+share  0.1: recall 0.62  precision 0.51
+share 0.01: recall 0.60  precision 0.08
+```
 
-* **Search and retrieval:** precision of the top results against how many relevant items were found.
-* **Anomaly and fraud alerts:** alert fatigue (low precision) against missed events (low recall).
-* **Language-model evaluation** of retrieval and extraction tasks.
+Recall barely moves; precision collapses. A test that looks good in a balanced study can mostly raise false alarms in the field.
 
-## Common pitfalls
+## Weighting
 
-* **Quoting one number at an unstated threshold.**
-* **Optimising F1 when costs are unequal.**
-* **Averaging F1 across classes without saying how** (micro, macro or weighted).
-* **Comparing F1 across datasets** with different prevalence.
+Fβ weights recall β times as heavily as precision. **Average precision** summarises the whole curve.
 
-## Quick check
+## Practise
 
-<details><summary>1. Precision 0.5 and recall 0.5. What is F1?</summary>
-0.5.
-</details>
-
-<details><summary>2. What happens to recall when the threshold is raised?</summary>
-It falls, because fewer real cases are flagged.
-</details>
-
-<details><summary>3. Why the harmonic mean rather than the plain average?</summary>
-It punishes a big imbalance: a model with tiny recall cannot look good.
+<details><summary>Precision 1.0, recall 0.1. F1?</summary>
+About 0.18.
 </details>
 
 ## Key terms
 
-* **Threshold:** the score cut-off that turns a score into a yes/no.
-* **F1 score:** the harmonic mean of precision and recall.
-* **F-beta:** F-score weighting recall β times as much as precision.
-* **Trade-off:** gaining on one metric costs on the other.
-
-## Related
-
-[[Accuracy and the Confusion Matrix]] · [[ROC and AUC]] · [[Logistic Regression as a Classifier]] · [[Continuous Distributions]] · [[Measuring Performance]]
+* **Harmonic mean:** an average dominated by the smaller value.
