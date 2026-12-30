@@ -26,7 +26,7 @@ RMSNorm was proposed in [2019](https://arxiv.org/abs/1910.07467) and is used in 
 
 ## Reading the two vectors
 
-LayerNorm subtracts the mean first, so its output is centred: −1.342 to 1.342, mean 0. RMSNorm keeps the sign and ordering of the input around zero, and its mean here is 0.913. Doubling the input changes neither result's direction, and RMSNorm's output not at all. In practice the difference in quality is small, and the saving is one pass over the numbers at every sublayer of every layer.
+LayerNorm subtracts the mean first, so its output is centred: −1.342 to 1.342, mean 0. RMSNorm keeps the sign and ordering of the input around zero, and its mean here is 0.913. Multiplying the input by a positive number changes neither output. Adding the same constant to every entry leaves LayerNorm's output unchanged but changes RMSNorm's. In practice the difference in quality is small, and the saving is one pass over the numbers at every sublayer of every layer.
 
 ## Practise
 

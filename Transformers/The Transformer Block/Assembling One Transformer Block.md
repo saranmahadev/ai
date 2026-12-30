@@ -51,6 +51,37 @@ shape in (5, 16) out (5, 16)
 
 The shape does not change, so blocks can be stacked any number of times.
 
+## Follow one position through
+
+Here is the last position's vector at every stage, showing the first four of its sixteen numbers.
+
+```python
+def show(name, m):
+    print(f"{name:22}", np.round(m[-1, :4], 2).tolist())      # the last position, first 4 of 16 numbers
+
+show("input", x)
+n1 = layer_norm(x);              show("after first norm", n1)
+a = attention(n1);               show("attention output", a)
+h = x + a;                       show("added to the input", h)
+n2 = layer_norm(h);              show("after second norm", n2)
+f = feed_forward(n2);            show("feed-forward output", f)
+out = h + f;                     show("added again", out)
+print("same as block(x):", np.allclose(out, block(x)))
+```
+
+```output
+input                  [0.05, -0.17, 0.93, -0.77]
+after first norm       [-0.11, -0.4, 1.01, -1.16]
+attention output       [-0.61, -0.03, 0.67, -0.47]
+added to the input     [-0.56, -0.2, 1.59, -1.24]
+after second norm      [-0.48, -0.11, 1.73, -1.18]
+feed-forward output    [-0.05, -0.17, -1.32, 0.24]
+added again            [-0.61, -0.37, 0.28, -1.0]
+same as block(x): True
+```
+
+Notice what the two additions do. The input is still present in the final vector: the block has written two corrections onto it, not replaced it. Each norm feeds only a side branch, so the running vector is never rescaled inside the block. The weights here are random, so the particular numbers mean nothing; the order of operations is the point.
+
 ## Test what you claim
 
 ```python
@@ -69,6 +100,30 @@ Only positions from the changed one onwards differ: the block is causal. (Change
 ## Why the tests are worth writing
 
 A block with a broken mask or a missing residual still returns the right shape and still trains somewhat. The test states a property that must hold, that a change at one position cannot affect earlier ones, and checks it. Write the same kind of test for padding, and for equal results when generating one token at a time.
+
+## A leak that looks fine
+
+Layer normalisation must average over the **features** of one position. Averaging over positions is a one-character mistake, and every shape still matches.
+
+```python
+def wrong_norm(x, eps=1e-5):                       # averages over positions instead of features
+    return (x - x.mean(0)) / np.sqrt(x.var(0) + eps)
+
+def bad_block(x):
+    x = x + attention(wrong_norm(x))
+    return x + feed_forward(wrong_norm(x))
+
+moved = np.abs(bad_block(changed) - bad_block(x)).max(1)
+print("output shape:", bad_block(x).shape)
+print("positions whose output changed:", np.flatnonzero(moved > 1e-12).tolist())
+```
+
+```output
+output shape: (5, 16)
+positions whose output changed: [0, 1, 2, 3, 4]
+```
+
+Changing the fourth position now changes the first three. Each position has been normalised using statistics that include later positions, so the model can see its own future. In training this gives an impressively low loss, and then generation fails, because at generation time the future does not exist. The causality test catches it in one line.
 
 ## Stacking
 
