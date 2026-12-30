@@ -4,6 +4,10 @@ One model through every training stage: pretraining, supervised fine-tuning, pre
 
 ![Pretraining, then supervised fine-tuning, then preference optimisation, then serving.](_figures/stages.svg)
 
+## Predict first
+
+After preference training for politeness, what happens to accuracy on cities that never appeared in an instruction example? Does a stronger push change your answer?
+
 ## The program
 
 20 capitals are stated in pretraining text. Instruction examples use 12 of them and give a short reply. Preference pairs favour the polite reply "it is france ." over "france .".
@@ -133,6 +137,10 @@ DPO β=0.05  correct  0/8   polite  8/8   e.g. 'it is ireland .'
 * **DPO, β = 0.05:** polite everywhere, **including unseen cities**, and wrong about them. The style was optimised and the facts were not protected.
 
 That last row is the trade-off to watch in real alignment work: measure what you optimised **and** what you did not. A toy with one run of each; the direction, not the numbers, is the lesson.
+
+## Why unseen cities suffered
+
+The preference pairs were built from the taught format. At β = 0.05 the model may move far from where SFT left it, and it learns "say the polite phrase" much more strongly than "say the right city after it". For cities it only knew from pretraining, the link was weak and the push overwrote it: 4 of 8 became 0 of 8. At β = 0.5 the model stays close, keeps its knowledge and learns no new style. Neither setting is good, which is the point: real projects search between them and watch a held-out set while doing so.
 
 ## Deployment
 

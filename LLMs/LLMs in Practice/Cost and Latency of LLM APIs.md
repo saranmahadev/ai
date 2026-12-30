@@ -2,6 +2,10 @@ APIs usually charge per token, with output costing more than input. Time has two
 
 **You need:** [[KV-Caching for Autoregressive Inference]].
 
+## Why output and input differ
+
+The prompt can be processed in parallel. The answer is produced one token at a time, each needing a pass through the model, so output tokens are priced higher and dominate the waiting time for long replies.
+
 ## The formulas
 
 ```python
@@ -26,6 +30,10 @@ id: api-cost-latency
 title: Price a request
 fallback: Change prompt and reply length and see cost and time.
 ```
+
+## Reading the three requests
+
+The long document costs about forty times the short chat. Caching it brings the cost from 18.6 to 2.7 cents and halves the time, because the repeated part is not reprocessed at full price. Multiply by daily requests before deciding what matters: half a cent times a million requests is $4,500. Prices here are illustrative; use your provider's current list.
 
 ## Levers
 

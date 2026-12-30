@@ -4,6 +4,10 @@ Today's models come from a few lines of work. Knowing them explains why they dif
 
 *Last reviewed December 2026.*
 
+## The thread to follow
+
+Each step answered a question left by the one before: can attention replace recurrence, can one pretrained model serve many tasks, what happens with far more scale, how to make a model follow requests, and how to make it reason. Read the table as that chain, not as a list of names.
+
 ## The main line
 
 | When | Model | What it showed |
@@ -22,6 +26,10 @@ Today's models come from a few lines of work. Knowing them explains why they dif
 * **Encoder-only** (BERT): reads both directions; classification and search.
 * **Encoder-decoder** (T5): input to output, such as translation.
 * **Decoder-only** (GPT, Llama): predicts the next token; now dominant for assistants.
+
+## Why decoder-only won for assistants
+
+BERT sees both sides of a word, which helps it understand a sentence, but it was not trained to write one. A decoder-only model trained to continue text can generate, and with enough scale the same ability covers tasks that used to need separate models, stated as instructions. Encoder models remain widely used where the job is classifying or searching.
 
 ## Size is not a ranking
 

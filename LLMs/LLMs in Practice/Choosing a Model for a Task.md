@@ -2,6 +2,10 @@ The best model is the **cheapest one that passes your tests**, within your time 
 
 **You need:** [[Leaderboards and Their Limits]] and [[Cost and Latency of LLM APIs]].
 
+## The order of questions
+
+First remove models that fail a requirement: accuracy on **your** eval set, latency, data rules, licence. Only then compare cost among the survivors. Comparing prices first favours models that cannot do the job.
+
 ## Filter, then compare
 
 ```python
@@ -21,6 +25,10 @@ medium  ok  $  8.5 per 1,000 correct answers
 small   no  $  1.2 per 1,000 correct answers
 local   ok  $  3.3 per 1,000 correct answers  (self-hosted)
 ```
+
+## Reading the table
+
+Small is cheapest per correct answer and does not pass, so it is out. Of those that pass, the self-hosted model at $3.3 beats medium at $8.5 and large is marked as failing a requirement despite its quality. "Cost per correct answer" also hides what a wrong one costs; where errors are expensive, accuracy matters far more than price.
 
 ## Beyond the table
 

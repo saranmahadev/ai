@@ -4,6 +4,10 @@ Downloading a model does not mean you may do anything with it. The **licence** s
 
 *Last reviewed December 2026. Licences and laws change: read the current text. This is not legal advice.*
 
+## Why it cannot be skipped
+
+A team can build a product on a model and later find that commercial use, its size or its use case was never permitted. Changing the base model then means redoing fine-tuning and evaluation. Reading the licence first costs an hour.
+
 ## Kinds of licence
 
 | Kind | Examples | Watch for |
@@ -31,6 +35,10 @@ reasoner-b   mit             ok
 community-c  custom          needs review
 research-d   non-commercial  blocked for commercial use
 ```
+
+## Reading the check
+
+A script can sort models by the licence name recorded for them: known permissive ones pass, a non-commercial one is blocked, and anything custom goes to a person. It trusts that the recorded name is right, and it cannot read conditions, such as user thresholds or forbidden uses, inside a custom licence. It is a first filter, not an approval.
 
 ## Law
 

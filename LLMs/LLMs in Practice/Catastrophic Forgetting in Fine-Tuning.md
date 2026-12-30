@@ -2,6 +2,10 @@ Train on something new and the old can be overwritten.
 
 **You need:** [[Fine-Tuning for a Specific Task]].
 
+## Why it happens
+
+Every weight is shared by everything the model can do. Gradients from the new data move weights wherever that helps the new task, and nothing in the loss speaks for the old one.
+
 ## See it
 
 A classifier learns digits 0–4, then is trained only on 5–9:
@@ -52,6 +56,10 @@ id: catastrophic-forgetting
 title: Learn and lose
 fallback: Fine-tune on new data and watch performance on the old task.
 ```
+
+## Reading the three lines
+
+Training on the new digits alone takes old accuracy from 99% to 1% while new reaches 97%. Mixing in only 50 old examples keeps old accuracy at 76% with no loss on the new. Test the old abilities after every fine-tune: nothing in the training loss will warn you.
 
 ## Other protections
 

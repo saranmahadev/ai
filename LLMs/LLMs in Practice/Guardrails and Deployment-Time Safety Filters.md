@@ -2,6 +2,10 @@
 
 **You need:** [[Adversarial and Jailbreak Evaluation]].
 
+## Why training is not enough
+
+A model trained to refuse can still be argued out of it, and it cannot enforce a rule about your system, such as which records a user may see. Checks outside the model do not depend on it being persuaded or not.
+
 ## A filter is a classifier
 
 Its threshold trades missed harm against blocked good requests:
@@ -26,6 +30,10 @@ id: guardrail-threshold
 title: Set the threshold
 fallback: Move the threshold and watch both kinds of error.
 ```
+
+## Reading the thresholds
+
+At 0.30 the filter catches everything and blocks 30% of harmless requests, which users will notice daily. At 0.85 it blocks none and misses 60% of harm. No threshold is right for all: a children's service and a security research tool should choose differently. To improve both numbers at once you need a better classifier, not a different threshold.
 
 ## Layers
 

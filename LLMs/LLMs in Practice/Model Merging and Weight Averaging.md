@@ -2,6 +2,10 @@ Two models fine-tuned from the **same base** can sometimes be combined by averag
 
 **You need:** [[Catastrophic Forgetting in Fine-Tuning]].
 
+## Why averaging can work at all
+
+Two fine-tunes of one base start from the same point and usually move a short distance from it. Their weights therefore still correspond to one another, and a point between them often behaves sensibly.
+
 ## Try it
 
 ```python

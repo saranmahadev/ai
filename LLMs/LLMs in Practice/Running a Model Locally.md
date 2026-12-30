@@ -2,6 +2,10 @@ Open-weight models can run on your own computer. The first question is whether i
 
 **You need:** [[Open-Weight vs. Closed Models]] and [[Quantization]].
 
+## Why run it yourself
+
+Data stays on your machine, there is no per-request charge and it works offline. The limits are memory and speed, both of which you can estimate before downloading anything.
+
 ## Will it fit?
 
 Weights need parameters × bytes each, plus room for the cache and overhead:
@@ -35,6 +39,10 @@ laptop CPU             about   15 tokens/s at most
 unified-memory laptop  about   50 tokens/s at most
 desktop GPU            about  225 tokens/s at most
 ```
+
+## Reading the estimates
+
+An 8-billion-parameter model needs 16 GB in 16-bit and 4 GB in 4-bit, plus the cache, which grows with context length. The speeds are ceilings from memory bandwidth; real ones are lower. Lower precision is faster as well as smaller, at some cost in quality, so check the quantized model on your own tasks.
 
 ## Tools
 

@@ -30,6 +30,10 @@ Refunds within 14 days with a receipt.
 Can I get a refund after a month?
 ```
 
+## Reading the template
+
+The role and rule come first, the policy sits inside markers, and the user's question is separate. The markers help the model tell material to use from instructions to follow. The question in the example asks about a month and the policy says 14 days: a good answer applies the policy and says so. A question about damaged goods is **not covered**, which the instruction tells the model to admit.
+
 ## What helps
 
 State the task and audience, give the reason for a rule, show an example of the output, separate data from instructions with clear markers, and say what to do when unsure.

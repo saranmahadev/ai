@@ -2,6 +2,10 @@ Programs need data in a fixed shape, not prose. Ask for JSON that matches a **sc
 
 **You need:** [[Constrained and Structured Generation]].
 
+## Why check at all
+
+A reply that is almost JSON, with a sentence before it or a number written as text, breaks the program that reads it. The check turns an unpredictable string into either a valid object or a known failure.
+
 ## Validate and retry
 
 ```python
@@ -35,6 +39,10 @@ accepted: {'city': 'Goa', 'nights': 3}
 ## Guaranteed shape
 
 Many APIs and libraries can **constrain** decoding so output must match a schema ([[Constrained and Structured Generation]]). That guarantees the form, **not** that the values are true.
+
+## Reading the three attempts
+
+The first reply was not JSON. The second had the right shape with a number as a string. The third passed. Limit the retries and decide what happens after the last one. A valid object can still say the wrong city, so check values against what you know where it matters.
 
 ## Tool calls
 

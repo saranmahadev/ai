@@ -4,6 +4,10 @@ A **model card** is the label on the tin: what a model is for, how it was tested
 
 *Last reviewed December 2026.*
 
+## Who reads it
+
+Someone deciding whether to use the model for a purpose its makers never saw. They need to know what it was tested on, so that they can tell what was **not** tested.
+
 ## What a useful card states
 
 Proposed by [Mitchell and others (2019)](https://arxiv.org/abs/1810.03993):
@@ -36,6 +40,10 @@ too thin to act on: ['intended use', 'limitations']
 ```
 
 A filled section is not an informative one. "May make mistakes" tells a user nothing.
+
+## Reading the audit
+
+Four sections are absent and two present ones are too thin to act on. Compare "may make mistakes" with "accuracy falls on questions in Hindi; not tested for medical advice". The second changes what a reader does. A card also goes stale: after further training, the old evaluation no longer describes the model.
 
 ## Releasing well
 

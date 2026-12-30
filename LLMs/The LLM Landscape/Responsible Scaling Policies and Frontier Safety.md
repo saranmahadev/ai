@@ -4,6 +4,10 @@ Several developers publish rules of the form: **if** a model can do this dangero
 
 *Last reviewed December 2026. These documents are revised often.*
 
+## The problem they address
+
+Some harms are too serious to discover after release. These policies try to decide **in advance** what evidence would require stronger protection, so that the decision is not made under commercial pressure on launch day. Whether they succeed depends on the tests and on who enforces the rule.
+
 ## The published frameworks
 
 | Developer | Framework | First published |
@@ -37,6 +41,10 @@ hold: safeguards missing for ['bio']
 ```
 
 Real assessments are not single numbers: they combine tests, expert judgement and uncertainty about what a test missed.
+
+## Reading the gate
+
+The code holds the release because a threshold was crossed in one area and the required safeguards are not in place. The hard parts are outside the code: choosing tests that predict the real danger, eliciting the model's full ability, and setting the threshold while knowledge is uncertain.
 
 ## Open questions
 

@@ -4,6 +4,10 @@ With **open weights** you can download the model. With a **closed** model you se
 
 *Last reviewed December 2026.*
 
+## The real choice
+
+It is about **control** and **responsibility**. With weights you decide when the model changes and where data goes, and you also run the servers and answer for safety.
+
 ## What differs
 
 | | Open-weight | Closed (API) |
@@ -38,6 +42,10 @@ for millions_per_month in (10, 100, 1000, 5000):
 ```
 
 An always-on machine costs the same idle or busy. Self-hosting pays at steady high volume, or when data must not leave your control.
+
+## Reading the crossover
+
+The API bill grows with use; the machine costs the same $1,825 whether idle or busy. At 100 million tokens the API is about a ninth of the price. At 1,000 million they are close, and at 5,000 million self-hosting is over five times cheaper, provided one machine can serve that volume. The estimate leaves out the staff time to run it, often the largest cost.
 
 ## Practise
 

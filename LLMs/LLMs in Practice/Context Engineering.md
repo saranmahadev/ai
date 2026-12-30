@@ -4,6 +4,10 @@ A model answers from what is in front of it. **Context engineering** is deciding
 
 ![Instructions, tools, documents, memory, history and the question share one limited window.](_figures/context.svg)
 
+## Why it is a discipline of its own
+
+Prompt writing is about wording. In a system with tools, documents and history, most of the window is assembled by code, and what that code includes decides the answer.
+
 ## Fill it by priority
 
 ```python
@@ -26,6 +30,10 @@ print("left out:", [p[0] for p in parts if p[0] not in kept])
 3880 of 4000 tokens: ['instructions', 'question', 'tool descriptions', 'retrieved passage 1', 'recent turns', 'retrieved passage 2']
 left out: ['older turns', 'retrieved passage 3']
 ```
+
+## Reading the allocation
+
+The items are added in order of importance until 3,880 of 4,000 tokens are used; older turns and a third passage are left out. Importance is a choice written in code, so it can be tested. Leave room for the reply, and log what was excluded: "why did it not know that?" is often answered by that list.
 
 ## Principles
 

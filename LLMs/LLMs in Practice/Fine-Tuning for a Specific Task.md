@@ -2,6 +2,12 @@ Fine-tuning changes the model's weights to do your task. It is one option among 
 
 **You need:** [[Supervised Fine-Tuning (SFT)|Supervised Fine-Tuning (SFT)]] and [[Direct Preference Optimization (DPO)]].
 
+## Why the order
+
+The options higher in the table are cheaper to try and to undo. A prompt changes in a minute. A fine-tuned model needs data, training, evaluation and hosting, and has to be redone when the base model is replaced.
+
+Fine-tuning changes **behaviour and style** more reliably than it adds facts, which is why changing facts belong to retrieval.
+
 ## Try in this order
 
 | Need | Try first |

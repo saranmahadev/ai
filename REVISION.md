@@ -164,3 +164,5 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] LLMs: Reasoning
 - [x] LLMs: Context, Memory and Long-Range Behavior
 - [x] LLMs: Evaluating LLMs
+- [x] LLMs: The LLM Landscape
+- [x] LLMs: LLMs in Practice
