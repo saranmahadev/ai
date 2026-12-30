@@ -1,86 +1,63 @@
-Every network so far in this subject, and every one in [[Deep Learning]], communicates with continuous numbers — an activation, a probability, a weight. A real neuron communicates with something much simpler: it stays quiet, accumulating input, and then fires a single, brief, identical spike. A spiking neural network takes that literally.
+In a **spiking** network, neurons stay silent until their voltage crosses a threshold, then send an instantaneous pulse. Information lives in **when** pulses happen.
 
 **You need:** [[The Biological Neuron]].
 
-## The question it answers
+## Leaky integrate-and-fire
 
-"What does a neuron model look like if it only ever outputs a spike or nothing, never a continuous value?" The **leaky integrate-and-fire (LIF)** neuron is the simplest standard answer: it integrates (accumulates) incoming input into a membrane potential, leaks a fraction of that potential away each time step, and fires a spike — then resets to zero — the instant the potential crosses a threshold.
+$$\tau \frac{dv}{dt} = -(v - v_{\text{rest}}) + R\,I(t)$$
 
-## Intuition
-
-Picture a leaky bucket being filled by a hose. Input current is the water flowing in; the leak is a small hole letting some drain out continuously. If the inflow is steady and bigger than the leak, the water level rises — a little slower each step, since a higher level also means more pressure pushing water out the leak. Once the water reaches the rim, the bucket "spikes": it empties instantly (resets to zero) and starts filling again. A steady inflow produces spikes at a steady rate; this is the entire mechanism — no weights are learned yet, just one neuron's response to input.
-
-## Definition and notation
-
-```text
-v(t+1) = v(t) + dt · (−leak · v(t) + input)
-if v(t+1) ≥ threshold:  spike, then v(t+1) ← reset
-else:                    no spike, v(t+1) stands
-```
-
-`leak` controls how much of the current potential drains away each step; `threshold` is the firing point; `reset` is almost always `0`. Unlike [[The Artificial Neuron and Activation Functions|an ordinary artificial neuron]] on [[Deep Learning]], there is no activation function turning a weighted sum into a single number in one shot — the potential accumulates *over time*, and the only output at any instant is "spike" or "no spike."
-
-## A worked example
-
-A LIF neuron with `leak = 0.1`, `threshold = 1`, `reset = 0`, receiving a constant input of `0.3` every time step, starting at `v = 0`:
-
-```text
-t=1: v = 0.000 → 0.300          t=5: v = 0.000 → 0.300
-t=2: v = 0.300 → 0.570          t=6: v = 0.300 → 0.570
-t=3: v = 0.570 → 0.813          t=7: v = 0.570 → 0.813
-t=4: v = 0.813 → SPIKE, reset   t=8: v = 0.813 → SPIKE, reset
-```
-
-With this constant input, the neuron spikes exactly every 4 time steps, forever: three steps of rising potential, then a spike and reset, on repeat. A steady input produces a steady, periodic train of spikes — the rate of that train is itself a signal, covered next in [[Rate and Temporal Coding]].
-
-## Bench
+When v reaches the threshold, emit a spike and reset.
 
 ```bench
 id: lif-spike
-title: A leaky bucket that fires when it's full
-fallback: Set a constant input current for a leaky integrate-and-fire neuron and watch its membrane potential rise, spike, and reset, over and over.
+title: Drive a neuron
+fallback: Change the input current and leak and watch the voltage build and fire.
 ```
 
-**Try this**
+## A neuron that detects coincidences
 
-1. Set a small input and watch the neuron spike slowly, or not at all if the input is too weak to ever reach threshold.
-2. Increase the input and watch the spike rate increase.
-3. Increase the leak and see how much stronger an input needs to be to produce the same spike rate.
+```python
+def run(input_times, weight=0.6, tau=10.0, threshold=1.0, T=60):
+    v, out = 0.0, []
+    for t in range(T):
+        v *= 1 - 1 / tau                       # leak
+        v += weight * input_times.count(t)     # each incoming spike nudges the voltage
+        if v >= threshold:
+            out.append(t)
+            v = 0.0
+    return out
 
-**What you should notice:** below some input strength the leak always wins and the neuron never spikes at all — there is a genuine threshold effect, not just a slow fade into firing.
+print("two spikes far apart:  ", run([10, 40]))
+print("two spikes together:   ", run([10, 10]))
+print("two spikes 3 ms apart: ", run([10, 13]))
+print("two spikes 8 ms apart: ", run([10, 18]))
+```
 
-## Where it appears in AI
+```output
+two spikes far apart:   []
+two spikes together:    [10]
+two spikes 3 ms apart:  [13]
+two spikes 8 ms apart:  []
+```
 
-* **It is the standard building block for spiking neural networks**, used in neuroscience modelling and in neuromorphic hardware (see [[Neuromorphic Hardware]]) built to run exactly this kind of unit efficiently.
-* **It trades continuous activations for discrete, sparse events** — a neuron that never spikes consumes essentially no energy, which is the whole appeal for low-power hardware.
-* **Training a spiking network is a genuinely different problem** from training the networks on [[Deep Learning]], precisely because a spike is not a differentiable function of the input — specialised training methods exist, but are outside the scope of this topic.
+The leak makes the neuron sensitive to timing: inputs count together only if they arrive close enough.
 
-## Common pitfalls
+## Training them
 
-* **Expecting a spiking neuron's output to be a number like an activation.** At any instant, the only output is binary — spiked or not — not a continuous value.
-* **Forgetting the leak term.** Without it, any positive input eventually causes a spike no matter how small; the leak is what creates a genuine minimum-input threshold for firing at all.
-* **Assuming spike timing is irrelevant.** Exactly when spikes occur, not just how many, carries information and drives learning — see [[Rate and Temporal Coding]] and [[Spike-Timing-Dependent Plasticity]].
+A spike is a step function, with zero gradient almost everywhere. Three routes:
 
-## Quick check
+* local timing rules ([[Spike-Timing-Dependent Plasticity]]),
+* convert a trained ordinary network into a spiking one,
+* **surrogate gradients**: keep the spike in the forward pass and pretend it is smooth in the backward pass ([Neftci and others, 2019](https://arxiv.org/abs/1901.09948)).
 
-<details><summary>1. What are the two things that happen to a LIF neuron's membrane potential every time step?</summary>
-It is reduced slightly by the leak term, and increased by whatever input it is receiving.
-</details>
+Spiking networks usually trail ordinary ones in accuracy. Their attraction is energy use on suitable hardware.
 
-<details><summary>2. In the worked example, why does the neuron spike every 4 steps rather than, say, every 3 or every 5?</summary>
-With leak 0.1, threshold 1 and input 0.3, it takes exactly 3 steps of accumulation to cross the threshold on the 4th; this specific period comes directly from those three numbers.
-</details>
+## Practise
 
-<details><summary>3. What happens to a weak, constant input that never reaches threshold?</summary>
-The potential rises until the leak exactly balances the input and then stays below threshold forever — the neuron never spikes.
+<details><summary>Why does the leak matter for coincidence detection?</summary>
+Without it, any two inputs would add up, however far apart.
 </details>
 
 ## Key terms
 
-* **Membrane potential:** the accumulated value a spiking neuron tracks over time, analogous to a real neuron's voltage.
-* **Leaky integrate-and-fire (LIF):** a spiking neuron model that accumulates input, leaks a fraction away each step, and fires when a threshold is crossed.
-* **Spike:** a discrete, all-or-nothing firing event, followed by a reset of the membrane potential.
-
-## Related
-
-[[The Biological Neuron]] · [[Rate and Temporal Coding]] · [[Neuromorphic Hardware]]
+* **Spike:** an all-or-none event at a point in time.
