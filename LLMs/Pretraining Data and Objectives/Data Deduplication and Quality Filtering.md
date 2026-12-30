@@ -1,87 +1,68 @@
-A web-scale crawl doesn't just contain low-quality text — it contains the *same* text, copied across mirrors, syndicated articles, and boilerplate, over and over. This note covers finding and removing those near-duplicates before they ever reach training.
+The web repeats itself. Training on copies wastes compute and encourages memorisation.
 
-**You need:** [[Pretraining Corpora and Data Curation]], [[n-gram Overlap Metrics (BLEU and ROUGE)]].
+**You need:** [[Pretraining Corpora and Data Curation]] and [[n-gram Overlap Metrics (BLEU and ROUGE)]].
 
-## The question it answers
+## Why exact matching is not enough
 
-"How do you find documents that are essentially the same, when they aren't byte-for-byte identical?" **N-gram Jaccard similarity** compares two documents by the overlap between their sets of n-grams (short, contiguous token sequences): the fraction of combined n-grams that both documents share. Two near-duplicate documents — the same article with a word swapped, a reposted comment with minor edits — share almost all their n-grams even though they aren't identical strings, which exact-match deduplication alone would miss entirely.
+The same article is republished with a new header, a different date or one edited sentence. Byte-for-byte comparison calls these different. Shingles overlap heavily when most of the text is the same, and hardly at all for unrelated text.
 
-## Intuition
+## Near-copies
 
-Comparing two documents character-by-character for exact equality catches only perfect copies — change one word anywhere and an exact-match check sees two completely different documents. Looking instead at the *set* of short phrases each document contains is far more forgiving of small edits: a one-word change only removes a few overlapping phrases out of potentially hundreds, so the overall similarity barely drops. That's exactly what makes near-duplicate detection possible.
+Describe a document by its set of word triples (**shingles**) and compare sets:
 
-## Definition and notation
+$$J(A,B) = \frac{|A \cap B|}{|A \cup B|}$$
 
-```text
-n-gram set of a document: every contiguous sequence of n tokens it contains
+```python
+def shingles(text, n=3):
+    w = text.lower().split()
+    return {" ".join(w[i:i + n]) for i in range(len(w) - n + 1)}
 
-Jaccard similarity(A, B) = |A ∩ B| / |A ∪ B|
-  = 1.0 for identical sets, 0.0 for no shared n-grams at all
+a = "the quick brown fox jumps over the lazy dog near the river bank today"
+b = "the quick brown fox jumps over the lazy dog near the river bank yesterday"
+c = "stock markets fell sharply on monday as investors weighed new data"
+jaccard = lambda x, y: len(shingles(x) & shingles(y)) / len(shingles(x) | shingles(y))
+print(f"a and b: {jaccard(a, b):.2f}    a and c: {jaccard(a, c):.2f}")
 ```
 
-## A worked example
-
-A reference document compared against a near-duplicate (one word changed) and an unrelated document, using 3-grams:
-
-```text
-reference:      "the quick brown fox jumps over the lazy dog"
-near-duplicate:  "the quick brown fox jumps over a   lazy dog"   (one word swapped)
-unrelated:      "completely different content about something else entirely"
-
-Jaccard(reference, near-duplicate):  0.400
-Jaccard(reference, unrelated):       0.000
+```output
+a and b: 0.85    a and c: 0.00
 ```
-
-A single word swap drops the similarity from 1.0 to 0.4 — nowhere near zero — because most of the document's 3-grams are untouched by the single change. The unrelated document, sharing no vocabulary at all, scores exactly 0. A deduplication threshold set somewhere between those two values (say, 0.3) would correctly flag the near-duplicate while leaving the unrelated document alone.
-
-## Bench
 
 ```bench
 id: dedup-jaccard
-title: Flagging near-duplicates before training
-fallback: Compare a document against a near-duplicate and an unrelated one, and see how a similarity threshold decides which gets flagged.
+title: How alike
+fallback: Edit two sentences and watch their overlap score.
 ```
 
-**Try this**
+## How the signature works
 
-1. Compare against the near-duplicate and note the similarity score.
-2. Compare against the unrelated document instead.
-3. Adjust the threshold until the near-duplicate is flagged but the unrelated document isn't.
+Apply a random hash function to every shingle in a document and keep the smallest value. Two documents share that smallest value with probability exactly equal to their Jaccard similarity J, because the winner is equally likely to be any shingle in the union, and they agree only if it is one they share. Repeating with many hash functions and counting agreements therefore estimates J: here 0.84 against a true 0.85.
 
-**What you should notice:** a single word change barely moves the similarity score — exact-match deduplication would have missed this pair entirely, while n-gram overlap catches it easily.
+## At scale: MinHash
 
-## Where it appears in AI
+Comparing every pair of billions of documents is impossible. **MinHash** keeps a short signature per document; the fraction of matching entries estimates J:
 
-* **Large-scale pretraining pipelines report removing substantial fractions of raw crawled data as near-duplicates**, since web content is heavily repeated (syndicated news, template pages, copy-pasted forum replies).
-* **Deduplication directly reduces [[Memorization and Training Data Leakage|memorization risk]]**: a document repeated many times across a training set gives a model many more chances to memorize it verbatim than a document seen once.
-* **The exact n-gram length and similarity threshold are real tuning choices**, trading off how aggressively near-duplicates are caught against how many false positives (genuinely different documents that happen to share common phrasing) get removed.
+```python
+import hashlib
+def signature(text, size=200):
+    return [min(int(hashlib.md5(f"{seed}{s}".encode()).hexdigest()[:8], 16) for s in shingles(text)) for seed in range(size)]
 
-## Common pitfalls
+sa, sb = signature(a), signature(b)
+print(f"estimated from signatures: {sum(x == y for x, y in zip(sa, sb)) / len(sa):.2f}")
+```
 
-* **Relying on exact string matching alone.** As the worked example shows, that would miss a near-duplicate pair entirely — exact matching only catches byte-identical copies.
-* **Setting the similarity threshold too low.** A threshold that's too permissive starts flagging genuinely distinct documents that happen to share a lot of common phrasing (quotes, boilerplate, standard idioms) as duplicates.
-* **Deduplicating only within, not across, data sources.** The same article syndicated to multiple news sites is a near-duplicate across sources, not just within one.
+```output
+estimated from signatures: 0.84
+```
 
-## Quick check
+Similar signatures are then grouped by hashing, so only likely pairs are compared. [Lee and others (2021)](https://arxiv.org/abs/2107.06499) found that deduplication reduces memorised output and improves models.
 
-<details><summary>1. Why does n-gram Jaccard similarity catch near-duplicates that exact string matching misses?</summary>
-It compares the overlap between two documents' sets of short token sequences rather than requiring the documents to be identical — a small edit changes only a few of those sequences, leaving the overall similarity score high.
-</details>
+## Practise
 
-<details><summary>2. In the worked example, why didn't a single word swap drop the similarity all the way to 0?</summary>
-Because most of the document's 3-grams don't touch the single changed word — only the handful of 3-grams that include that word's position are affected, while the rest remain identical between the two documents.
-</details>
-
-<details><summary>3. How does deduplication reduce the risk of a model memorizing specific training examples?</summary>
-By removing documents that are heavily repeated across the training set, deduplication reduces how many separate chances a model gets to see (and so memorize) any one piece of content verbatim.
+<details><summary>Should a famous quotation that appears everywhere be removed entirely?</summary>
+No. Deduplication keeps one copy rather than none.
 </details>
 
 ## Key terms
 
-* **Near-duplicate:** a document that is substantially, but not exactly, the same as another.
-* **N-gram Jaccard similarity:** the fraction of two documents' combined short token sequences that they share.
-* **Deduplication:** removing exact or near-duplicate documents from a training corpus.
-
-## Related
-
-[[Pretraining Corpora and Data Curation]] · [[n-gram Overlap Metrics (BLEU and ROUGE)]] · [[Memorization and Training Data Leakage]]
+* **Shingle:** a short run of consecutive words.

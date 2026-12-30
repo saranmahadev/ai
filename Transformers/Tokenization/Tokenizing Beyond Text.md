@@ -1,89 +1,61 @@
-Nothing about attention requires its inputs to be words. All it needs is a sequence of vectors — so any data that can be chopped into a sequence of fixed-size pieces can be "tokenized" the same way text is, just with a different rule for cutting it up.
+A Transformer needs a sequence of vectors. Images, sound and more can be cut into pieces that play the role of tokens.
 
-**You need:** [[Tensors and Shapes]], [[Byte Pair Encoding]].
+**You need:** [[Tensors and Shapes]] and [[Byte Pair Encoding]].
 
-## The question it answers
+![An image is cut into square patches, and the patches become a sequence.](_figures/patches.svg)
 
-"How does a transformer consume data that was never made of words in the first place — an image, an audio clip?" By replacing the merge-based vocabulary of [[Byte Pair Encoding|text tokenization]] with a much simpler rule: cut the input into fixed-size, non-overlapping pieces, flatten each one into a vector, and treat that sequence of vectors exactly like a sequence of token embeddings.
+## The common move
 
-## Intuition
+Attention only needs a list of vectors. For any kind of data, the question is what one piece should be: small enough to keep detail, large enough to keep the list short.
 
-A sentence is naturally a sequence of words. An image is naturally a grid, not a sequence — so the first step is deciding how to turn a grid into one. The standard trick, used by Vision Transformers, is to slice the image into a grid of small square **patches**, then flatten each patch into a single long vector, in some fixed left-to-right, top-to-bottom order. Each flattened patch now plays exactly the role a token embedding plays in text: one entry in a sequence that attention can look across. Audio gets the same treatment along a different axis — a waveform is chopped into fixed-length time windows instead of spatial patches.
+## Continuous patches
 
-## Definition and notation
+Cut an image into squares and flatten each:
 
-```text
-image of height H, width W, patch size P (dividing both evenly):
-  number of patches = (H / P) × (W / P)
-  each patch flattened to a vector of length P × P (× channels, for colour images)
+```python
+import numpy as np
+image = np.arange(8 * 8 * 3).reshape(8, 8, 3)
+size = 4
+patches = image.reshape(8 // size, size, 8 // size, size, 3).swapaxes(1, 2).reshape(-1, size * size * 3)
+print("image", image.shape, "→", patches.shape[0], "patches of", patches.shape[1], "numbers")
+for height, width, p in ((224, 224, 16), (1024, 1024, 16)):
+    print(f"{height}×{width} with {p}×{p} patches: {(height // p) * (width // p):,} tokens")
 ```
 
-Unlike [[Byte Pair Encoding|BPE]]'s learned, data-dependent merges, patchifying is a fixed, deterministic rule — no training happens at this step. The sequence of flattened patches is still just raw numbers; turning each one into a model-ready vector is the next step, covered in [[Token Embeddings and Embedding Scaling]].
-
-## A worked example
-
-An 8×8 grid of pixel values (numbered 0–63 in row-major order, for traceability), split into non-overlapping 4×4 patches:
-
-```text
-number of patches = (8/4) × (8/4) = 2 × 2 = 4
-patch dimension    = 4 × 4 = 16
-
-patch 0 (top-left):     [0,1,2,3, 8,9,10,11, 16,17,18,19, 24,25,26,27]
-patch 1 (top-right):    [4,5,6,7, 12,13,14,15, 20,21,22,23, 28,29,30,31]
-patch 2 (bottom-left):  [32,33,34,35, 40,41,42,43, 48,49,50,51, 56,57,58,59]
-patch 3 (bottom-right): [36,37,38,39, 44,45,46,47, 52,53,54,55, 60,61,62,63]
+```output
+image (8, 8, 3) → 4 patches of 48 numbers
+224×224 with 16×16 patches: 196 tokens
+1024×1024 with 16×16 patches: 4,096 tokens
 ```
 
-Four 16-number vectors — exactly the same shape as a sequence of four token embeddings, ready for the same attention machinery that would process four words.
+A linear layer maps each patch to the model's width ([[Vision Transformers]]).
 
-## Bench
+## Reading the counts
 
-```bench
-id: patchify-grid
-title: Cutting a grid into a token sequence
-fallback: Split a small image grid into patches at a chosen patch size, and see the resulting patch count and each patch's flattened values.
+Doubling the image side gives four times as many patches, from 196 to 4,096 here for about 4.6 times the side, and attention compares every pair. Patches go **into** a model as continuous vectors. To get images **out** by next-token prediction, there must be a finite list to choose from, which is what the codebook provides, losing some detail in the rounding.
+
+## Discrete codes
+
+To **generate** images or audio with the same next-token machinery as text, map each piece to an entry of a learned codebook ([[Competitive Learning and Vector Quantization]]; [VQ-VAE](https://arxiv.org/abs/1711.00937), [SoundStream](https://arxiv.org/abs/2107.03312)):
+
+```python
+rng = np.random.default_rng(0)
+codebook = rng.normal(size=(8, 4))
+vectors = codebook[[3, 1, 6]] + rng.normal(0, 0.1, (3, 4))
+codes = ((vectors[:, None] - codebook[None]) ** 2).sum(2).argmin(1)
+print("continuous vectors → token ids", codes.tolist())
 ```
 
-**Try this**
+```output
+continuous vectors → token ids [3, 1, 6]
+```
 
-1. Change the patch size and watch the patch count change accordingly.
-2. Try a patch size that doesn't evenly divide the grid, and see what the edge patches look like.
-3. Compare a small patch size (many short, fine-grained patches) against a large one (few, coarse patches).
+## Practise
 
-**What you should notice:** the patch count formula is pure arithmetic on the grid and patch sizes — nothing about it depends on the image's actual content, unlike BPE's data-dependent vocabulary.
-
-## Where it appears in AI
-
-* **It is the entire input mechanism behind [[Vision Transformers]]**, covered in full later in this subject — this topic is only the "how do we cut it into pieces" half of that story.
-* **It generalizes directly to other modalities**: audio as fixed-length time windows, video as space-time patches — anything choppable into fixed-size pieces becomes a token sequence this way.
-* **[[Multimodal Transformers as an Architecture Pattern|combining modalities]]** relies on exactly this: once both text tokens and image patches are vectors in a sequence, they can sit in the same sequence together.
-
-## Common pitfalls
-
-* **Expecting patchifying to involve learning, like BPE does.** It's a fixed geometric rule chosen before training, not something fit to data.
-* **Assuming patch size doesn't matter.** It directly sets both the sequence length (smaller patches mean more of them, more expensive attention) and how much spatial detail survives inside a single patch.
-* **Forgetting patches still need positional information.** A flattened patch vector says nothing about *where* in the image it came from — that's handled separately, the same way token position is handled in [[Positional Information Beyond Sinusoids]].
-
-## Quick check
-
-<details><summary>1. What does patchifying have in common with, and differ from, BPE tokenization?</summary>
-Both turn raw input into a sequence of fixed vocabulary-like pieces; patchifying uses a fixed geometric rule chosen in advance, while BPE learns its pieces from data.
-</details>
-
-<details><summary>2. In the worked example, why did the 8×8 grid produce exactly 4 patches?</summary>
-Because (8 / 4) × (8 / 4) = 2 × 2 = 4, dividing both the height and width by the chosen patch size of 4.
-</details>
-
-<details><summary>3. What information does a flattened patch vector not contain on its own?</summary>
-Its position in the original grid — that has to be supplied separately, the same role positional encoding plays for text tokens.
+<details><summary>What does doubling image width and height do to the token count?</summary>
+Multiplies it by four.
 </details>
 
 ## Key terms
 
-* **Patch:** a fixed-size, non-overlapping square region of an image, flattened into one vector.
-* **Patchifying:** cutting an input into fixed-size pieces as a deterministic alternative to learned tokenization.
-* **Modality:** a type of data (text, image, audio) that can be converted into a token sequence its own way.
-
-## Related
-
-[[Byte Pair Encoding]] · [[Vision Transformers]] · [[Multimodal Transformers as an Architecture Pattern]] · [[Token Embeddings and Embedding Scaling]]
+* **Patch:** a small square of an image treated as one token.

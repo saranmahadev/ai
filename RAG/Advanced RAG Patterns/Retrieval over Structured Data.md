@@ -1,91 +1,76 @@
-"How many orders were placed in 2024?" has an exact answer sitting in a table of order records — but no chunk of retrieved text, however well-chosen, can ever compute that count. Retrieval returns passages; counting, summing and filtering across many rows is what a structured query actually does.
+"How many orders over 5,000 last month?" has an exact answer in a **database**. Retrieving a few rows as text cannot count or add.
 
 **You need:** [[Handling Tables, Code and Structured Content]].
 
-## The question it answers
+## Why search fails here
 
-"What happens when a question needs a computed answer over structured data, not a retrieved passage?" Chunk-based retrieval, even with structure preserved ([[Handling Tables, Code and Structured Content]]), still returns *passages* — individual rows or table fragments. A question asking for an aggregate (a count, a sum, an average) across many rows needs a structured query translated from the question, run directly against the table or database, producing an exact computed answer no retrieved chunk could contain on its own.
+Retrieval returns a **few** similar rows. A count, a sum or a maximum needs **all** matching rows. A model given ten of four hundred orders will add up ten and report it as the total.
 
-## Intuition
+So the model writes a query and the database does the arithmetic.
 
-Asking a librarian "how many books in this library were published after 2020" isn't answered by handing over the single most relevant book — it's answered by actually counting, which requires checking every book's publication year, not retrieving one representative example of one.
+## Query, do not retrieve
 
-## Definition and notation
-
-```text
-nl_to_query(question) = {filter, operation}      -- translate the question into a structured query
-run(data, query)      = execute filter/aggregate directly against the full table
+```python
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE claims (employee TEXT, city TEXT, amount INTEGER)")
+db.executemany("INSERT INTO claims VALUES (?, ?, ?)",
+               [("Asha", "Pune", 1400), ("Ravi", "Mumbai", 1900), ("Meera", "Pune", 1600), ("Kabir", "Pune", 900)])
+# a model writes this from the question "total Pune claims over 1000"
+sql = "SELECT COUNT(*), SUM(amount) FROM claims WHERE city = ? AND amount > ?"
+print(db.execute(sql, ("Pune", 1000)).fetchone())
 ```
 
-## A worked example
-
-A small orders table, queried for "how many orders were placed in 2024":
-
-```text
-orders:
-  id 1, year 2023, $50
-  id 2, year 2024, $80
-  id 3, year 2024, $120
-  id 4, year 2024, $60
-  id 5, year 2023, $90
-
-structured query: filter year = 2024, count rows
-→ result: 3 orders
-
-chunk retrieval over a flattened table: could at best return the whole table's text as one chunk —
-  no retrieved passage computes "3" directly; counting still has to happen separately
+```output
+(2, 3000)
 ```
-
-The structured query runs a filter across all five rows and returns an exact count — 3. Retrieval, even if it returned the entire table as a single chunk, would only hand back raw rows; counting how many satisfy the condition is a computation retrieval itself never performs.
-
-## Bench
 
 ```bench
 id: structured-query-vs-chunks
-title: Counting rows is a query, not a passage
-fallback: Run an aggregate question as a structured query over a table and compare against what chunk retrieval alone could ever return.
+title: Count with a query or with chunks
+fallback: Change the table size and compare an exact query with retrieving only a few rows.
 ```
 
-**Try this**
+## Reading the result, and where it goes wrong
 
-1. Slide the year filter and watch the count update exactly.
-2. Consider what a chunk-retrieval system would have returned instead for the same question.
-3. Think of another question over this table (total revenue in a year, the largest single order) that would need the same kind of structured computation.
+The answer, 2 orders totalling 3,000, comes from every row that matches the condition. The usual failures are in the meaning of the query, not its syntax: the wrong date column, cancelled orders included, "last month" read as the last 30 days, or a join that counts rows twice. Give the model the table descriptions and definitions of business terms, and keep a set of questions with known answers to test against.
 
-**What you should notice:** the count isn't being *found* anywhere in the data — it's being *computed* by checking every row against the filter, which is exactly what a structured query engine does and retrieval alone cannot.
+## A query that runs and is wrong
 
-## Where it appears in AI
+The question: total Pune claims over 1000 that have a receipt. Asha attached two files.
 
-* **This is the sharper version of the problem [[Handling Tables, Code and Structured Content]] introduced**: even perfectly preserved row-level chunks can't answer an aggregate question across many rows.
-* **The "translate the question into a query" step is itself a generation task**, related to [[Structured Output and Tool-Calling APIs]] in LLMs — producing a correctly structured query is a constrained-generation problem.
-* **A production RAG system often routes a question to either retrieval or a structured query engine** depending on what kind of question it is — part of the decision [[Production RAG Pipeline Architecture]] has to make.
+```python
+db.execute("CREATE TABLE receipts (employee TEXT, file TEXT)")
+db.executemany("INSERT INTO receipts VALUES (?, ?)", [("Asha", "a1.jpg"), ("Asha", "a2.jpg"), ("Meera", "m1.jpg")])
+joined = """SELECT SUM(amount) FROM claims JOIN receipts USING (employee)
+            WHERE city = 'Pune' AND amount > 1000"""
+exists = """SELECT SUM(amount) FROM claims c WHERE city = 'Pune' AND amount > 1000
+            AND EXISTS (SELECT 1 FROM receipts r WHERE r.employee = c.employee)"""
+print("join:  ", db.execute(joined).fetchone()[0])
+print("exists:", db.execute(exists).fetchone()[0])
+```
 
-## Common pitfalls
+```output
+join:   4400
+exists: 3000
+```
 
-* **Trying to answer an aggregate question through retrieval alone, however the table is chunked.** No chunking strategy fixes this — the problem isn't how the data is split, it's that computing an aggregate requires checking every row, which retrieving a handful of chunks never does.
-* **Assuming every question over structured data needs a structured query.** A question asking about one specific row ("what's in the Pro plan") is answered fine by retrieving that row as a chunk — structured queries matter specifically for aggregates and multi-row computations.
-* **Trusting an automatically generated structured query without validating it.** A mistranslated filter (the wrong year, an off-by-one condition) produces a confidently wrong exact number, which can look more trustworthy than a vague retrieved passage precisely because it's a precise-looking number.
+The join repeats Asha's claim once per file, so it is counted twice: 4400 instead of 3000. The SQL is valid and the number looks plausible. Only a test with a known answer catches it.
 
-## Quick check
+## Safety
 
-<details><summary>1. Why can't chunk retrieval answer "how many orders were placed in 2024," even if every row is preserved as its own chunk?</summary>
-Retrieval returns a set of passages; it doesn't perform a computation across them — counting how many returned rows satisfy a condition is a separate step that retrieval itself never does.
-</details>
+A model-written query is untrusted: use a **read-only** account limited to permitted tables and rows, set timeouts and row limits, and show the query. Check that it means what was asked.
 
-<details><summary>2. What has to happen before a natural-language question can be answered as a structured query?</summary>
-The question needs to be translated into a structured form — identifying the filter condition (year = 2024) and the operation (count) — before it can be run directly against the table.
-</details>
+## Not worth it when
 
-<details><summary>3. Does every question over a table need to become a structured query?</summary>
-No — a question asking about one specific row can be answered by retrieving that row as a chunk; structured queries matter specifically for questions requiring computation across many rows.
+The information is prose. Many systems **route**: numbers to the database, explanations to documents.
+
+## Practise
+
+<details><summary>Why is "top 5 rows by similarity" wrong for a total?</summary>
+A total needs every matching row.
 </details>
 
 ## Key terms
 
-* **Structured query:** a precise, executable filter or aggregate operation run directly against structured data.
-* **Aggregate:** a computed value (count, sum, average) across multiple rows, as opposed to a single retrieved record.
-* **NL-to-query translation:** converting a natural-language question into a structured query's filter and operation.
-
-## Related
-
-[[Handling Tables, Code and Structured Content]] · [[Graph-Based RAG]] · [[Production RAG Pipeline Architecture]]
+* **Text-to-SQL:** producing a database query from a question.

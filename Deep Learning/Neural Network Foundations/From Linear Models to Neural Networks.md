@@ -1,95 +1,67 @@
-A single linear unit — a [[The Perceptron|perceptron]] or a [[Logistic Regression as a Classifier|logistic regression]] — can only cut its input space with one straight line (or flat plane). A **neural network** is what you get when you feed the output of several such units, through a non-linear kink, into another unit: stacking turns one straight cut into a boundary of almost any shape.
+A linear model can only cut its input space with a flat boundary. A **neural network** passes the outputs of several linear units through a non-linear function into another layer, and so can bend the boundary.
 
 **You need:** [[The Perceptron]] and [[Logistic Regression as a Classifier]].
 
-## The question it answers
+## Why a line cannot do it
 
-"If one linear unit can only draw a straight line, how do I learn a boundary that bends?" Take the four points of XOR: `(0,0)→0`, `(0,1)→1`, `(1,0)→1`, `(1,1)→0`. No single straight line separates the 0s from the 1s — try to draw one and you will always cut through at least one point on the wrong side.
+Place the four inputs on a square. The two that should answer "true" sit on opposite corners, and so do the two that should answer "false". Any straight line that puts both true corners on one side drags a false corner with them.
 
-## Intuition: build the bend out of straight pieces
+## The problem no line can solve
 
-A single line can compute OR: it scores 1 for any point with `x₁ + x₂` large enough, 0 otherwise, and gets three of the four XOR points right. Another line computes AND: 1 only when both inputs are 1. Neither alone solves XOR — but **XOR is exactly "OR, but not AND"**: true for `(0,1)` and `(1,0)`, false for `(0,0)` and `(1,1)`. Compute OR and AND with two hidden units, then combine them with a third unit that fires on OR but not on AND. That third unit is a new, bent decision boundary built entirely out of straight pieces.
+XOR is true when exactly one input is true. Two hidden units solve it, with weights we can choose by hand.
 
-## Definitions
+```python
+import numpy as np
+step = lambda z: (z > 0).astype(int)
+X = np.array([[0, 0], [0, 1], [1, 0], [1, 1]])
 
-```text
-hidden layer    h = f(W₁x + b₁)      — a non-linearity f applied after a linear map
-output layer    y = g(W₂h + b₂)
-"neural network" with zero hidden layers = an ordinary linear model
+h1 = step(X @ [1, 1] - 0.5)        # "at least one"
+h2 = step(X @ [1, 1] - 1.5)        # "both"
+out = step(h1 - h2 - 0.5)          # "at least one, but not both"
+print("hidden:", [(int(a), int(b)) for a, b in zip(h1, h2)])
+print("XOR:   ", out.tolist())
 ```
 
-A **fully connected (dense) layer** connects every input to every output of that layer with its own weight. Without a non-linearity `f` between two linear layers, the pair collapses to one linear layer (a linear map of a linear map is still linear), so the kink is what buys the extra power.
-
-## A worked example
-
-Use the step function `f(z) = 1` if `z > 0` else `0`. Build two hidden units:
-
-```text
-h_OR  = step(x₁ + x₂ − 0.5)     fires on (0,1), (1,0), (1,1)
-h_AND = step(x₁ + x₂ − 1.5)     fires only on (1,1)
-output = step(h_OR − h_AND − 0.5)
+```output
+hidden: [(0, 0), (1, 0), (1, 0), (1, 1)]
+XOR:    [0, 1, 1, 0]
 ```
 
-Checking all four inputs:
+![The four XOR inputs cannot be split by one line; in the space of the two hidden units they can.](_figures/xor.svg)
 
-```text
-(0,0): h_OR=0, h_AND=0  →  step(0 − 0 − 0.5) = step(−0.5) = 0   ✓
-(0,1): h_OR=1, h_AND=0  →  step(1 − 0 − 0.5) = step(0.5)  = 1   ✓
-(1,0): h_OR=1, h_AND=0  →  step(0.5) = 1                        ✓
-(1,1): h_OR=1, h_AND=1  →  step(1 − 1 − 0.5) = step(−0.5) = 0   ✓
+The hidden layer **re-describes** the inputs so that a single cut now works. That is the central idea of deep learning: learn the description instead of designing it by hand ([[Feature Engineering]]).
+
+## Reading the hidden values
+
+One hidden unit counts "at least one input is on" and the other "both are on". The inputs (1, 0) and (0, 1) become the **same** point, (1, 0), and in that new picture one line separates the answers: at least one, but not both.
+
+## Why the non-linearity is essential
+
+Two linear layers collapse into one.
+
+```python
+rng = np.random.default_rng(0)
+W1, W2, x = rng.normal(size=(5, 3)), rng.normal(size=(2, 5)), rng.normal(size=3)
+print(np.allclose(W2 @ (W1 @ x), (W2 @ W1) @ x))
 ```
 
-Two hidden units and one output unit solve XOR exactly — something no single linear unit can do. The single best line (plain OR) only gets three of the four points right.
-
-## Bench
-
-```bench
-id: xor-stack
-title: One line vs two layers
-fallback: The four XOR points, coloured by class. Switch between a single linear unit (which gets 3 of 4 right) and the two-layer network above (4 of 4), and watch the shaded decision region change shape.
+```output
+True
 ```
 
-**Try this**
+A hundred linear layers are still one linear layer.
 
-1. Start on "Single linear unit" and note which point it gets wrong.
-2. Switch to "Two-layer network" and see the region bend around all four points.
-3. Think about which hidden unit (OR or AND) is responsible for the corner that single line could never reach.
+## What learning adds
 
-**What you should notice:** the single unit's region is a half-plane split by one straight edge; the two-layer region has a corner in it — something a single straight cut can never produce.
+Here we chose the weights. Training finds them from examples by gradient descent ([[Backpropagation in General]]).
 
-## Where it appears in AI
+## Practise
 
-* **Every deep architecture** — CNNs, RNNs, transformers — is this same recipe repeated: a linear map, a non-linearity, another linear map, and so on.
-* **Zero hidden layers:** logistic regression and softmax classifiers are neural networks with no hidden layer at all.
-* **Historically**, the discovery that a single perceptron cannot learn XOR (Minsky and Papert, 1969) slowed neural-network research for over a decade, until multi-layer networks and a practical way to train them (see [[Backpropagation by Hand]]) revived it.
-
-## Common pitfalls
-
-* **Stacking linear layers with no non-linearity between them.** It still collapses to one linear layer; the kink is mandatory.
-* **Thinking "neural network" means something exotic.** It is linear algebra and a non-linearity, repeated.
-* **Assuming any two-layer network solves XOR.** It needs the right hidden units; a hidden layer with the wrong weights is still just as stuck as one linear unit.
-
-## Quick check
-
-<details><summary>1. Why can't one linear unit learn XOR?</summary>
-XOR's two classes are not linearly separable: no single straight line puts all the 0s on one side and all the 1s on the other.
-</details>
-
-<details><summary>2. What happens if you remove the non-linearity between two stacked linear layers?</summary>
-The two layers collapse into one equivalent linear layer, so you gain nothing from stacking.
-</details>
-
-<details><summary>3. In the worked example, which logical functions do the two hidden units compute?</summary>
-OR and AND. The output combines them as "OR, but not AND", which is exactly XOR.
+<details><summary>Which hidden unit computes AND?</summary>
+The second: it fires only when both inputs are 1.
 </details>
 
 ## Key terms
 
-* **Hidden layer:** a layer of units between the input and the output, not observed directly.
-* **Non-linearity (activation function):** a function applied after each linear map that lets stacking add power.
-* **Fully connected (dense) layer:** a layer connecting every input to every output with its own weight.
-* **Linearly separable:** classes a single straight line (or hyperplane) can divide.
-
-## Related
-
-[[The Perceptron]] · [[Logistic Regression as a Classifier]] · [[The Artificial Neuron and Activation Functions]] · [[The Multilayer Feedforward Network]] · [[Why Depth Helps]]
+* **Hidden layer:** units between input and output.
+* **Representation:** the description of the input a layer produces.

@@ -1,91 +1,75 @@
-**Area** measures a flat region and **volume** measures a solid. When you scale a shape by a factor `k`, lengths grow by `k`, areas by `k²` and volumes by `k³`. That simple pattern explains why doubling a network's width more than doubles its cost.
+Scale a shape by k and its lengths grow by k, its areas by k² and its volumes by k³. The same arithmetic tells you how the cost of a model grows when you make it wider or feed it more.
 
 **You need:** [[Exponents and Roots]] and [[Coordinates and Distance]].
 
-## The question it answers
+## The basic formulas
 
-"How much space does a shape take up, and how does that change when the shape grows?" Memory, compute and even how points spread in space depend on these powers.
+| Shape | Size |
+| --- | --- |
+| Rectangle | width × height |
+| Triangle | half base × height |
+| Circle | area πr², edge 2πr |
+| Box | width × height × depth |
+| Ball | volume 4πr³/3 |
 
-## Intuition: squares and cubes of size
+## Powers of k
 
-Double the side of a square and you can fit four of the original squares inside: area ×4 (that is 2²). Double the side of a cube and eight of the originals fit: volume ×8 (2³). In general:
+Double the side of a square and four copies of the original fit inside. Double a cube's side and eight fit. This holds for any shape.
 
-```text
-lengths scale by k       areas scale by k²       volumes scale by k³
+## Why the big grows awkwardly
+
+An elephant scaled from a mouse would have far more weight than its legs could carry, since weight grows with k³ and leg cross-section with k². Computing has the same surprise: a model twice as wide needs about four times the memory for its weights.
+
+## The same law in computing
+
+| Quantity | Grows like | Doubling gives |
+| --- | --- | --- |
+| Weights in a layer of width n to width n | n² | 4× |
+| Pixels in a square image of side n | n² | 4× |
+| Attention scores for a text of n tokens | n² | 4× |
+| Plain multiplication of two n × n matrices | n³ | 8× |
+
+```python
+def cost(n):
+    return {"weights": n * n, "matmul": n ** 3}
+
+small, big = cost(512), cost(1024)
+for name in small:
+    print(f"{name:8} {small[name]:>13,} -> {big[name]:>13,}  x{big[name] // small[name]}")
 ```
 
-## Formulas
-
-```text
-rectangle   A = w × h            triangle   A = ½ × base × height
-circle      A = π r²             circumference  C = 2π r
-cube        V = s³               box        V = w × h × d
-sphere      V = 4/3 π r³         surface    S = 4π r²
-cylinder    V = π r² h
+```output
+weights        262,144 ->     1,048,576  x4
+matmul     134,217,728 -> 1,073,741,824  x8
 ```
 
-## A worked example
+## Finding the power from measurements
 
-A circle of radius 3 has area `π × 9 ≈ 28.27`. Double the radius to 6: `π × 36 ≈ 113.10`, exactly 4 times bigger. ✓
+If cost ≈ c·nᵖ, then log cost = log c + p·log n, a straight line with slope p. Two measurements are enough for an estimate.
 
-A sphere of radius 1 has volume `4/3 π ≈ 4.189`; radius 2 gives `4/3 π × 8 ≈ 33.51`, 8 times bigger. ✓
-
-Now a cost example. A layer connecting `n` inputs to `n` outputs has `n²` weights. Doubling `n` from 512 to 1,024 multiplies the weights by 4 (from 262,144 to 1,048,576), not 2.
-
-Another consequence, surface versus volume: surface grows by `k²` and volume by `k³`, so bigger objects have relatively less surface for their volume.
-
-## Bench
-
-```bench
-id: scale-shape
-title: Scale a shape
-fallback: A slider scales a square, circle or cube by a factor; bars show how the length, area and volume change.
+```python
+from math import log
+n1, t1, n2, t2 = 1000, 0.8, 4000, 12.9          # seconds, measured
+print("power:", round(log(t2 / t1) / log(n2 / n1), 2))
 ```
 
-**Try this**
+```output
+power: 2.01
+```
 
-1. Set the factor to 2 for each shape. How many times bigger is the area? The volume?
-2. Try a factor of 0.5.
-3. Find the factor that makes the area 9 times larger.
-4. Compare the growth of length, area and volume side by side.
+A power near 2 says the work is quadratic.
 
-**What you should notice:** the same scale factor is raised to the power 1, 2 or 3, and each further dimension makes growth faster.
+## Practise
 
-## Where it appears in AI
-
-* **Parameter counts** grow with the square of width in dense layers.
-* **Attention** cost grows with the square of sequence length.
-* **Image models:** doubling resolution multiplies pixels by four.
-* **High dimensions:** volumes behave strangely (see [[Geometry in Many Dimensions]]).
-
-## Common pitfalls
-
-* **Scaling area linearly.** Doubling the side quadruples the area.
-* **Mixing radius and diameter** in the circle formulas.
-* **Forgetting units.** Areas are squared units, volumes cubed.
-* **Assuming similar shapes scale their perimeter like their area.** Perimeter scales by `k`.
-
-## Quick check
-
-<details><summary>1. A square's side triples. What happens to the area?</summary>
-It becomes 9 times bigger.
+<details><summary>A square image goes from 224 to 448 pixels a side. How many times more pixels?</summary>
+Four.
 </details>
 
-<details><summary>2. What is the area of a circle of radius 2?</summary>
-4π ≈ 12.57.
-</details>
-
-<details><summary>3. A cube's side is halved. What happens to the volume?</summary>
-It becomes 1/8 as big.
+<details><summary>A ball's radius triples. What happens to its volume?</summary>
+It grows 27-fold.
 </details>
 
 ## Key terms
 
-* **Area:** the size of a flat region.
-* **Volume:** the size of a solid.
-* **Scale factor:** the number by which lengths are multiplied.
-* **Surface area:** the total area of a solid's outside.
-
-## Related
-
-[[Exponents and Roots]] · [[Growth Rates and Big-O]] · [[Geometry in Many Dimensions]] · [[Coordinates and Distance]]
+* **Scaling law:** how a quantity grows as a power of size.
+* **Quadratic cost:** work that grows with the square of the input size.

@@ -1,88 +1,82 @@
-Every generative model covered so far in this subject outputs some intermediate representation — a latent, a spectrogram-like set of frequencies and amplitudes — but none of that is sound yet. A speaker can't play a spectrogram. This note covers the last step: turning that representation into an actual waveform.
+Many speech systems first produce a spectrogram. A **vocoder** turns it back into a waveform, which means reconstructing the missing **phase**.
 
-**You need:** [[Text-to-Image Pipelines]].
+**You need:** [[Sound as a Signal]].
 
-## The question it answers
+## Magnitude and phase
 
-"How does a model's intermediate audio representation become an actual sound wave?" A **vocoder** converts a compact acoustic representation (classically, a spectrogram of frequencies and amplitudes over time) into a raw waveform — a long sequence of sample values that, played back at the right rate, produces sound. The simplest version of this is **additive synthesis**: literally summing sine waves at the right frequencies and amplitudes. The hard part isn't the synthesis itself — it's making successive chunks of generated audio fit together without an audible click.
+A spectrogram says how strong each frequency is in each window, and drops **where in its cycle** each wave is. Overlapping windows must agree where they overlap, and random phases do not, which sounds rough.
 
-## Intuition
+## What phase does
 
-Imagine describing a song to someone only by sheet music — which notes, how loud, how long — and having them actually hum it. That's roughly what a vocoder does: it's handed "here are the frequencies and loudness over time," and has to produce actual sound pressure wiggling at those frequencies. The tricky part shows up if the humming is generated in separate short chunks: unless each chunk picks up exactly where the previous one's pitch wave left off, there's an audible "pop" at every seam — even though each chunk, played alone, sounds perfectly fine.
+```python
+import numpy as np
+rate = 8000                                              # samples per second
+t = np.arange(rate) / rate                               # one second
+window, hop = 256, 64
+hann = np.hanning(window)
 
-## Definition and notation
+def stft(x):
+    frames = np.array([x[i:i + window] * hann for i in range(0, len(x) - window + 1, hop)])
+    return np.fft.rfft(frames, axis=1)
 
-```text
-a pure tone, sampled at rate SR, over n samples, starting at phase φ:
-  sample[k] = amplitude · sin(φ + 2π · frequency · k / SR)
-  (the phase at the end of this frame = φ + 2π · frequency · n / SR)
+def istft(S):
+    out, norm = np.zeros(hop * (len(S) - 1) + window), np.zeros(hop * (len(S) - 1) + window)
+    for k, frame in enumerate(np.fft.irfft(S, window, axis=1)):
+        out[k * hop:k * hop + window] += frame * hann
+        norm[k * hop:k * hop + window] += hann ** 2
+    return out / np.maximum(norm, 1e-8)
 
-stitching two frames together smoothly means starting frame 2's phase
-exactly where frame 1's phase left off -- not restarting at φ = 0
+x = np.sin(2 * np.pi * (200 * t + 300 * t ** 2))         # a rising tone
+target = np.abs(stft(x))
+
+def error(y):
+    return np.linalg.norm(np.abs(stft(y)) - target) / np.linalg.norm(target)
+
+rng = np.random.default_rng(0)
+phase = np.exp(2j * np.pi * rng.random(target.shape))
+print(f"random phase:        error {error(istft(target * phase)):.3f}")
 ```
 
-## A worked example
-
-Two 40-sample frames of the same 440Hz tone, stitched together two different ways. Frame 1 ends mid-cycle, at a sample value of 0.7902:
-
-```text
-naive restart (frame 2 starts fresh at phase 0):
-  frame 2's first sample: 0.0000   →   boundary jump of 0.7902  (a sharp click)
-
-phase-continued (frame 2 starts where frame 1 left off):
-  frame 2's first sample: 0.9511   →   boundary jump of 0.1609  (much smaller)
+```output
+random phase:        error 0.616
 ```
 
-Both frames are, individually, a perfectly clean 440Hz tone. The difference is entirely about where in the wave's cycle the second frame *starts* — restarting at phase 0 every frame creates a large, audible discontinuity at every single boundary, while carrying the phase forward keeps the join far smoother.
+## Griffin–Lim: guess, check, repeat
 
-## Bench
+Turn the guess into audio, take its spectrogram, keep that **phase**, restore the known magnitudes, and repeat (Griffin and Lim, 1984):
 
-```bench
-id: vocoder-phase
-title: Stitching audio frames without a click
-fallback: Toggle phase continuation on and off and watch the jump at the boundary between two synthesized frames.
+```python
+for i in range(1, 101):
+    y = istft(target * phase)
+    phase = np.exp(1j * np.angle(stft(y)))
+    if i in (1, 10, 100):
+        print(f"after {i:3} iterations: error {error(istft(target * phase)):.3f}")
 ```
 
-**Try this**
+```output
+after   1 iterations: error 0.378
+after  10 iterations: error 0.223
+after 100 iterations: error 0.078
+```
 
-1. Leave phase continuation off and note the size of the boundary jump.
-2. Turn it on and compare.
-3. Notice the dashed line marking exactly where the two frames meet.
+It works, but speech rebuilt this way sounds hollow.
 
-**What you should notice:** the waveform within each frame doesn't change at all — only what happens exactly at the seam between them does.
+## Reading the errors
 
-## Where it appears in AI
+Random phase gives 0.616. Griffin–Lim reaches 0.078 after 100 rounds by repeatedly forcing consistency between windows while keeping the known magnitudes. It finds **a** consistent signal, not necessarily the original one. A neural vocoder has heard real audio and can fill in what natural sound looks like.
 
-* **Modern neural vocoders (WaveNet, WaveGlow, HiFi-GAN and similar) generate waveforms directly, trained end-to-end**, rather than using hand-built additive synthesis — but they still have to solve the same underlying continuity problem across any chunking of the output.
-* **Classical vocoders (phase vocoders, Griffin-Lim reconstruction) explicitly track and reconstruct phase information** for exactly this reason — a magnitude spectrogram alone doesn't specify phase, and phase is what determines whether frames line up smoothly.
-* **[[Text-to-Speech Pipelines|a TTS pipeline]] hands its acoustic output to a vocoder as the very last stage**, after duration, pitch and amplitude have already been decided.
+## Neural vocoders
 
-## Common pitfalls
+A network learns the mapping from real recordings. [WaveNet](https://arxiv.org/abs/1609.03499) (2016) predicted one sample at a time with great quality and very slowly; GAN vocoders such as [HiFi-GAN](https://arxiv.org/abs/2010.05646) generate whole stretches at once, far faster than real time.
 
-* **Assuming any audible artifact must come from an error in the synthesis math.** The worked example shows a technically "correct" tone at both frames still producing a loud click purely from a phase mismatch at the boundary.
-* **Forgetting phase is invisible in a magnitude-only spectrogram.** A spectrogram typically records how loud each frequency is at each point in time, but not its phase — recovering or choosing a sensible phase is a separate problem a vocoder has to solve.
-* **Treating vocoding as a trivial last step.** It's often the single largest factor in how natural or robotic a generated voice actually sounds, independent of how good the earlier pitch and duration predictions were.
+Newer systems use a **neural codec**, which encodes audio into discrete tokens and decodes them again ([SoundStream](https://arxiv.org/abs/2107.03312)).
 
-## Quick check
+## Practise
 
-<details><summary>1. What causes the audible click in the "naive restart" case of the worked example?</summary>
-Frame 2 starts its sine wave at phase 0 regardless of where frame 1's wave actually ended, creating a sudden jump in the sample value right at the boundary.
-</details>
-
-<details><summary>2. What does phase continuation actually change between the two stitching methods?</summary>
-Only the starting phase of the second frame — everything else about the tone (frequency, amplitude) is identical in both cases.
-</details>
-
-<details><summary>3. Why doesn't a magnitude-only spectrogram fully specify a waveform?</summary>
-Because it records how loud each frequency is at each time step, but not the phase of each frequency component — and phase determines exactly how sample values line up from one moment to the next.
+<details><summary>Why is one-sample-at-a-time generation slow?</summary>
+Audio has tens of thousands of samples per second, each needing a pass through the network.
 </details>
 
 ## Key terms
 
-* **Vocoder:** a component that converts an acoustic representation (like a spectrogram) into a raw audio waveform.
-* **Additive synthesis:** producing a waveform by summing individual sine tones at specified frequencies and amplitudes.
-* **Phase continuity:** ensuring a waveform's phase carries forward correctly across chunk boundaries, avoiding audible clicks.
-
-## Related
-
-[[Text-to-Speech Pipelines]] · [[Music Generation]] · [[IO-Aware Attention Computation]]
+* **Phase:** where in its cycle each frequency is.

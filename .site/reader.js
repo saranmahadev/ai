@@ -95,6 +95,8 @@ export function mountReader({ page, topic, content, reduce, onRead }) {
     if (f >= 0.9 && !marked && topic.status === "written") { marked = true; markRead(topic.id); if (onRead) onRead(topic.id); }
     let cur = null;
     for (const hd of heads) if (hd.getBoundingClientRect().top < 140) cur = hd.tagName === "H2" ? hd.id : cur;
+    // a short last section can never reach the top: at the bottom of the page it is the one being read
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2 && tocLinks.length) cur = tocLinks[tocLinks.length - 1].dataset.scroll;
     tocLinks.forEach((a) => a.classList.toggle("active", a.dataset.scroll === cur));
     hideTip();
     if (Date.now() - lastSave > 400) { lastSave = Date.now(); savePos(f); saveProgress(topic.id, f); }

@@ -1,91 +1,74 @@
-**Anomaly detection** looks for the rare points that do not fit: a fraudulent payment, a failing machine, a corrupt record. With few or no labelled examples, the usual approach is to model what *normal* looks like and flag whatever is unlikely under that model. How you measure "unusual" decides which anomalies you find.
+Fraud, faults and errors are rare and often new. With few labelled examples, model what is **normal** and flag what is unlikely.
 
 **You need:** [[Gaussian Mixtures and EM]], [[Data Distributions and Outliers]] and [[Covariance and Correlation]].
 
-## The question it answers
+## Unusual together
 
-"Which examples should a human look at?" Anomalies are too rare and too varied to learn as a class, so we learn normality and treat departures as suspects.
+In a table of people, 190 cm is not strange and 50 kg is not strange, but both at once is. Checking columns one at a time misses it.
 
-## Intuition: unusual in which sense?
+## Distance that knows the shape
 
-A point can be far from the centre, extreme in one feature, or ordinary in every feature separately yet an odd *combination*: a person who is tall and light, when height and weight normally rise together. Measuring only distance from the centre, or each feature on its own, misses that last kind. **Mahalanobis distance** accounts for how the features move together, stretching space along the data's own axes so "far" means far in the data's terms.
+Height and weight move together. A tall, light person is unusual even if each number alone is ordinary. The **Mahalanobis distance** accounts for this:
 
-## Definitions
+$$d(x)^2 = (x-\mu)^{\mathsf T}\Sigma^{-1}(x-\mu)$$
 
-```text
-z-score           (x − mean) / std for one feature; flag a point if any feature is extreme
-distance          ‖x − mean‖, ignores scale and correlation
-Mahalanobis       √((x − mean)ᵀ Σ⁻¹ (x − mean))      Σ is the covariance matrix
-density model     flag points whose probability under a fitted model is very low
-other methods     isolation forests, nearest-neighbour distance, autoencoder reconstruction error
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+cov = np.array([[81.0, 72], [72, 100]])                  # height (cm), weight (kg)
+X = rng.multivariate_normal([170, 70], cov, 2000)
+mu, S = X.mean(axis=0), np.cov(X.T)
+
+def per_column(x):   return float(np.abs((x - mu) / X.std(axis=0)).max())
+def mahalanobis(x):  return float(np.sqrt((x - mu) @ np.linalg.solve(S, x - mu)))
+
+for name, p in (("tall and heavy", np.array([185.0, 87])), ("tall and light", np.array([185.0, 55]))):
+    print(f"{name:15} largest z-score {per_column(p):.1f}   Mahalanobis {mahalanobis(p):.1f}")
 ```
 
-The threshold sets the balance between missed anomalies and false alarms, exactly as in [[Precision, Recall and F1]]. In practice anomalies are so rare that even a small false-alarm rate produces more false alerts than real ones.
-
-## A worked example
-
-A correlated cloud of 150 normal points (features move together) plus six planted anomalies: two that break the correlation but sit within each feature's usual range, and four that are extreme. Setting each score's threshold so exactly 3 of the 150 normal points are falsely flagged:
-
-```text
-score                          threshold    anomalies caught (of 6)
-distance from the centre         3.56              2
-largest feature z-score          2.29              3
-Mahalanobis distance             2.39              6
+```output
+tall and heavy  largest z-score 1.7   Mahalanobis 1.7
+tall and light  largest z-score 1.7   Mahalanobis 5.0
 ```
 
-Distance from the centre catches only the two farthest points; z-scores catch three; Mahalanobis catches all six at the same false-alarm cost, because it knows the two "quiet" anomalies violate the usual correlation. Allowing 6 false alarms instead of 3 changes nothing for any of the three scores.
+## The threshold is a choice
 
-## Bench
+```python
+scores = np.array([mahalanobis(x) for x in X])
+for t in (2, 3, 4):
+    print(f"threshold {t}: flags {np.mean(scores > t):.2%} of normal data")
+```
+
+```output
+threshold 2: flags 13.75% of normal data
+threshold 3: flags 0.75% of normal data
+threshold 4: flags 0.00% of normal data
+```
+
+A small rate on millions of records is still many alarms.
 
 ```bench
 id: anomaly-detection
-title: Which points are unusual?
-fallback: A correlated cloud of 150 normal points with six planted anomalies; choose distance, per-feature z-score or Mahalanobis distance, set a threshold, and see which points are flagged, how many anomalies are caught and how many false alarms result.
+title: What counts as unusual?
+fallback: Move the threshold and compare which points are flagged.
 ```
 
-**Try this**
+## Other methods
 
-1. With Mahalanobis distance at 2.4, count caught anomalies and false alarms.
-2. Switch to distance from the centre and find a threshold that catches all six.
-3. Count the false alarms it then costs.
-4. Repeat with the z-score.
+* **Isolation forest** (Liu and others, 2008): anomalies need few random splits to isolate.
+* **Density and neighbours:** far from the nearest points.
+* **Reconstruction:** a model trained on normal data rebuilds the unusual badly.
 
-**What you should notice:** the two anomalies that break the correlation are invisible to simple distance but obvious to Mahalanobis distance, and catching everything with a cruder score costs many false alarms.
+## Evaluate with care
 
-## Where it appears in AI
+Use precision among the top flagged cases, since labels are scarce. Normal behaviour drifts, so refit.
 
-* **Fraud, security and predictive maintenance.**
-* **Data cleaning:** find corrupt or mislabelled records.
-* **Out-of-distribution detection** for deployed models (see [[Distribution Shift]]).
+## Practise
 
-## Common pitfalls
-
-* **Setting the threshold without considering the base rate:** false alerts swamp real ones.
-* **Assuming anomalies look alike.**
-* **Training the "normal" model on data that already contains anomalies.**
-* **Static baselines in changing systems,** where normal drifts.
-
-## Quick check
-
-<details><summary>1. Why can a point be unusual though every feature is ordinary?</summary>
-The combination of values can violate how the features normally move together.
-</details>
-
-<details><summary>2. What does Mahalanobis distance add over plain distance?</summary>
-It accounts for the spread and correlation of the features.
-</details>
-
-<details><summary>3. What does raising the threshold do?</summary>
-Fewer false alarms, but more anomalies missed.
+<details><summary>Why is training on data full of anomalies a problem?</summary>
+The model learns them as normal.
 </details>
 
 ## Key terms
 
-* **Anomaly (outlier):** a point that does not fit the normal pattern.
-* **Mahalanobis distance:** distance measured in units of the data's own covariance.
-* **Density estimation:** modelling how likely each point is.
-* **False alarm:** a normal point wrongly flagged.
-
-## Related
-
-[[Gaussian Mixtures and EM]] · [[Data Distributions and Outliers]] · [[Covariance and Correlation]] · [[Precision, Recall and F1]] · [[Distribution Shift]]
+* **Novelty detection:** flagging what differs from clean training data.

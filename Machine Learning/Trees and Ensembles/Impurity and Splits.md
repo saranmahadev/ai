@@ -1,95 +1,115 @@
-How does a tree decide which question to ask? It scores every candidate split by how much **impurity** it removes. A group is pure if all its members share a class and impure if the classes are mixed. The two standard measures, **Gini** and **entropy**, are both zero for a pure group and largest for an even mix.
+A split is good if each side is **purer** than what you started with. Two measures of impurity dominate.
 
 **You need:** [[Decision Trees]] and [[Entropy]].
 
-## The question it answers
+## What "pure" means
 
-"Which split is best?" Not the one with the most balanced sides, and not the one with the fewest errors right now, but the one after which the two groups are, on average, most one-sided.
+Draw two items at random from a group: Gini is the chance their classes differ. A group that is all one class gives 0, and a half-and-half group gives 0.5.
 
-## Intuition: sorting a mixed bag
+## Gini and entropy
 
-A bag with five red and five blue marbles is maximally mixed. Split it into two bags: if one bag becomes all red and the other mostly blue, you have learned a lot. The **information gain** of a split is the drop in impurity from the parent to the size-weighted average of the children. The best split has the biggest gain.
+For class shares pᵢ:
 
-## Definitions
+$$\text{Gini} = 1 - \sum_i p_i^2 \qquad \text{Entropy} = -\sum_i p_i\log_2 p_i$$
 
-For a group with class shares `p₀` and `p₁` (two classes):
+Both are 0 for a pure group and greatest for an even mix.
 
-```text
-Gini      G = 1 − p₀² − p₁²  = 2·p₁·(1 − p₁)             pure: 0     even mix: 0.5
-entropy   H = −p₀ log₂ p₀ − p₁ log₂ p₁                   pure: 0     even mix: 1 bit
-weighted impurity after a split = (n_left/n)·I_left + (n_right/n)·I_right
-gain = I_parent − weighted impurity after
+```python
+import numpy as np
+def gini(p):    return float(1 - np.sum(np.array(p) ** 2))
+def entropy(p): return float(-sum(q * np.log2(q) for q in p if q > 0)) + 0.0
+for p in ([1.0, 0.0], [0.9, 0.1], [0.5, 0.5]):
+    print(p, round(gini(p), 3), round(entropy(p), 3))
 ```
 
-Gini and entropy usually pick the same split; Gini is a little cheaper to compute. For regression trees the impurity is the variance of the target within each group.
-
-## A worked example
-
-Ten points on a line with labels (by position 1 to 10): `0 0 0 0 1 0 1 1 1 1`. Five are class 1, so the parent is an even mix: Gini `0.5`, entropy `1` bit.
-
-```text
-split between 5 and 6:  left = 4 zeros + 1 one, right = 1 zero + 4 ones
-    Gini:    each side 2·0.2·0.8 = 0.32        weighted 0.32          gain 0.180
-    entropy: each side 0.722 bits              weighted 0.722         gain 0.278
-
-split between 4 and 5:  left = 4 zeros (pure), right = 5 ones + 1 zero (6 points)
-    Gini:    left 0,  right 2·(5/6)·(1/6) = 0.278      weighted 0.6 × 0.278 = 0.167     gain 0.333
-    entropy: left 0,  right 0.650 bits                weighted 0.390                    gain 0.610
+```output
+[1.0, 0.0] 0.0 0.0
+[0.9, 0.1] 0.18 0.469
+[0.5, 0.5] 0.5 1.0
 ```
 
-The second split wins by both measures, even though it is not balanced (4 points against 6): it makes one side perfectly pure. A tie occurs at the mirror-image split between 6 and 7 (gain 0.333). Splitting between 3 and 4 is weaker (Gini gain 0.214) because its right side is still mixed.
+## Search a split by hand
 
-## Bench
+Ten customers by age; did they buy?
+
+```python
+age = np.array([18, 22, 25, 29, 33, 38, 44, 51, 58, 63])
+buy = np.array([0, 0, 0, 1, 1, 1, 1, 0, 1, 0])
+
+def impurity(group, measure):
+    p = group.mean()
+    return measure([p, 1 - p])
+
+for measure in (gini, entropy):
+    parent = impurity(buy, measure)
+    gains = []
+    for cut in (age[:-1] + age[1:]) / 2:
+        left, right = buy[age <= cut], buy[age > cut]
+        after = (len(left) * impurity(left, measure) + len(right) * impurity(right, measure)) / len(buy)
+        gains.append((float(round(parent - after, 3)), float(cut)))
+    print(f"{measure.__name__:8} parent {parent:.3f}  best (gain, age) {max(gains)}")
+```
+
+```output
+gini     parent 0.500  best (gain, age) (0.214, 27.0)
+entropy  parent 1.000  best (gain, age) (0.396, 27.0)
+```
+
+Each side's impurity is weighted by its size. The gain in entropy is called **information gain**, and it is the mutual information between the answer to the question and the class.
 
 ```bench
 id: impurity-splits
-title: Score a split
-fallback: Ten labelled points on a line with a slider for the split position; the bench shows the impurity before, on each side and after the split, using Gini or entropy, together with the gain and the best gain possible.
+title: Find the best cut
+fallback: Slide a split point and watch the impurity of each side and the gain.
 ```
 
-**Try this**
+## Reading the split
 
-1. Move the split across all positions and watch the gain.
-2. Find the best split.
-3. Switch between Gini and entropy and compare which split wins.
-4. Try a split that leaves both sides mixed.
+Before the split Gini is 0.5, an even mix. Cutting at age 27 gives a gain of 0.214, so the weighted impurity of the two sides is 0.286. Entropy picks the same cut with a gain of 0.396 bits.
 
-**What you should notice:** the best split is the one that leaves a side pure, Gini and entropy agree on the winner, and a split that leaves both sides mixed gains little.
+## Which measure?
 
-## Where it appears in AI
+They usually choose the same splits; Gini avoids a logarithm. Measures based on misclassification are too blunt for growing trees.
 
-* **Tree learners** (CART, ID3, C4.5) use Gini or entropy gain.
-* **Boosted trees** use the same idea with loss-based gains.
-* **Entropy and information gain** connect trees to [[Information Theory]].
+## A bias to know
 
-## Common pitfalls
+Features with many distinct values, such as IDs, offer many cuts and can win by chance.
 
-* **Picking splits by accuracy alone,** which is blind to progress that does not yet change the majority.
-* **Favouring features with many values** (such as IDs), which can split perfectly by chance; use gain ratio or limit leaf size.
-* **Ignoring the weights:** a tiny pure side is worth little.
-* **Overtrusting one greedy split:** the best first split is not always part of the best tree.
 
-## Quick check
 
-<details><summary>1. What is the Gini impurity of a group that is 80% one class?</summary>
-2 × 0.8 × 0.2 = 0.32.
-</details>
+## Seeing the bias
 
-<details><summary>2. What is the entropy of a pure group?</summary>
-0 bits.
-</details>
+Features that are pure noise, shuffled at random against the same ten labels:
 
-<details><summary>3. Why weight child impurities by group size?</summary>
-A large mixed group matters more than a tiny pure one.
+```python
+def best_gain(feature, labels):
+    parent = impurity(labels, gini)
+    gains = []
+    for cut in np.unique(feature)[:-1]:                    # cut only between different values
+        left, right = labels[feature <= cut], labels[feature > cut]
+        gains.append(parent - (len(left) * impurity(left, gini) + len(right) * impurity(right, gini)) / len(labels))
+    return max(gains, default=0.0)
+
+r_ = np.random.default_rng(0)
+for name, feature in (("2 distinct values", np.arange(10) % 2), ("10 distinct values", np.arange(10))):
+    gains = [best_gain(r_.permutation(feature), buy) for _ in range(2000)]
+    print(f"a random feature with {name}: average best gain {np.mean(gains):.3f}")
+```
+
+```output
+a random feature with 2 distinct values: average best gain 0.055
+a random feature with 10 distinct values: average best gain 0.151
+```
+
+Neither feature knows anything, yet the one with more distinct values finds a much bigger "gain", because it can try more cuts. This is why importance scores from trees can rank ID-like columns highly. Judge a feature on data the tree did not use ([[Cross-Validation]]).
+
+## Practise
+
+<details><summary>Gini of a group split 3 to 1?</summary>
+1 − 0.75² − 0.25² = 0.375.
 </details>
 
 ## Key terms
 
-* **Impurity:** how mixed the classes in a group are.
-* **Gini impurity:** 1 minus the sum of squared class shares.
+* **Impurity:** how mixed a group is.
 * **Information gain:** the drop in entropy from a split.
-* **Split:** a question dividing a group into two.
-
-## Related
-
-[[Decision Trees]] · [[Entropy]] · [[Surprise and Information]] · [[Pruning and Overfitting]] · [[Random Forests]]

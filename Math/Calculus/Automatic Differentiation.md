@@ -1,91 +1,101 @@
-**Automatic differentiation** (autodiff) is how software computes exact derivatives: it records each operation in a **computational graph**, then applies the chain rule backwards through that graph. It is what powers backpropagation in every modern deep-learning framework.
+**Automatic differentiation** computes exact derivatives of a program by applying the chain rule to each operation it performs. Deep learning frameworks do it for you; here you build a small one.
 
-**You need:** [[Chain Rule]], [[Derivative Rules]] and [[Graphs and Networks]].
+**You need:** [[Computational Graphs]] and [[Derivative Rules]].
 
-## The question it answers
+## Three ways to differentiate
 
-"How can a computer get the gradient of a function with millions of parameters, exactly and cheaply?" Doing it by hand is impossible, and estimating each derivative by nudging inputs would need one full evaluation per parameter.
+| Method | Idea | Trouble |
+| --- | --- | --- |
+| symbolic | manipulate the formula | expressions swell |
+| numerical | difference of nearby values | rounding error; one pass per variable |
+| automatic | chain rule on each operation as run | needs the operations recorded |
 
-## Intuition: a recipe written as a graph
+## A tiny engine
 
-Break a calculation into small steps, each a simple operation whose derivative is known: add, multiply, `sin`, `exp`. Draw them as a graph: inputs on the left, the final output on the right.
+Each value remembers its inputs and the local derivative for each.
 
-* **Forward pass:** compute each node's value from left to right.
-* **Backward pass:** start at the output with derivative 1, then move right to left. At each node, multiply the incoming derivative by the local derivative and pass it on to the inputs (adding contributions when a value is used more than once).
+```python
+class Value:
+    def __init__(self, data, parents=()):
+        self.data, self.parents, self.grad = data, parents, 0.0
 
-This is the chain rule, organised so every derivative is computed in **one backward sweep**, no matter how many inputs there are. That is why training a model with a billion parameters costs only a small multiple of running it.
+    def __add__(self, other):
+        return Value(self.data + other.data, ((self, 1.0), (other, 1.0)))
 
-## A worked example
+    def __mul__(self, other):
+        return Value(self.data * other.data, ((self, other.data), (other, self.data)))
 
-Let `f(x, y) = x·y + sin(x)` at `x = 2`, `y = 3`.
+    def backward(self):
+        order, seen = [], set()
+        def visit(v):
+            if v not in seen:
+                seen.add(v)
+                for parent, _ in v.parents:
+                    visit(parent)
+                order.append(v)
+        visit(self)
+        self.grad = 1.0
+        for v in reversed(order):
+            for parent, local in v.parents:
+                parent.grad += local * v.grad
 
-```text
-forward:   a = x · y     = 6
-           b = sin x     = 0.9093
-           f = a + b     = 6.9093
-
-backward:  ∂f/∂a = 1      ∂f/∂b = 1
-           ∂a/∂x = y = 3   ∂a/∂y = x = 2      ∂b/∂x = cos x = −0.4161
-
-∂f/∂x = ∂f/∂a·∂a/∂x + ∂f/∂b·∂b/∂x = 1·3 + 1·(−0.4161) = 2.5839
-∂f/∂y = ∂f/∂a·∂a/∂y = 1·2 = 2
+x, y = Value(3.0), Value(4.0)
+z = x * y + x * x
+z.backward()
+print(z.data, x.grad, y.grad)
 ```
 
-Notice `x` feeds two nodes (`a` and `b`), so its derivative *adds* two paths. Check by the formula: `∂f/∂x = y + cos x = 3 − 0.4161 = 2.5839` ✓.
-
-Compare with **numerical differentiation** (nudging `x` by a tiny amount), which is approximate and needs a separate run per input, and with **symbolic** differentiation, which can produce enormous expressions. Autodiff is exact and efficient.
-
-## Bench
-
-```bench
-id: graph-backprop
-title: Forward and backward through a graph
-fallback: A small computational graph for f(x, y) = x·y + sin x; sliders set x and y, and a stepper walks the forward pass and then the backward pass, showing each node's value and derivative.
+```output
+21.0 10.0 3.0
 ```
 
-**Try this**
+∂z/∂x = y + 2x = 10 and ∂z/∂y = x = 3, both exact. The `+=` handles the fork, and the ordering ensures a node is finished before it passes anything back.
 
-1. Step forward and watch each value fill in.
-2. Step backward and see the derivatives flow right to left.
-3. Compare the result with the numerical check.
-4. Change x and see which derivatives change.
+## Train with it
 
-**What you should notice:** a value used twice collects derivative from both paths, and one backward sweep gives the derivative for every input.
+```python
+data = [(0.0, 1.0), (1.0, 3.0), (2.0, 5.0)]     # y = 2x + 1
+w, b = Value(0.0), Value(0.0)
+for step in range(200):
+    loss = Value(0.0)
+    for x, y in data:
+        error = w * Value(x) + b + Value(-y)
+        loss = loss + error * error
+    w.grad = b.grad = 0.0                       # gradients accumulate: reset
+    loss.backward()
+    w.data -= 0.05 * w.grad
+    b.data -= 0.05 * b.grad
+print(round(w.data, 3), round(b.data, 3))
+```
 
-## Where it appears in AI
+```output
+2.0 1.0
+```
 
-* **Backpropagation** is reverse-mode autodiff (see [[Backpropagation by Hand]]).
-* **Frameworks** (PyTorch, JAX, TensorFlow) build the graph as you compute.
-* **Custom losses and layers** need no hand-derived gradients.
+That is a complete learning loop: forward, backward, update.
 
-## Common pitfalls
+## Reading the engine
 
-* **Forgetting to add paths** when a value is reused.
-* **Confusing autodiff with numerical differentiation.**
-* **Ignoring memory:** the backward pass needs stored forward values.
-* **Non-differentiable operations** (rounding, argmax) give zero or undefined gradients.
+z = x·y + x² with x = 3 and y = 4 gives 21. The two gradients, 10 and 3, come from one backward walk. No formula for the derivative was ever written; each operation only recorded its local slopes.
 
-## Quick check
+## Forward mode and reverse mode
 
-<details><summary>1. In f = x·y at x = 2, y = 5, what is ∂f/∂x?</summary>
-5.
-</details>
+**Forward mode** carries derivatives along with values, one input at a time: cheap when there are few inputs. **Reverse mode** goes backwards from one output and gets every input's derivative in one pass: ideal for a loss with millions of parameters. Backpropagation is reverse mode.
 
-<details><summary>2. Why does the backward pass start with derivative 1?</summary>
-The derivative of the output with respect to itself is 1.
-</details>
+The price is memory for the recorded values. **Checkpointing** stores some and recomputes the rest.
 
-<details><summary>3. Why is reverse mode efficient for training?</summary>
-One backward sweep gives the gradient for every parameter of a single output (the loss).
+## Sources
+
+* Atılım Güneş Baydin and others, [Automatic differentiation in machine learning: a survey](https://arxiv.org/abs/1502.05767), 2018.
+* David Rumelhart, Geoffrey Hinton and Ronald Williams, "Learning representations by back-propagating errors", *Nature*, 1986.
+
+## Practise
+
+<details><summary>Why must gradients be reset between steps here?</summary>
+Because backward adds to whatever is already there.
 </details>
 
 ## Key terms
 
-* **Computational graph:** operations and values drawn as a graph.
-* **Forward pass:** computing values from inputs to output.
-* **Backward pass:** propagating derivatives from output to inputs.
-* **Reverse-mode autodiff:** the method behind backpropagation.
-
-## Related
-
-[[Chain Rule]] · [[Graphs and Networks]] · [[Gradients]] · [[Backpropagation by Hand]] · [[A Forward Pass by Hand]]
+* **Reverse mode:** one backward pass giving all input derivatives of one output.
+* **Autodiff:** exact derivatives by the chain rule on executed operations.

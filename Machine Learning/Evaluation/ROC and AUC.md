@@ -1,89 +1,102 @@
-The **ROC curve** shows what a classifier achieves at every possible threshold at once: how many real positives it catches (true positive rate) against how many false alarms it raises (false positive rate). The **AUC**, the area under that curve, compresses it into one number: the chance that the model scores a random positive above a random negative.
+The **ROC curve** plots the true positive rate against the false positive rate over every threshold. **AUC** is the area under it.
 
 **You need:** [[Precision, Recall and F1]] and [[Random Variables]].
 
-## The question it answers
+## What AUC means
 
-"How good is the model, regardless of threshold?" Precision and recall depend on where you cut. ROC and AUC measure how well the model *ranks* positives above negatives, before any cut is chosen.
+It is the probability that a random positive gets a higher score than a random negative. 0.5 is guessing; 1 is perfect ranking.
 
-## Intuition: trace the threshold
-
-Start with the threshold so high that nothing is flagged: no true positives, no false alarms, the bottom-left corner. Lower it gradually: true positives and false alarms both grow, tracing a curve to the top-right corner, where everything is flagged. A model with no skill climbs along the diagonal (each extra true positive comes with a matching false alarm). A better model bows toward the top-left corner: many true positives before many false alarms.
-
-## Definitions
-
-```text
-true positive rate (TPR)   = TP / (TP + FN)  = recall
-false positive rate (FPR)  = FP / (FP + TN)  = 1 − specificity
-ROC curve    (FPR, TPR) traced as the threshold sweeps from high to low
-AUC          area under the curve: 0.5 = coin flip, 1.0 = perfect ranking
-             AUC = P(score of a random positive > score of a random negative)
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+def scored(n, share=0.1, gap=1.8):
+    y = (rng.random(n) < share).astype(int)
+    return rng.normal(gap * y, 1.0), y
+score, y = scored(2000)
+order = np.argsort(-score)
+tpr = np.r_[0, np.cumsum(y[order]) / y.sum()]
+fpr = np.r_[0, np.cumsum(1 - y[order]) / (1 - y).sum()]
+area = np.sum((fpr[1:] - fpr[:-1]) * (tpr[1:] + tpr[:-1]) / 2)
+pairs = np.mean(score[y == 1][:, None] > score[y == 0][None])
+print(f"area under curve {area:.4f}   share of pairs ranked correctly {pairs:.4f}")
 ```
 
-ROC is insensitive to how common the positive class is, which is both a strength (comparable across datasets) and a weakness: with very rare positives a model can have a high AUC yet poor precision, so pair it with precision-recall analysis.
-
-## A worked example
-
-Positive scores are bell-shaped around a centre `d` above the negatives' centre (both with spread 1). The AUC depends only on the separation `d`:
-
-```text
-separation d    0      1      1.5    2      3
-AUC           0.500  0.760  0.856  0.921  0.983
+```output
+area under curve 0.8844   share of pairs ranked correctly 0.8844
 ```
-
-With `d = 0` the score is pure noise (0.5). At `d = 1.5` a random positive outranks a random negative 85.6% of the time. At threshold 0.75 with `d = 1.5`, the model sits at the point `TPR = 77.3%`, `FPR = 22.7%` on its ROC curve; sliding the threshold moves along that same curve and never changes the AUC.
-
-## Bench
 
 ```bench
 id: roc-curve
-title: The ROC curve
-fallback: A slider sets how far apart the score distributions of positives and negatives are, and the bench draws the ROC curve with its area; a second slider moves a threshold marker along the curve, with the true and false positive rates.
+title: Every threshold at once
+fallback: Change how well separated the classes are and watch the ROC curve bend.
 ```
 
-**Try this**
+## Six examples, one threshold at a time
 
-1. Set the separation to 0 and read the AUC.
-2. Raise it to 1.5, then 3.
-3. Move the threshold along the curve and watch the two rates.
-4. Find the threshold that gives about 90% recall and note the false positive rate.
+```python
+labels = [1, 1, 0, 1, 0, 0]                  # already sorted by score, highest first
+tp = fp = 0
+for rank, label in enumerate(labels, 1):
+    tp, fp = tp + label, fp + (1 - label)
+    print(f"flag the top {rank}: true positive rate {tp / 3:.2f}, false positive rate {fp / 3:.2f}")
+```
 
-**What you should notice:** the curve bows further from the diagonal as separation grows, the threshold moves the point but not the curve, and high recall costs a rising false positive rate.
+```output
+flag the top 1: true positive rate 0.33, false positive rate 0.00
+flag the top 2: true positive rate 0.67, false positive rate 0.00
+flag the top 3: true positive rate 0.67, false positive rate 0.33
+flag the top 4: true positive rate 1.00, false positive rate 0.33
+flag the top 5: true positive rate 1.00, false positive rate 0.67
+flag the top 6: true positive rate 1.00, false positive rate 1.00
+```
 
-## Where it appears in AI
+Each step down the list moves the curve **up** if the next example is a positive and **right** if it is a negative. A perfect ranking goes straight up first and then across. Here one negative slipped above a positive, which cuts one small square off the area: AUC is 8/9.
 
-* **Comparing classifiers** independent of a chosen threshold.
-* **Medical tests and risk scores:** ROC is the standard summary.
-* **Ranking systems:** AUC is the chance of ranking a relevant item above an irrelevant one.
+## Only the order matters
 
-## Common pitfalls
+```python
+def auc(s):
+    return np.mean(s[y == 1][:, None] > s[y == 0][None])
+print(round(auc(score), 4), round(auc(1 / (1 + np.exp(-score))), 4), round(auc(score * 100 - 7), 4))
+```
 
-* **Reading a high AUC as high precision** on very rare positives.
-* **Comparing AUCs** of models with overlapping curves that cross.
-* **Ignoring the operating point:** you still must choose a threshold.
-* **Using AUC on data with a different score meaning** after calibration or drift.
+```output
+0.8844 0.8844 0.8844
+```
 
-## Quick check
+So AUC says nothing about whether the scores are good **probabilities** ([[Probability Calibration]]).
 
-<details><summary>1. What AUC does a random-guessing model get?</summary>
-About 0.5.
-</details>
+## Reading AUC
 
-<details><summary>2. What does AUC = 0.9 mean in words?</summary>
-A random positive gets a higher score than a random negative 90% of the time.
-</details>
+0.8844 means that if you pick one positive and one negative at random, the positive gets the higher score about 88 times in 100. It needs no threshold, which is its strength and also why it says nothing about any particular decision.
 
-<details><summary>3. Does moving the threshold change the ROC curve?</summary>
-No, it only moves the operating point along the curve.
+## With rare classes
+
+The false positive rate divides by the many negatives, so it stays small while false alarms swamp the few positives. Look at the precision–recall curve too.
+
+Here is the same ROC point, 80% of positives found at 5% false alarms, with common and with rare positives:
+
+```python
+for share in (0.5, 0.01):
+    positives, negatives = 100_000 * share, 100_000 * (1 - share)
+    tp, fp = 0.80 * positives, 0.05 * negatives          # the same point on the ROC curve
+    print(f"positives {share:4.0%}: {tp:,.0f} found, {fp:,.0f} false alarms, precision {tp / (tp + fp):.2f}")
+```
+
+```output
+positives  50%: 40,000 found, 2,500 false alarms, precision 0.94
+positives   1%: 800 found, 4,950 false alarms, precision 0.14
+```
+
+The ROC curve cannot tell these apart, since both rates are computed within one class. A user of the flags certainly can.
+
+## Practise
+
+<details><summary>AUC 0.2?</summary>
+Worse than guessing: reversing the scores gives 0.8.
 </details>
 
 ## Key terms
 
-* **ROC curve:** true positive rate against false positive rate across all thresholds.
-* **AUC:** the area under the ROC curve.
-* **False positive rate:** the share of real negatives that are flagged.
-* **Operating point:** the chosen threshold's position on the curve.
-
-## Related
-
-[[Precision, Recall and F1]] · [[Accuracy and the Confusion Matrix]] · [[Random Variables]] · [[Logistic Regression as a Classifier]] · [[Measuring Performance]]
+* **True positive rate:** recall.
+* **False positive rate:** share of negatives flagged.

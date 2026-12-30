@@ -6,4 +6,7 @@ Topics in this section:
 * [[Generative Adversarial Networks]]: two networks trained against each other, one generating and one judging.
 * [[Training Instabilities in GANs]]: why that contest is hard to referee, and what helps.
 * [[Normalizing Flows]]: building a generator out of operations you can exactly invert and measure.
-* [[Diffusion Models]]: learning to generate by learning to reverse a gradual noising process.
+* [[Diffusion Models]]: what a model is trained to predict so that it can remove noise.
+* [[Diffusion Sampling]]: turning noise into data, in many steps or few.
+* [[Latent Diffusion]]: running diffusion in a compressed space, as image generators do.
+* [[Flow Matching]]: learning a velocity that carries noise to data.

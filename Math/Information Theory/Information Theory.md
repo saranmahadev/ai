@@ -2,9 +2,11 @@ Information theory measures uncertainty and surprise in numbers. It began as the
 
 Topics in this section:
 
-* [[Surprise and Information]]: measuring how unexpected an event is, in bits.
-* [[Entropy]]: the average surprise of a distribution.
-* [[Joint and Conditional Entropy]]: uncertainty about several variables and what one tells you about another.
-* [[Cross-Entropy]]: the cost of using the wrong distribution.
-* [[KL Divergence]]: how far apart two distributions are.
-* [[Mutual Information]]: how much knowing one variable reduces uncertainty about another.
+* [[Surprise and Information]]: how unexpected an event is, in bits.
+* [[Entropy]]: the average surprise.
+* [[Joint and Conditional Entropy]]: uncertainty about several variables.
+* [[Cross-Entropy]]: the cost of believing the wrong distribution.
+* [[KL Divergence]]: the extra cost, and why direction matters.
+* [[Mutual Information]]: what one variable says about another.
+* [[Source Coding and Compression]]: why these quantities are lengths of messages.
+* [[Evidence Lower Bound]]: the objective behind variational autoencoders.

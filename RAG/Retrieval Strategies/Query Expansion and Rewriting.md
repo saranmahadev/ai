@@ -1,83 +1,79 @@
-Sparse retrieval only ever matches the exact words a query happens to use. Query expansion sidesteps that limitation at the query side, before any retrieval happens at all — add related words the document might actually use, and a query that originally shared nothing with a document can suddenly share several.
+Sometimes the fix is to the **question**: add synonyms, resolve "it", or split two questions into two.
 
 **You need:** [[Sparse Retrieval with TF-IDF and BM25]].
 
-## The question it answers
+## The mismatch being fixed
 
-"Can a query be improved before retrieval even runs?" **Query expansion** adds related terms — synonyms, alternate phrasings, related concepts — to a query before it's matched against documents. For sparse retrieval specifically, this directly compensates for the exact-vocabulary matching problem: a query that originally had zero overlap with a relevant document can gain several matching terms once expanded with the right synonyms.
+Users write short, informal, incomplete questions; documents are written formally and in full. Changing the query is cheap, because nothing in the index has to be rebuilt.
 
-## Intuition
+## Expansion
 
-Searching a library catalog for "automobile" and getting nothing, then thinking to also try "car" and "vehicle," is something a person does instinctively when a first search comes up empty. Query expansion automates exactly that instinct, adding likely alternate words before the search even runs once.
+```python
+docs = {
+    "leave":    "Employees get 24 days of paid leave each year. Unused leave of up to 5 days carries over to March.",
+    "remote":   "Staff may work remotely up to 3 days a week. Remote work abroad needs approval from HR.",
+    "expenses": "Meals on business travel are reimbursed up to 1500 rupees a day. Submit receipts within 30 days.",
+    "laptop":   "Lost or stolen laptops must be reported to the security desk within 24 hours.",
+    "parental": "New parents receive 26 weeks of paid parental leave.",
+    "training": "Each employee has an annual learning budget of 40000 rupees for courses and books.",
+}
+import math, re
+from collections import Counter
+STOP = set("a an and are be do for how i is my of on to the what which with within".split())
+tokens = lambda s: [w for w in re.findall(r"[a-z0-9]+", s.lower()) if w not in STOP]
+D = {name: Counter(tokens(text)) for name, text in docs.items()}
+N, avgdl = len(D), sum(sum(c.values()) for c in D.values()) / len(D)
 
-## Definition and notation
+def bm25(query, name, k1=1.5, b=0.75):
+    counts, length, total = D[name], sum(D[name].values()), 0.0
+    for term in tokens(query):
+        df = sum(term in c for c in D.values())
+        idf = math.log((N - df + 0.5) / (df + 0.5) + 1)
+        f = counts[term]
+        total += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * length / avgdl))
+    return total
+
+def ranked(query, k=3):
+    scores = sorted(((round(bm25(query, n), 2), n) for n in D), reverse=True)
+    return [(n, s) for s, n in scores[:k] if s > 0]
+
+SYNONYMS = {"holiday": ["leave"], "wfh": ["remote"], "notebook": ["laptop"]}
+def expand(query):
+    words = tokens(query)
+    return " ".join(words + [s for w in words for s in SYNONYMS.get(w, [])])
+
+for q in ("holiday", "wfh abroad", "notebook stolen"):
+    print(f"{q:16} → {expand(q):28} {ranked(expand(q), 2)}")
+```
+
+```output
+holiday          → holiday leave                [('leave', 1.32), ('parental', 1.21)]
+wfh abroad       → wfh abroad remote            [('remote', 2.75)]
+notebook stolen  → notebook stolen laptop       [('laptop', 1.66)]
+```
+
+## Reading the three rows
+
+Adding "leave" let "holiday" find the leave passage; "remote" did the same for "wfh", and "laptop" for "notebook". The synonym list here was written by hand, which works for a company's known jargon and does not scale beyond it. Expansion can also hurt: "notebook" might mean a paper one, and every added word pulls in its own matches. Compare retrieval with and without on real questions.
+
+## Rewriting with a model
+
+In a conversation, "and for parents?" means nothing alone. Ask a model to rewrite it as a standalone question using the history:
 
 ```text
-expand(query) = query's own terms ∪ known synonyms of each term
+History: How many days of paid leave do I get? — 24 days.
+Follow-up: and for new parents?
+Standalone: How much paid leave do new parents get?
 ```
 
-## A worked example
+It can also generate several phrasings, search each and fuse the results. Each costs a model call, and a bad rewrite loses the user's intent: keep the original query in the search.
 
-The query "automobile repair" against a document about "car maintenance and servicing":
+## Practise
 
-```text
-original query terms:  automobile, repair
-expanded query terms:  automobile, repair, car, vehicle, maintenance, fix, servicing
-
-original overlap with document: 0 terms
-expanded overlap with document: 3 terms  (car, maintenance, servicing)
-```
-
-With no expansion, a sparse retrieval method sees zero shared vocabulary and scores this document as entirely unrelated. After expansion, three of the document's words now match the expanded query — a sparse method would now rank this document as a real candidate, where before it couldn't have been found at all.
-
-## Bench
-
-```bench
-id: query-expansion
-title: Matching words the query never used
-fallback: Toggle query expansion and watch a zero-overlap query gain matching terms against a document.
-```
-
-**Try this**
-
-1. Look at the unexpanded query and note zero terms match the document.
-2. Turn on expansion and watch three new matches appear.
-3. Consider what happens if the synonym list is wrong or too broad — what risk does that introduce?
-
-**What you should notice:** expansion doesn't change the document or the retrieval algorithm at all — it only changes what the query itself contains before matching ever starts.
-
-## Where it appears in AI
-
-* **This directly targets the exact-vocabulary limitation shown in [[Sparse Retrieval with TF-IDF and BM25]]'s worked example** — expansion is one fix for that limitation; switching to [[Dense Retrieval]] entirely is another.
-* **[[Hypothetical Document Embeddings (HyDE)]] takes a related but different approach**: instead of adding synonyms, it generates an entire hypothetical answer and searches with that.
-* **A poorly chosen synonym can introduce false matches**, which [[Common RAG Failure Modes]] covers as "retrieved an irrelevant document because of over-broad query expansion."
-
-## Common pitfalls
-
-* **Assuming expansion is free.** Every added term is also a term that can accidentally match an irrelevant document — expansion trades some precision for recall, not purely a win.
-* **Using a fixed, hand-built synonym list that doesn't generalize.** A synonym dictionary built for one domain may add the wrong associations in another (medical "MI" expanding toward geography-related terms, for instance).
-* **Expanding so aggressively that the query drifts away from its original intent.** Each added synonym should still be something a document actually answering the question might plausibly contain.
-
-## Quick check
-
-<details><summary>1. In the worked example, why does the original query have zero overlap with the document?</summary>
-The query uses "automobile" and "repair," while the document uses "car," "maintenance," and "servicing" — none of the exact words match, even though both describe the same topic.
-</details>
-
-<details><summary>2. What's the main risk of adding too many synonyms to a query?</summary>
-Each added term can also match documents that aren't actually relevant, trading away some precision in exchange for the added recall — expansion isn't a pure improvement.
-</details>
-
-<details><summary>3. Is query expansion useful for dense retrieval the same way it is for sparse retrieval?</summary>
-Less so — dense retrieval already captures semantic similarity through embeddings, so it doesn't suffer from the exact-vocabulary-matching problem expansion is specifically designed to fix for sparse methods.
+<details><summary>Why keep the original alongside the rewrite?</summary>
+So exact terms the rewrite dropped can still match.
 </details>
 
 ## Key terms
 
-* **Query expansion:** adding related terms to a query before retrieval, to compensate for exact-vocabulary matching limitations.
-* **Synonym:** a word with a similar meaning used to expand a query's matching vocabulary.
-* **Precision/recall trade-off:** the cost of expansion — more matching terms can mean more irrelevant matches too.
-
-## Related
-
-[[Sparse Retrieval with TF-IDF and BM25]] · [[Hypothetical Document Embeddings (HyDE)]] · [[Dense Retrieval]]
+* **Query rewriting:** turning a question into a better search query.

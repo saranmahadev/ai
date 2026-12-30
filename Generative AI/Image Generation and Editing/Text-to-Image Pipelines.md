@@ -1,86 +1,61 @@
-Every mechanism from the previous section — guidance, cross-attention conditioning — exists to answer one practical question: given a sentence of text, how do you actually get a picture out the other end? This note assembles them into one pipeline.
+"A red fox in snow" becomes pixels through a chain of models, each with a clear job.
 
-**You need:** [[Classifier-Free Guidance]], [[Cross-Attention Conditioning for Generation]].
+**You need:** [[Classifier-Free Guidance]] and [[Cross-Attention Conditioning for Generation]].
 
-## The question it answers
+![A prompt is encoded to vectors; a denoiser works on a small latent guided by them; a decoder turns the latent into an image.](_figures/t2i.svg)
 
-"How do a text prompt and a diffusion model actually combine into a finished image?" A text-to-image pipeline has three cooperating parts: a **text encoder** turns the prompt into embeddings; those embeddings condition every denoising step through **cross-attention**, letting the image-in-progress look at the prompt; and **classifier-free guidance** controls how strongly the final image is pulled toward matching that conditioning, versus simply being a plausible image in general. None of the three parts is new — this is where they're wired together.
+## Follow the shapes
 
-## Intuition
+The numbers below are those of Stable Diffusion 1.x:
 
-A diffusion model without any conditioning is like a sculptor chipping away at marble with no brief beyond "reveal something that looks like it belongs in this studio." Text conditioning hands the sculptor a written description to consult at every stage. Guidance is how insistently they follow it — ignore it entirely, follow it as one consideration among many, or let it override everything else about what "looks right" on its own.
+```python
+prompt_tokens, text_width = 77, 768
+image, latent = (512, 512, 3), (64, 64, 4)
 
-## Definition and notation
-
-```text
-pipeline, per denoising step:
-  1. encode prompt → conditioning embeddings  (text encoder, done once)
-  2. image-in-progress attends over those embeddings  (cross-attention, every step)
-  3. combine conditional and unconditional scores  (classifier-free guidance, every step)
-  4. take one denoising step using the combined score
-→ repeat steps 2–4 until the image has fully denoised
+size = lambda s: s[0] * s[1] * s[2]
+print(f"text encoder : prompt → {prompt_tokens} × {text_width} vectors")
+print(f"start        : random noise of shape {latent}")
+print(f"denoiser     : {size(latent):,} numbers instead of {size(image):,} ({size(image) // size(latent)}× fewer)")
+steps = 30
+print(f"with guidance and {steps} steps: {2 * steps} denoiser calls")
+print(f"decoder      : latent → image {image}")
 ```
 
-## A worked example
-
-Three toy "concepts" sit at fixed positions: cat at `(−2, 2)`, dog at `(2, 2)`, bird at `(0, −2.5)`. Starting every prompt from the same neutral point `(0, 0)` and running 6 CFG-guided denoising steps (guidance scale 3) toward whichever concept the prompt names:
-
-```text
-prompt "cat":   final position (-1.970, 2.012)   target (-2, 2)
-prompt "dog":   final position ( 1.970, 2.012)   target ( 2, 2)
-prompt "bird":  final position ( 0.000, -2.412)  target ( 0, -2.5)
+```output
+text encoder : prompt → 77 × 768 vectors
+start        : random noise of shape (64, 64, 4)
+denoiser     : 16,384 numbers instead of 786,432 (48× fewer)
+with guidance and 30 steps: 60 denoiser calls
+decoder      : latent → image (512, 512, 3)
 ```
 
-Each prompt's own conditioning pulled the same starting point toward a different target, landing within a few percent of the exact concept position after only 6 steps — the entire pipeline, from "which word was in the prompt" to "where the generated point ended up," runs through nothing but conditioning and guidance applied repeatedly.
+## Why work in a latent
 
-## Bench
+Most pixels are redundant: neighbouring ones are alike. A VAE squeezes the image into a much smaller grid that keeps what matters, the expensive denoising happens there, and the decoder restores the detail once at the end.
 
-```bench
-id: text-to-image-pipeline
-title: Text prompt → denoised image latent
-fallback: Choose a prompt and step through a toy denoising process that pulls a point toward the matching concept.
-```
+## The stages
 
-**Try this**
+1. A frozen **text encoder** turns the prompt into vectors.
+2. A **denoiser** starts from noise and removes it step by step, attending to the text ([[Latent Diffusion]], [[Diffusion Sampling]]).
+3. A **decoder** (from a [[Variational Autoencoders|VAE]]) turns the final latent into pixels.
+4. Optionally an **upscaler** and a safety filter.
 
-1. Choose each of the three prompts and step through their denoising paths.
-2. Compare how closely each path's final step lands on its target concept.
-3. Notice all three paths start from the exact same point — only the prompt changes where they end up.
+Some systems use a [[Flow Matching]] objective instead of classic diffusion, and others predict image tokens one by one.
 
-**What you should notice:** the three concepts are generated by the exact same stepping procedure; the prompt only changes which direction the conditioning pulls, not how the pulling itself works.
+## Reading the shapes
 
-## Where it appears in AI
+The denoiser handles 16,384 numbers instead of 786,432, 48 times fewer, on every one of its steps. With guidance each step needs two calls, so 30 steps make 60. That is why generation time is dominated by the denoiser, and why fewer-step samplers matter more than a faster decoder.
 
-* **Every major text-to-image system (Stable Diffusion, DALL·E, Imagen) follows exactly this three-part structure**, differing mainly in which text encoder, which denoising architecture, and what guidance scale they default to.
-* **The text encoder is often a model trained on a completely different task** (frequently a contrastive text-image model), reused here purely to produce conditioning embeddings.
-* **[[Vision Transformers|the image side of this pipeline]] usually isn't a single pass over raw pixels** — most pipelines denoise a compressed latent representation, decoded to pixels only at the very end.
+## What can go wrong
 
-## Common pitfalls
+Text inside images, hands, counting and spatial relations ("left of") are common weak points. The **seed** fixes the starting noise, so the same seed and settings reproduce an image on the same software and hardware, closely if not always exactly.
 
-* **Thinking the text encoder "draws" the image.** It only produces the conditioning embeddings; all the actual image content comes from the denoising process reading and reacting to those embeddings over many steps.
-* **Assuming one pass through the pipeline is instant.** Realistic pipelines run tens to hundreds of denoising steps, each one a full cross-attention-and-guidance pass — this worked example's 6 steps is a deliberately small illustration.
-* **Forgetting guidance and cross-attention are doing different jobs.** Cross-attention is how the condition gets read at all; guidance is how strongly the result is pulled toward matching it. Removing either changes the result in a different way.
+## Practise
 
-## Quick check
-
-<details><summary>1. What are the three cooperating parts of a text-to-image pipeline?</summary>
-A text encoder (turns the prompt into conditioning embeddings), cross-attention (lets the image-in-progress read those embeddings at every step), and classifier-free guidance (controls how strongly the result is pulled toward the condition).
-</details>
-
-<details><summary>2. In the worked example, what determined where each prompt's final position landed?</summary>
-Only the target concept position named by the prompt — every prompt started from the exact same point and ran the same guided-denoising procedure.
-</details>
-
-<details><summary>3. Does the text encoder generate any part of the image's content directly?</summary>
-No — it only produces conditioning embeddings; the image content is produced by the denoising process, which repeatedly reads those embeddings through cross-attention.
+<details><summary>Why work on a latent instead of pixels?</summary>
+It is far smaller, so each step is much cheaper, while the decoder restores fine detail.
 </details>
 
 ## Key terms
 
-* **Text encoder:** the component that turns a text prompt into conditioning embeddings for the rest of the pipeline.
-* **Text-to-image pipeline:** a text encoder, cross-attention conditioning, and classifier-free guidance combined to turn a prompt into an image.
-* **Denoising step:** one iteration of the diffusion process, informed by the conditioning at every step.
-
-## Related
-
-[[Classifier-Free Guidance]] · [[Cross-Attention Conditioning for Generation]] · [[Super-Resolution and Upscaling]]
+* **Latent:** a compact representation the denoiser works on.

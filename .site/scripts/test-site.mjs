@@ -52,7 +52,7 @@ try {
   await page.waitForSelector(".chapter");
   const math = content.courses.find((c) => c.id === "math");
   check("a course lists its chapters", (await page.locator(".chapter").count()) === math.chapters.length, `${math.chapters.length} chapters`);
-  check("the first chapter is open and shows its lessons", (await page.locator(".chapter[open] .lesson-row").count()) === math.chapters[0].lessons.length);
+  check("the first chapter is open and shows its lessons", (await page.locator(".chapter[open] .lesson-row").count()) === math.chapters[0].lessons.length + Object.values(math.chapters[0].parts || {}).flat().length);
   await page.locator(".chapter summary").nth(5).click();
   check("a chapter opens on click", (await page.locator(".chapter").nth(5).locator(".lesson-row").first().isVisible()));
   await shot("course");
@@ -149,6 +149,9 @@ try {
   check("a prerendered lesson links into the app", (await page.locator('.markbar a[href="/#/math/logarithms"]').count()) === 1);
   await shot("static-lesson");
 } catch (e) { check("site run", false, e.message.split("\n")[0]); }
-check("no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+await page.goto(`${base}#/ai`);
+  await page.waitForFunction(() => location.hash === "#/fundamentals/the-big-picture");
+  check("the old overview link opens its new place", (await page.locator(".lesson-head h1").innerText()).includes("Big Picture"));
+  check("no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close(); server.close();
 process.exit(results.every(Boolean) ? 0 : 1);

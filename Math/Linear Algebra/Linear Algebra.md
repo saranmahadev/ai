@@ -1,6 +1,6 @@
 Linear algebra is the maths of lists of numbers (**vectors**) and grids of numbers (**matrices**), and of the simple operations that combine them. It is the working language of machine learning: data is stored in vectors and matrices, models multiply them, and geometry ideas such as angle, projection and direction describe what those models are doing.
 
-Topics in this section:
+Read the topics in order:
 
 * [[Scalars and Vectors]]: single numbers, lists of numbers and what they mean.
 * [[Vector Operations]]: adding, subtracting and scaling.
@@ -18,5 +18,6 @@ Topics in this section:
 * [[Orthogonality and Projection]]: right angles and shadows.
 * [[Least Squares]]: the best fit when equations do not quite agree.
 * [[Eigenvalues and Eigenvectors]]: directions a transformation only stretches.
+* [[Positive Definite Matrices and Quadratic Forms]]: bowls, saddles and why they matter to training.
 * [[SVD and PCA]]: breaking a matrix into its most important directions.
 * [[Tensors and Shapes]]: grids with any number of dimensions.

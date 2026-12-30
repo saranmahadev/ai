@@ -1,94 +1,74 @@
-Numbers come in nested families: **natural** numbers for counting, **integers** that add negatives, **rational** numbers that are fractions, and **real** numbers that fill the whole number line. Knowing which family a quantity belongs to tells you what you can do with it, and what a computer can and cannot store exactly.
+Numbers come in nested families: **natural** numbers for counting, **integers** that add zero and negatives, **rational** numbers that are fractions, and **real** numbers that fill the whole line. Knowing which family a quantity belongs to tells you what you can sensibly do with it.
 
-## The question it answers
+## Four families
 
-"What kind of number is this, and does it matter?" It matters more than it seems. A count of images can never be 2.5, a temperature can be negative, and the value of π can never be written out in full. Models handle all of these, so it helps to know the families.
+![Nested boxes: natural numbers inside integers inside rational numbers inside real numbers, with an example of what each adds.](_figures/number-families.svg)
 
-## Intuition: rooms that contain each other
+| Family | Symbol | Contains | New ability |
+| --- | --- | --- | --- |
+| Natural | ℕ | 1, 2, 3, … | counting |
+| Integer | ℤ | …, −2, −1, 0, 1, 2, … | subtraction always works |
+| Rational | ℚ | p/q with integers p and q, q ≠ 0 | division (except by zero) always works |
+| Real | ℝ | every point on the number line | lengths like √2 and π have names |
 
-Think of four rooms, each inside the next:
+Each family answers a question the previous one could not: 3 − 5 has no natural answer, and 3 ÷ 5 has no integer answer. (Some books count 0 as natural. This site says so when it matters.)
 
-* **Natural numbers** (ℕ): 1, 2, 3, … the numbers you count with. (Some books also include 0; this site does not, and says so when it matters.)
-* **Integers** (ℤ): the naturals, zero and the negatives: …, −2, −1, 0, 1, 2, … Every natural number is an integer.
-* **Rational numbers** (ℚ): anything that can be written as a fraction of two integers, like ½, −¾ or 7 (which is 7/1). Every integer is rational.
-* **Real numbers** (ℝ): every point on the number line. This adds the **irrational** numbers such as √2 and π, which cannot be written as a fraction of integers.
+## Rational or irrational
 
-## Definition and notation
+A rational number's decimal either stops (3/4 = 0.75) or repeats for ever (1/3 = 0.333…). An irrational number's decimal does neither.
 
-```text
-ℕ ⊂ ℤ ⊂ ℚ ⊂ ℝ         (⊂ means "is contained in")
-rational:   p / q  with integers p and q, q ≠ 0
-irrational: a real number that is not rational
+A family is about what a number **is**, not how it is written: √9 equals 3, a natural number.
+
+## Why √2 is not a fraction
+
+This is one of the oldest proofs, and a good first one to follow. Suppose √2 = p/q, with the fraction already in lowest terms.
+
+1. Squaring gives 2 = p²/q², so p² = 2q².
+2. So p² is even, and therefore p is even (an odd number squared is odd). Write p = 2k.
+3. Then 4k² = 2q², so q² = 2k², and q is even too.
+4. Both even contradicts "lowest terms".
+
+So no such fraction exists.
+
+## What the proof does
+
+It assumes the thing exists and follows the consequences until they clash with the assumption. This is **proof by contradiction**, and it lets you show that something is impossible without checking infinitely many fractions.
+
+## What a computer stores
+
+```python
+from fractions import Fraction
+print(0.1 + 0.2, 0.1 + 0.2 == 0.3)
+print(Fraction(1, 10) + Fraction(2, 10) == Fraction(3, 10))
+print(Fraction(0.1))
 ```
 
-A rational number written as a decimal either stops (0.75) or repeats forever (0.333…). An irrational number's decimal never stops and never repeats.
-
-## A worked example
-
-Classify each number by the **smallest** family that contains it:
-
-```text
-7      → natural  (also an integer, rational, real)
-−3     → integer  (not natural: it is negative)
-0.75   → rational (it equals 3/4)
-22/7   → rational (a fraction, even though it is close to π)
-√2     → irrational (about 1.41421356…, never repeating)
-π      → irrational (about 3.14159265…)
+```output
+0.30000000000000004 False
+True
+3602879701896397/36028797018963968
 ```
 
-Note that 22/7 ≈ 3.142857 is only *close* to π ≈ 3.141593. A fraction can approximate an irrational number but never equal it.
+A computer's usual decimals (**floating point**) are a finite set of fractions whose bottom is a power of two. One tenth is not among them, so it stores the nearest one. This is why you compare decimals with a tolerance, not with `==`. The Numerical Computing chapter returns to this in [[Floating Point]].
 
-## Bench
+## In AI
 
-```bench
-id: number-kinds
-title: Which family is it?
-fallback: A sorting exercise: place numbers such as 7, −3, 0.75, √2 and π into the smallest family that contains them (natural, integer, rational, irrational), then check your answers.
-```
-
-**Try this**
-
-1. Place the easy ones first (7, −3), then the fractions.
-2. Which numbers look rational but might be a trap? Read the explanation after checking.
-3. Restart and try again without looking at the hints.
-
-**What you should notice:** a number's family depends on what it *equals*, not how it is written. √9 looks like a root but equals 3, a natural number.
-
-## Where it appears in AI
-
-* **Counts** (words in a document, pixels in an image) are natural numbers or integers.
-* **Model weights** and activations are real numbers, stored on a computer as close rational approximations (see [[Floating Point]]).
-* **Category labels** are often integers, but they are *names*, not quantities: label 3 is not "more" than label 1.
-
-## Common pitfalls
-
-* **Treating labels as quantities.** Averaging the labels 1 (cat), 2 (dog), 3 (bird) is meaningless.
-* **Thinking 0.999… differs from 1.** They are the same number.
-* **Assuming a computer stores reals exactly.** It stores only a finite set of rationals; see [[Floating Point]].
-* **Forgetting that dividing integers can leave the family.** 3 ÷ 2 is not an integer.
+* **Counts** (words, pixels) are integers.
+* **Weights** are real numbers in the mathematics and rationals in the machine.
+* **Category codes** look like integers but are names: the average of "cat = 1" and "bird = 3" is not "dog = 2".
 
 ## Quick check
 
-<details><summary>1. What is the smallest family that contains −5?</summary>
-The integers. It is negative, so it is not natural.
+<details><summary>Which family is the smallest that contains −8/4?</summary>
+Integers: it equals −2.
 </details>
 
-<details><summary>2. Is 0.125 rational?</summary>
-Yes. It stops, and equals 1/8.
-</details>
-
-<details><summary>3. Is √16 irrational?</summary>
-No. √16 = 4, a natural number.
+<details><summary>Is 0.999… (nines for ever) less than 1?</summary>
+No, they are the same number. One third is 0.333…, and three times it is both 0.999… and 1.
 </details>
 
 ## Key terms
 
-* **Natural number:** a counting number: 1, 2, 3, …
 * **Integer:** a whole number, positive, negative or zero.
-* **Rational number:** a number that can be written as a fraction of two integers.
-* **Irrational number:** a real number that is not rational, like √2 or π.
-* **Real number:** any point on the number line.
-
-## Related
-
-[[Fractions, Ratios and Percentages]] · [[Exponents and Roots]] · [[Floating Point]] · [[Sets and Operations]]
+* **Rational number:** a number expressible as a fraction of integers.
+* **Irrational number:** a real number that is not rational.

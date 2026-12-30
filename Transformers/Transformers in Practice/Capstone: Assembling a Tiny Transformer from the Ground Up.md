@@ -1,112 +1,186 @@
-This capstone traces one phrase through every stage this subject built, in order: tokenizing it, embedding and scaling the pieces, adding positional information, running one full transformer block, and projecting back to a prediction over the vocabulary — checking that every piece still fits together exactly as each individual topic claimed.
+One program that uses the pieces of this course: a BPE tokenizer, rotary positions, RMSNorm, gated feed-forward layers, tied weights and a KV cache. It trains, then generates.
 
-**You need:** [[Byte Pair Encoding]], [[Token Embeddings and Embedding Scaling]], [[Learned Positional Embeddings]], [[Weight Tying]], [[Assembling One Transformer Block]].
+**You need:** [[Byte Pair Encoding]], [[Relative Position and RoPE]], [[RMSNorm vs LayerNorm]], [[Modern Feed-Forward Variants: SwiGLU and GeGLU]], [[Weight Tying]] and [[KV-Caching for Autoregressive Inference]].
 
-## The question it answers
+## The data
 
-"Do all of this subject's individually-verified pieces actually compose into one working pipeline?" This capstone builds the pipeline directly, stage by stage, reusing the same tokenizer, embedding scaling, transformer block, and tied output projection verified separately throughout the subject — and checks that a genuinely novel input flows cleanly from raw text to a predicted next token.
+Sentences from a tiny grammar where the verb must agree with a subject several words back, and each animal has its own food.
 
-## The pipeline
+## Predict first
+
+The loss starts near the logarithm of the vocabulary size. What value would that be for 24 tokens? And can the loss reach zero on this data?
+
+## The program
+
+```python no-run
+import random
+from collections import Counter
+import torch
+from torch import nn
+import torch.nn.functional as F
+
+torch.manual_seed(0); random.seed(0)
+FOOD = {"dog": "meat", "cat": "fish", "bird": "seed", "cow": "grass", "bee": "nectar"}
+PLACE = ["house", "river", "barn", "tree"]
+
+def sentence():
+    animal, place, plural = random.choice(list(FOOD)), random.choice(PLACE), random.random() < 0.5
+    subject, verb = (animal + "s", "eat") if plural else (animal, "eats")
+    return f"the {subject} near the {place} {verb} {FOOD[animal]} . "
+
+# ---- tokenizer: byte pair encoding
+def merge(symbols, pair):
+    out, i = [], 0
+    while i < len(symbols):
+        if symbols[i:i + 2] == pair:
+            out.append(pair[0] + pair[1]); i += 2
+        else:
+            out.append(symbols[i]); i += 1
+    return out
+
+corpus = [sentence() for _ in range(4000)]
+words = Counter(w for s in corpus for w in s.split())
+split = {w: list(w) + ["_"] for w in words}
+rules = []
+for _ in range(80):
+    pairs = Counter()
+    for w, n in words.items():
+        for pair in zip(split[w], split[w][1:]):
+            pairs[pair] += n
+    if not pairs:
+        break
+    best = list(max(pairs, key=lambda p: (pairs[p], p)))
+    rules.append(best)
+    split = {w: merge(s, best) for w, s in split.items()}
+vocab = sorted({t for s in split.values() for t in s})
+stoi = {t: i for i, t in enumerate(vocab)}
+encode = lambda text: [stoi[t] for w in text.split() for t in split[w]]
+decode = lambda ids: "".join(vocab[i] for i in ids).replace("_", " ").strip()
+data = torch.tensor([i for s in corpus for i in encode(s)])
+
+# ---- model: RMSNorm, rotary attention, SwiGLU, tied weights
+D, HEADS, KV_HEADS, T = 64, 4, 2, 32
+HEAD = D // HEADS
+
+def rotate(x, start):                                    # x: (batch, heads, length, HEAD)
+    pos = torch.arange(start, start + x.shape[2])
+    angle = pos[:, None] * 10000.0 ** (-torch.arange(0, HEAD, 2) / HEAD)
+    cos, sin = angle.cos(), angle.sin()
+    a, b = x[..., 0::2], x[..., 1::2]
+    return torch.stack([a * cos - b * sin, a * sin + b * cos], -1).flatten(-2)
+
+class Block(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.n1, self.n2 = nn.RMSNorm(D), nn.RMSNorm(D)
+        self.q, self.k, self.v = nn.Linear(D, D, False), nn.Linear(D, KV_HEADS * HEAD, False), nn.Linear(D, KV_HEADS * HEAD, False)
+        self.o = nn.Linear(D, D, False)
+        self.gate, self.up, self.down = nn.Linear(D, 170, False), nn.Linear(D, 170, False), nn.Linear(170, D, False)
+
+    def forward(self, x, cache=None):
+        B, n, _ = x.shape
+        h = self.n1(x)
+        start = 0 if cache is None or "k" not in cache else cache["k"].shape[2]
+        q = rotate(self.q(h).view(B, n, HEADS, HEAD).transpose(1, 2), start)
+        k = rotate(self.k(h).view(B, n, KV_HEADS, HEAD).transpose(1, 2), start)
+        v = self.v(h).view(B, n, KV_HEADS, HEAD).transpose(1, 2)
+        if cache is not None:
+            if "k" in cache:
+                k, v = torch.cat([cache["k"], k], 2), torch.cat([cache["v"], v], 2)
+            cache["k"], cache["v"] = k, v
+        k, v = (t.repeat_interleave(HEADS // KV_HEADS, 1) for t in (k, v))
+        scores = q @ k.transpose(-2, -1) / HEAD ** 0.5
+        future = torch.arange(k.shape[2])[None, :] > torch.arange(start, start + n)[:, None]
+        a = scores.masked_fill(future, float("-inf")).softmax(-1)
+        x = x + self.o((a @ v).transpose(1, 2).reshape(B, n, D))
+        h = self.n2(x)
+        return x + self.down(F.silu(self.gate(h)) * self.up(h))
+
+class Model(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.embed = nn.Embedding(len(vocab), D)
+        nn.init.normal_(self.embed.weight, std=D ** -0.5)
+        self.blocks = nn.ModuleList(Block() for _ in range(2))
+        self.norm = nn.RMSNorm(D)
+
+    def forward(self, ids, caches=None):
+        x = self.embed(ids)
+        for i, block in enumerate(self.blocks):
+            x = block(x, None if caches is None else caches[i])
+        return self.norm(x) @ self.embed.weight.T         # tied weights
+
+model = Model()
+print(f"vocabulary {len(vocab)} tokens, {sum(p.numel() for p in model.parameters()):,} parameters")
+opt = torch.optim.AdamW(model.parameters(), lr=3e-3, weight_decay=0.01)
+for step in range(1, 601):
+    i = torch.randint(0, len(data) - T - 1, (32,))
+    x = torch.stack([data[j:j + T] for j in i]); y = torch.stack([data[j + 1:j + T + 1] for j in i])
+    loss = F.cross_entropy(model(x).flatten(0, 1), y.flatten())
+    opt.zero_grad(); loss.backward(); opt.step()
+    if step in (1, 100, 600):
+        print(f"step {step:3}  loss {loss.item():.3f}")
+
+# ---- generate with a KV cache
+@torch.no_grad()
+def generate(prompt, new=4, cached=True):
+    ids = encode(prompt)
+    caches = [{}, {}]
+    logits = model(torch.tensor([ids]), caches if cached else None)
+    out = []
+    for _ in range(new):
+        token = int(logits[0, -1].argmax())
+        out.append(token); ids = ids + [token]
+        logits = model(torch.tensor([[token]]), caches) if cached else model(torch.tensor([ids]))
+    return out
+
+verb_right = food_right = total = 0
+for animal in FOOD:
+    for place in PLACE:
+        for subject, verb in ((animal, "eats"), (animal + "s", "eat")):
+            text = decode(generate(f"the {subject} near the {place}", new=2))
+            total += 1
+            verb_right += text.split()[0] == verb
+            food_right += text.split()[-1] == FOOD[animal]
+print(f"check over {total} openings: verb agrees {verb_right}, right food {food_right}")
+print("the cows near the river →", decode(generate("the cows near the river", new=3)))
+print("cache matches no cache:", generate("the dog near the barn") == generate("the dog near the barn", cached=False))
+```
 
 ```text
-1. Tokenization (Byte Pair Encoding)
-2. Scaled embedding lookup (Token Embeddings and Embedding Scaling)
-3. Add positional information (Positional Information Beyond Sinusoids)
-4. One transformer block: attention + residual + norm, feed-forward + residual + norm
-   (Assembling One Transformer Block)
-5. Output projection via the tied embedding table, then softmax
-   (Weight Tying)
+vocabulary 24 tokens, 91,712 parameters
+step   1  loss 4.480
+step 100  loss 0.505
+step 600  loss 0.501
+check over 40 openings: verb agrees 40, right food 40
+the cows near the river → eat grass .
+cache matches no cache: True
 ```
 
-## A worked walkthrough
+## Reading the result
 
-The exact same BPE merges from [[Byte Pair Encoding]], applied to the exact same unseen word, `lowest`:
+* The tokenizer made whole words into single tokens, so sequences are short.
+* **Agreement** and **food** need information from several tokens back: attention supplies it.
+* Generation with the cache gives the **same** tokens as recomputing everything.
 
-```text
-1. tokens: ["low", "est</w>"]
-```
+It is a toy: the grammar has a handful of words. The architecture is that of far larger models.
 
-A tiny 5-entry, 4-dimensional tied embedding table (`low`, `est</w>`, plus three distractor pieces), scaled by `√4 = 2`:
+## Why the loss stops at 0.5
 
-```text
-2. scaled embeddings for "low" and "est</w>":
-   [-0.383, 0.488, 0.065, 0.304]
-   [-0.798, 0.508, -0.782, -0.631]
+The first loss is above ln 24 ≈ 3.18, the value for guessing evenly: freshly initialised weights can be confidently wrong. It then levels off near 0.50 and stays there, because parts of each sentence are chosen at random, such as which animal appears, and no model can predict a coin toss. The check that matters is on the parts the grammar **does** determine, where it scores 40 out of 40.
 
-3. with positional vectors added:
-   [-0.361, 0.593, 0.018, 0.414]
-   [-0.610, 0.516, -0.877, -0.446]
-```
+## Try it yourself
 
-One full pre-norm transformer block (self-attention, then feed-forward, each wrapped in normalization and a residual connection):
+1. Remove the RoPE rotation and predict what happens to agreement.
+2. Use one key–value head (multi-query).
+3. Add temperature sampling in place of taking the top token.
 
-```text
-4. block output at the final position (after "est</w>"):
-   [-1.2839, 1.1197, -1.4763, -0.7382]
-```
+## Practise
 
-Projecting that final hidden vector back through the *same tied* embedding table used in step 2, then softmax:
-
-```text
-5. logits:  [0.3585, 1.6070, 0.6746, 0.8445, 0.4250]
-   probabilities:
-     low:      0.1169
-     est</w>:  0.4075   ← highest
-     er</w>:   0.1604
-     new:      0.1901
-     wid:      0.1250
-```
-
-The model's top prediction after "lowest" is `est</w>` itself — not a meaningful prediction (the weights here are untrained, small random numbers), but a complete, working pipeline: a word the BPE merges never saw during training was still tokenized sensibly, embedded, positioned, transformed through a full attention-and-feed-forward block, and turned into a genuine probability distribution over the vocabulary, using nothing but the pieces this subject built one at a time.
-
-## Bench
-
-```bench
-id: nn-capstone-transformer
-title: One phrase, the whole pipeline
-fallback: Trace a word through tokenization, embedding, one transformer block and the output projection, watching each stage's output in turn.
-```
-
-**Try this**
-
-1. Step through each stage and watch the vectors (or tokens, or probabilities) change.
-2. Try a different word and see how its tokenization and final prediction differ.
-3. Compare the final probabilities' spread — notice how flat they are with untrained, random weights.
-
-**What you should notice:** every stage's output is exactly consistent with that stage's own topic earlier in this subject — nothing here is special-cased for this capstone; it's the same functions, called in sequence.
-
-## Where it appears in AI
-
-* **This is, structurally, exactly what a real transformer does on every input** — the only difference from a production model is scale (far more layers, far wider vectors, trained weights) and the specific architectural variants (RoPE instead of simple positions, RMSNorm, gated feed-forward) covered as options earlier in this subject.
-* **It demonstrates this subject's central claim**: a transformer is not one monolithic mechanism, but a composition of independently-understandable pieces, each doing one job, stacked and connected in a fixed, learnable pattern.
-* **From here, [[LLMs|training this pipeline on real data at real scale]]**, generating many tokens autoregressively, and grounding it in retrieved documents or tool use are the next subjects' jobs — this subject's job was the architecture itself.
-
-## Common pitfalls
-
-* **Expecting a meaningful prediction from untrained weights.** The point of this worked example is that the *pipeline* works correctly end to end, not that small random weights produce useful output.
-* **Assuming a real transformer differs structurally from this capstone.** It doesn't — more layers, wider vectors, and trained weights are scale and training differences, not architectural ones.
-* **Forgetting the tied embedding table is used in both directions.** The same matrix that looked up "low" and "est</w>" at the start is the matrix the final hidden vector is projected back through at the end.
-
-## Quick check
-
-<details><summary>1. What are the five stages this capstone traces a phrase through, in order?</summary>
-Tokenization, scaled embedding lookup, adding positional information, one transformer block (attention and feed-forward, each with residual connections and normalization), and output projection through the tied embedding table followed by softmax.
-</details>
-
-<details><summary>2. Why was the word "lowest" specifically chosen for this worked example?</summary>
-It was never part of the BPE training corpus, so successfully tokenizing and processing it demonstrates the pipeline generalizing to unseen input, not just replaying memorized training examples.
-</details>
-
-<details><summary>3. What does this capstone's result demonstrate about the subject's topics as a whole?</summary>
-That the individually-verified pieces — tokenization, embedding scaling, the transformer block, and tied weights — genuinely compose into one working pipeline, with each stage's output consistent with what its own topic claimed.
+<details><summary>Why check the cache against the uncached model?</summary>
+Cache bugs give plausible but wrong text, which is hard to notice by reading it.
 </details>
 
 ## Key terms
 
-* **Pipeline:** the ordered sequence of stages — tokenization, embedding, transformer blocks, output projection — that turns raw text into a prediction.
-* **End-to-end:** covering every stage from raw input to final output, with no stage skipped or special-cased.
-* **Untrained weights:** randomly initialized parameters, used here to verify the pipeline's mechanics rather than to produce a meaningful prediction.
-
-## Related
-
-[[Byte Pair Encoding]] · [[Token Embeddings and Embedding Scaling]] · [[Weight Tying]] · [[Assembling One Transformer Block]]
+* **Greedy decoding:** always taking the most probable token.

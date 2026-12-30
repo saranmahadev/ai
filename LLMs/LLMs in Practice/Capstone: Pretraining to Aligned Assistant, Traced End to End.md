@@ -1,85 +1,173 @@
-Every stage this subject has covered — pretraining, fine-tuning, preference alignment, deployment — is usually described separately, with its own numbers and its own bench. This capstone follows one model through all four stages in order, reusing the exact same functions each earlier topic already verified, so the whole pipeline's numbers connect end to end.
+One model through every training stage: pretraining, supervised fine-tuning, preference optimisation, then deployment. It runs in a minute or two on a laptop.
 
-**You need:** [[Causal Language Modeling as a Pretraining Objective]], [[Supervised Fine-Tuning (SFT)|Supervised Fine-Tuning (SFT)]], [[Direct Preference Optimization (DPO)]], [[Cost and Latency of LLM APIs]].
+**You need:** [[A Fine-Tuning Walkthrough]], [[Direct Preference Optimization (DPO)]] and [[Cost and Latency of LLM APIs]].
 
-## The question it answers
+![Pretraining, then supervised fine-tuning, then preference optimisation, then serving.](_figures/stages.svg)
 
-"What does a model actually go through, in order, between raw pretraining and being a deployed, aligned assistant that costs money to run?" Four stages, each one this subject already covered in depth: pretraining on raw text with the causal language modeling objective; supervised fine-tuning on assistant-formatted demonstrations; preference alignment (via DPO, no separate reward model needed); and deployment behind an API, where every request now has a real cost and latency.
+## Predict first
 
-## Intuition
+After preference training for politeness, what happens to accuracy on cities that never appeared in an instruction example? Does a stronger push change your answer?
 
-A single cut of meat moves through butchering, seasoning, cooking and plating before it reaches a table — each stage transforms it further toward "a meal," and each stage has its own techniques worth understanding on their own. But watching the whole sequence happen to one piece, start to finish, makes clear how each stage's result becomes the next stage's starting point.
+## The program
 
-## Definition and notation
+20 capitals are stated in pretraining text. Instruction examples use 12 of them and give a short reply. Preference pairs favour the polite reply "it is france ." over "france .".
+
+```python no-run
+import copy, random
+import torch
+from torch import nn
+import torch.nn.functional as F
+
+torch.manual_seed(0); random.seed(0)
+CAPITALS = dict(pair.split(":") for pair in
+    "paris:france rome:italy cairo:egypt lima:peru oslo:norway tokyo:japan delhi:india "
+    "quito:ecuador dublin:ireland athens:greece madrid:spain berlin:germany ottawa:canada "
+    "hanoi:vietnam nairobi:kenya lisbon:portugal vienna:austria warsaw:poland bern:switzerland seoul:korea".split())
+CITIES = list(CAPITALS)
+TRAIN, TEST = CITIES[:12], CITIES[12:]                     # instruction examples cover only 12 cities
+
+TEMPLATES = ["{c} is the capital of {n} .", "people in {n} often visit {c} .", "{c} , in {n} , is a busy city .",
+             "the country that has {c} is {n} .", "which country has {c} ? it is {n} .", "{n} has the city {c} ."]
+pretrain = [t.format(c=c, n=n) for c, n in CAPITALS.items() for t in TEMPLATES]
+question = lambda c: f"user : which country has {c} ? bot :"
+sft_data = [f"{question(c)} {CAPITALS[c]} ." for c in TRAIN]
+
+words = sorted({w for s in pretrain + sft_data + [question(c) for c in CITIES] for w in s.split()})
+stoi = {w: i for i, w in enumerate(words)}
+encode = lambda s: [stoi[w] for w in s.split()]
+
+class Tiny(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.tok, self.pos = nn.Embedding(len(words), 64), nn.Embedding(16, 64)
+        layer = nn.TransformerEncoderLayer(64, 4, 128, dropout=0.0, batch_first=True, norm_first=True)
+        self.body = nn.TransformerEncoder(layer, 2, enable_nested_tensor=False)
+        self.out = nn.Linear(64, len(words))
+
+    def forward(self, ids):
+        n = ids.shape[1]
+        mask = torch.ones(n, n, dtype=torch.bool).triu(1)
+        return self.out(self.body(self.tok(ids) + self.pos(torch.arange(n)), mask=mask))
+
+def train(model, sentences, steps, lr, answer_only=False):
+    opt = torch.optim.AdamW(model.parameters(), lr=lr)
+    for _ in range(steps):
+        batch = [encode(s) for s in random.sample(sentences, min(8, len(sentences)))]
+        width = max(map(len, batch))
+        x = torch.tensor([b + [0] * (width - len(b)) for b in batch])
+        target = torch.full((len(batch), width - 1), -100)          # -100 means "no loss here"
+        for i, b in enumerate(batch):
+            first = b.index(stoi["bot"]) + 1 if answer_only else 0  # SFT: score only the reply
+            target[i, first:len(b) - 1] = x[i, first + 1:len(b)]
+        loss = F.cross_entropy(model(x[:, :-1]).flatten(0, 1), target.flatten())
+        opt.zero_grad(); loss.backward(); opt.step()
+
+@torch.no_grad()
+def answer(model, city):
+    return words[model(torch.tensor([encode(question(city))]))[0, -1].argmax()]
+
+def score(model, cities):
+    return f"{sum(answer(model, c) == CAPITALS[c] for c in cities):2}/{len(cities)}"
+
+def log_prob(model, prompt, reply):
+    """Log-probability of a whole reply, given its prompt."""
+    ids = torch.tensor([encode(prompt + " " + reply)])
+    start = len(encode(prompt))
+    return model(ids[:, :-1]).log_softmax(-1)[0, start - 1:].gather(1, ids[0, start:, None]).sum()
+
+def dpo(model, cities, beta, steps=150):
+    """Prefer the polite reply "it is france ." to the short "france ." without any reward model."""
+    reference = copy.deepcopy(model).requires_grad_(False)
+    opt = torch.optim.AdamW(model.parameters(), lr=3e-4)
+    for _ in range(steps):
+        losses = []
+        for c in random.sample(cities, 8):
+            q, good, bad = question(c), f"it is {CAPITALS[c]} .", f"{CAPITALS[c]} ."
+            margin = (log_prob(model, q, good) - log_prob(reference, q, good)) - (log_prob(model, q, bad) - log_prob(reference, q, bad))
+            losses.append(-F.logsigmoid(beta * margin))
+        loss = torch.stack(losses).mean()
+        opt.zero_grad(); loss.backward(); opt.step()
+
+@torch.no_grad()
+def reply(model, city):
+    ids, out = encode(question(city)), []
+    while len(out) < 6 and (not out or out[-1] != "."):
+        ids.append(model(torch.tensor([ids]))[0, -1].argmax().item())
+        out.append(words[ids[-1]])
+    return " ".join(out)
+
+def report(name, model, cities):
+    replies = [reply(model, c) for c in cities]
+    right = sum(CAPITALS[c] in r.split() for c, r in zip(cities, replies))
+    polite = sum(r.startswith("it is") for r in replies)
+    print(f"{name:11} correct {right:2}/{len(cities)}   polite {polite:2}/{len(cities)}   e.g. {replies[0]!r}")
+
+base = Tiny()
+train(base, pretrain, 1500, 3e-3)                        # stage 1: every next token counts
+sft = copy.deepcopy(base)
+random.seed(1); train(sft, sft_data, 100, 3e-4, answer_only=True)     # stage 2: only the reply counts
+gentle, strong = copy.deepcopy(sft), copy.deepcopy(sft)  # stage 3: preferences, two settings
+random.seed(2); dpo(gentle, TRAIN, beta=0.5)
+random.seed(2); dpo(strong, TRAIN, beta=0.05)
+
+for title, cities in (("cities used in instruction examples", TRAIN), ("cities never used in them", TEST)):
+    print(title)
+    for name, model in (("pretrained", base), ("+ SFT", sft), ("DPO β=0.5", gentle), ("DPO β=0.05", strong)):
+        report(name, model, cities)
+```
 
 ```text
-stage 1: pretraining        — clmLoss over raw text, teacher forcing
-stage 2: SFT                — same clmLoss objective, over assistant-formatted data
-stage 3: DPO alignment      — dpoStep, raising P(preferred) relative to a reference model
-stage 4: deployment         — apiCostLatency, pricing and timing a real request
+cities used in instruction examples
+pretrained  correct  0/12   polite  0/12   e.g. '.'
++ SFT       correct 12/12   polite  0/12   e.g. 'france .'
+DPO β=0.5   correct 12/12   polite  0/12   e.g. 'france .'
+DPO β=0.05  correct 11/12   polite 12/12   e.g. 'it is france .'
+cities never used in them
+pretrained  correct  0/8   polite  0/8   e.g. '.'
++ SFT       correct  4/8   polite  0/8   e.g. 'ireland .'
+DPO β=0.5   correct  5/8   polite  0/8   e.g. 'canada .'
+DPO β=0.05  correct  0/8   polite  8/8   e.g. 'it is ireland .'
 ```
 
-## A worked example
+## Read the table
 
-Reusing the exact logits and parameters already verified in this subject's own topics:
+* **Pretrained:** knows the facts, does not answer questions.
+* **+ SFT:** answers in the taught format, and carries some knowledge to unseen cities.
+* **DPO, β = 0.5:** strong pull to the reference; the style does not change.
+* **DPO, β = 0.05:** polite everywhere, **including unseen cities**, and wrong about them. The style was optimised and the facts were not protected.
 
-```text
-stage 1 (pretraining):  mean CLM loss = 1.9348
-stage 2 (SFT):           mean CLM loss = 0.2670   (same objective, assistant-formatted data)
-stage 3 (DPO, 5 steps):  P(preferred response) rises from 0.310 to 0.484
-stage 4 (deployment):    an 80-token prompt + 120-token reply → cost $0.00204, latency 2.54s
+That last row is the trade-off to watch in real alignment work: measure what you optimised **and** what you did not. A toy with one run of each; the direction, not the numbers, is the lesson.
+
+## Why unseen cities suffered
+
+The preference pairs were built from the taught format. At β = 0.05 the model may move far from where SFT left it, and it learns "say the polite phrase" much more strongly than "say the right city after it". For cities it only knew from pretraining, the link was weak and the push overwrote it: 4 of 8 became 0 of 8. At β = 0.5 the model stays close, keeps its knowledge and learns no new style. Neither setting is good, which is the point: real projects search between them and watch a held-out set while doing so.
+
+## Deployment
+
+```python
+words_in, words_out, requests = 6, 4, 1_000_000                       # tokens per request
+parameters = 100_000                                                  # about this model's size
+print(f"weights: {parameters * 2 / 1e3:.0f} KB at 16-bit")
+print(f"a million requests: {requests * (words_in + words_out):,} tokens")
 ```
 
-The loss dropping nearly 7× from pretraining to SFT reflects the model learning to produce assistant-style responses specifically, on top of general language modeling. The DPO step then reshapes *preferences* among already-fluent responses, not fluency itself — P(preferred) rising from 0.310 to 0.484 after only 5 steps, with no reward model and no RL loop. The resulting model is then just as subject to per-request cost and latency as any other deployed API.
-
-## Bench
-
-```bench
-id: capstone-pretrain-to-assistant
-title: One model, through every stage of this subject
-fallback: Step through pretraining, SFT, DPO alignment and deployment and watch each stage's own verified numbers connect.
+```output
+weights: 200 KB at 16-bit
+a million requests: 10,000,000 tokens
 ```
 
-**Try this**
+## Extend it
 
-1. Step through all four stages in order and read each stage's own number.
-2. Compare how large the loss drop is from pretraining to SFT against how large the probability shift is from DPO — notice they're not measuring the same kind of quantity.
-3. Reset and think about which stage, if skipped, would leave the model least usable as a deployed assistant.
+1. Add replay of pretraining sentences during DPO. Does accuracy survive?
+2. Try other values of β and plot politeness against accuracy.
+3. Add a guardrail: refuse cities not in the list.
 
-**What you should notice:** each stage's number was independently verified earlier in this subject — this capstone doesn't introduce new mechanics, it chains the same four mechanisms together in the order they actually happen.
+## Practise
 
-## Where it appears in AI
-
-* **Stage 1 reuses [[Causal Language Modeling as a Pretraining Objective]] exactly**, stage 2 reuses [[Supervised Fine-Tuning (SFT)|SFT]]'s own worked example, stage 3 reuses [[Direct Preference Optimization (DPO)]]'s own worked example, and stage 4 reuses [[Cost and Latency of LLM APIs]]'s formula — nothing here is new mechanics, only the ordering.
-* **Skipping stage 2 or 3 is exactly what distinguishes a base (pretrained-only) model from an instruction-tuned, aligned assistant** — the gap between them is precisely these two stages.
-* **Everything downstream of stage 4 — [[Choosing a Model for a Task]], [[Guardrails and Deployment-Time Safety Filters]] — assumes a model has already been through all three earlier stages.**
-
-## Common pitfalls
-
-* **Treating these four stages as interchangeable or reorderable.** Each stage assumes the previous one already happened — SFT assumes a pretrained model, DPO assumes an SFT'd model that can already produce fluent, on-format responses to have preferences *between*.
-* **Expecting the loss numbers from stage 1 and 2 to be directly comparable to the probability numbers from stage 3.** They measure genuinely different things (next-token prediction accuracy vs. relative preference between two full responses) — the capstone's point is the pipeline's structure, not a single unified metric.
-* **Forgetting that stage 4's cost and latency apply to the final, fully-trained model** — all the training cost in stages 1 through 3 is separate, one-time, and far larger than any single deployment-time request.
-
-## Quick check
-
-<details><summary>1. Why does the loss number drop so much more between pretraining and SFT than between any two other adjacent stages?</summary>
-Pretraining and SFT use the same loss (next-token prediction via teacher forcing), so their numbers are directly comparable, and the drop from 1.9348 to 0.2670 reflects the model learning to reliably produce exactly the assistant-formatted tokens it's now being trained on — a large, measurable jump on the same scale.
-</details>
-
-<details><summary>2. What would be missing from a model that went through stage 1 and stage 2, but skipped stage 3?</summary>
-It would be instruction-following and fluent in assistant format, but it wouldn't have been shaped toward human preferences among its own possible responses — it could still produce responses a person would rate as unhelpful, unsafe or low-quality relative to alternatives it could have generated.
-</details>
-
-<details><summary>3. Does stage 4's deployment cost reflect the cost of training the model through stages 1 to 3?</summary>
-No — stage 4's cost and latency are purely per-request, incurred every time the already-trained model is called; the training cost in stages 1 through 3 is a separate, one-time (or periodically repeated) cost, far larger in absolute terms.
+<details><summary>Which row would a test on instruction cities alone have misled you about?</summary>
+β = 0.05: 11 of 12 correct there, 0 of 8 elsewhere.
 </details>
 
 ## Key terms
 
-* **End-to-end pipeline:** the full sequence a model goes through from raw pretraining to a deployed, usable assistant.
-* **Stage-specific objective:** the particular loss or update rule that defines what a given training stage is actually optimizing for.
-* **Deployment-time cost:** the per-request cost and latency incurred once a model is serving live traffic, separate from however it was trained.
-
-## Related
-
-[[Direct Preference Optimization (DPO)]] · [[Supervised Fine-Tuning (SFT)|Supervised Fine-Tuning (SFT)]] · [[Cost and Latency of LLM APIs]]
+* **Alignment:** making behaviour match what is wanted, not only what was measured.

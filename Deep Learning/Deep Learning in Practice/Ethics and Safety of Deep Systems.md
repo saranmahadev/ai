@@ -1,88 +1,111 @@
-[[Where AI Goes Wrong]] and [[Fairness Metrics]] cover risks shared across machine learning generally. Deep learning adds a few risks that are specific to it — mostly consequences of scale, of how deep networks tend to memorise, and of what generative models in particular can now produce.
+Deep systems bring particular risks: they can **memorise** training data, fail confidently on unfamiliar input, hide why they decide, and be attacked.
 
 **You need:** [[Where AI Goes Wrong]] and [[Fairness Metrics]].
 
-## The question it answers
+## Why overfitting is a privacy matter
 
-"What risks does deep learning specifically add, beyond the bias and fairness concerns that apply to machine learning broadly?" A handful of things scale and memorisation make distinctive: privacy leakage through overfitting, synthetic content convincing enough to deceive at scale, and the sheer compute cost of training and running the largest models.
+A model is usually more confident on examples it trained on. Anyone who can see its confidence can use that to guess who was in the data, and membership alone can reveal something sensitive, such as having been a patient.
 
-## Intuition: memorisation as a privacy leak, not just an accuracy problem
+## Memorisation leaks information
 
-[[Overfitting and Double Descent|Overfitting]] is usually framed purely as an accuracy problem — the model does worse on new data. But a model that has memorised specific training examples unusually well is *also* leaking information: an attacker probing the model's confidence can sometimes guess, with real accuracy, whether a particular record was in the training set at all — a genuine privacy concern when that training data is sensitive (medical records, private messages, anything someone didn't expect to be guessable from a trained model's behaviour).
+A model that fits its training data too well behaves differently on it. An outsider can exploit that to guess **whether a person's record was used** (a membership inference attack, [Shokri and others, 2016](https://arxiv.org/abs/1610.05820)).
 
-## Definitions
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+digits = load_digits()
+X, y = digits.data / 16.0, digits.target
+rng = np.random.default_rng(0)
+order = rng.permutation(len(y))
+tr, te = order[:1200], order[1200:]
 
-```text
-membership inference attack:   guess whether a specific record was in the training set,
-                                by exploiting a model's tendency to behave differently
-                                (e.g. much lower loss, higher confidence) on examples it was trained on
+class Net:
+    """A small ReLU network trained with Adam. `linear` lists hidden layers that skip the ReLU."""
+    def __init__(self, sizes, seed=0, linear=()):
+        r = np.random.default_rng(seed)
+        self.W = [r.normal(0, np.sqrt(2 / a), (a, b)) for a, b in zip(sizes, sizes[1:])]
+        self.B = [np.zeros(b) for b in sizes[1:]]
+        self.linear, self.state, self.t = set(linear) | {len(self.W) - 1}, {}, 0
 
-generative misuse:              using a generative model's realistic output (deepfakes,
-                                 synthetic text or images) to deceive, impersonate or defraud
+    def forward(self, x):
+        self.hs = [x]
+        for i, (W, B) in enumerate(zip(self.W, self.B)):
+            z = self.hs[-1] @ W + B
+            self.hs.append(z if i in self.linear else np.maximum(z, 0))
+        return self.hs[-1]
 
-compute/energy cost:            training (and running, at scale) very large models consumes
-                                 real, substantial compute and energy
+    def step(self, d, lr=0.003, frozen=0):               # d is the loss gradient at the output
+        self.t += 1
+        for i in range(len(self.W) - 1, -1, -1):
+            grads = (self.hs[i].T @ d, d.sum(0))
+            if i:
+                d = d @ self.W[i].T
+                if i - 1 not in self.linear:
+                    d = d * (self.hs[i] > 0)
+            if i < frozen:
+                continue
+            for j, (p, g) in enumerate(zip((self.W[i], self.B[i]), grads)):
+                m, v = self.state.get((i, j), (0, 0))
+                m, v = 0.9 * m + 0.1 * g, 0.999 * v + 0.001 * g * g
+                self.state[i, j] = (m, v)
+                p -= lr * (m / (1 - 0.9 ** self.t)) / (np.sqrt(v / (1 - 0.999 ** self.t)) + 1e-8)
+
+def softmax(z):
+    e = np.exp(z - z.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
+
+def fit_classifier(net, x, t, steps, lr=0.003, frozen=0):
+    for _ in range(steps):
+        rows = rng.integers(0, len(t), 32)
+        p = softmax(net.forward(x[rows]))
+        p[np.arange(32), t[rows]] -= 1
+        net.step(p / 32, lr, frozen)
+
+noisy_labels = y.copy()
+flip = rng.random(len(y)) < 0.3
+noisy_labels[flip] = rng.integers(0, 10, flip.sum())
+members, outsiders = tr[:200], te[:200]
+
+for name, steps in (("stopped early", 100), ("trained long", 4000)):
+    m = Net([64, 256, 10])
+    fit_classifier(m, X[members], noisy_labels[members], steps)
+    def confidence(rows):
+        return softmax(m.forward(X[rows]))[np.arange(len(rows)), noisy_labels[rows]]
+    a, b = confidence(members), confidence(outsiders)
+    cut = np.median(np.r_[a, b])
+    guess = (np.sum(a > cut) + np.sum(b <= cut)) / 400
+    print(f"{name:13}: attacker right {guess:.0%} of the time (50% is guessing)")
 ```
 
-## A worked example
-
-The [[Overfitting and Double Descent|double-descent worked example]]'s interpolation-threshold model (exactly `p = n` features) fits its training data *exactly* — training error of essentially zero — while its test error on new data was measured at over 160. That gap is not just a performance problem:
-
-```text
-training-set example:  loss ≈ 0          (fit exactly, by construction at this threshold)
-held-out example:      loss ≈ 160+       (test error measured for this same model)
+```output
+stopped early: attacker right 62% of the time (50% is guessing)
+trained long : attacker right 88% of the time (50% is guessing)
 ```
 
-An attacker who can query this model's loss (or confidence) on a specific record, without knowing whether it was in the training set, could exploit exactly this gap: a suspiciously near-zero loss is a strong signal the record was seen during training — the same overfitting behaviour that hurts accuracy is, here, also a privacy leak.
+Less overfitting means less leakage. **Differential privacy** ([DP-SGD, 2016](https://arxiv.org/abs/1607.00133)) gives a formal limit, at some cost in accuracy. Large models can also repeat training text verbatim ([Carlini and others, 2020](https://arxiv.org/abs/2012.07805)).
 
-## Bench
+## Reading the two attackers
 
-```bench
-id: membership-gap
-title: The confidence gap overfitting leaves behind
-fallback: Adjustable training-set loss and held-out loss values. See how large a gap between them would be, and how that gap could be exploited to guess whether a record was in the training set.
-```
+Against the early-stopped model the attacker is right 62% of the time, only somewhat better than a coin. Against the model trained long, 88%. The same practice that improves test accuracy also reduces leakage, though it does not remove it.
 
-**Try this**
+## Other risks and responses
 
-1. Set training loss near zero and held-out loss much higher, and note the gap size.
-2. Narrow the gap (as a well-regularised model would) and see the privacy risk shrink correspondingly.
-3. Think about what kinds of training data would make this risk most serious.
+| Risk | Responses |
+| --- | --- |
+| unfair errors across groups | measure by group, improve data, review use |
+| confident on unfamiliar input | detect drift, allow abstaining, keep a human in the loop |
+| attacks and misuse | testing, access limits, monitoring |
+| opacity | documentation ([model cards](https://arxiv.org/abs/1810.03993)), interpretability, appeal routes |
+| energy and cost | right-size the model, report compute |
 
-**What you should notice:** regularisation techniques from earlier in this subject (dropout, data augmentation, early stopping) that reduce overfitting also, as a side effect, reduce this particular privacy risk — the two problems share a root cause.
+Ask before building: who is affected, what happens when it is wrong, and can they contest it? [NIST's AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework) gives a structure.
 
-## Where it appears in AI
+## Practise
 
-* **Differential privacy**, a technique not covered in depth here, adds carefully calibrated noise during training specifically to limit how much any single training example can be inferred from the trained model afterward.
-* **Deepfake detection** has become its own active research area, directly in response to how convincing generative models' output has become (see [[Generative Adversarial Networks]] and [[Diffusion Models]]).
-* **Training large models' compute and energy cost** has become a factor organisations explicitly weigh (and sometimes report) alongside accuracy when deciding how large a model to train.
-
-## Common pitfalls
-
-* **Treating deep-learning-specific risks as separate from, rather than layered on top of, general ML fairness and bias concerns.** Both apply simultaneously to any deployed deep system.
-* **Assuming only enormous models carry these risks.** Membership inference and overfitting-related privacy leakage can appear at much smaller scales too, wherever a model memorises its training data unusually well.
-* **Treating "the model is very accurate" as evidence it is also safe or fair.** Accuracy, privacy, robustness and fairness are different properties, and a model can score well on one while failing badly on another.
-
-## Quick check
-
-<details><summary>1. What is a membership inference attack trying to determine?</summary>
-Whether a specific record was part of a model's training data, typically by exploiting the model's tendency to behave differently (lower loss, higher confidence) on examples it was trained on.
-</details>
-
-<details><summary>2. Why does reducing overfitting also tend to reduce membership-inference risk?</summary>
-Both problems share the same root cause — a model behaving unusually differently on training examples versus new ones — so regularisation techniques that narrow that gap help with both at once.
-</details>
-
-<details><summary>3. What is one deep-learning-specific risk that doesn't apply to classical, non-generative machine learning models in the same way?</summary>
-Generative misuse — using a model's realistic synthetic output (deepfakes, fabricated text or images) to deceive, impersonate or defraud, which plain classifiers don't produce.
+<details><summary>Why does early stopping help privacy?</summary>
+The model memorises less, so members look like non-members.
 </details>
 
 ## Key terms
 
-* **Membership inference attack:** inferring whether a specific record was in a model's training data.
-* **Generative misuse:** using a generative model's realistic output to deceive or defraud.
-* **Differential privacy:** training techniques that limit how much any single training example can be inferred from a trained model.
-
-## Related
-
-[[Where AI Goes Wrong]] · [[Fairness Metrics]] · [[Interpretability and Attribution]] · [[Adversarial Examples and Robustness]]
+* **Membership inference:** guessing whether a record was in the training data.

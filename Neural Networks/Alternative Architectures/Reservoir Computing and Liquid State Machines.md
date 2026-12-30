@@ -1,83 +1,78 @@
-[[Radial Basis Function Networks|The previous topic]] fixed the hidden layer's *placement* and solved for the output. Reservoir computing goes a step further for sequences: fix an entire recurrent network's weights at random — never train them at all — and train only a linear readout on top of whatever rich, time-mixing dynamics the fixed network produces.
+Take a recurrent network with **random, fixed** connections and train only a linear readout. The reservoir keeps a rich echo of the recent past; the readout picks out what is needed.
 
-**You need:** [[Radial Basis Function Networks]], [[Recurrent Neural Networks]].
+**You need:** [[Radial Basis Function Networks]] and [[Recurrent Neural Networks]].
 
-## The question it answers
+![An input drives a fixed random recurrent network; only the connections to the output are trained.](_figures/reservoir.svg)
 
-"Must a recurrent network's weights be trained to make it usefully encode a sequence's history?" No — a large, fixed, randomly-wired recurrent network (the **reservoir**) already mixes an input sequence's recent history into a rich, high-dimensional, nonlinear snapshot at every time step. Training only a simple linear readout on top of that snapshot is often enough, because the hard part — nonlinearly combining several recent inputs — was already done by the untrained reservoir's own dynamics.
+## The pond picture
 
-## Intuition
+Throw stones into a pond. The ripples at any moment carry traces of the last few stones, mixed together. You do not control the water; you only learn how to read the ripples.
 
-Drop a stone into a pond and watch the ripples. The pond's surface at any moment reflects not just the stone that just landed, but an echo of every recent splash, all mixed together by the water's own physics — no training involved, just physical dynamics with memory. A reservoir is the same idea computationally: feed a sequence in, let a fixed, recurrent network "slosh" that input through its untrained connections, and read the current ripple pattern as a rich summary of recent history. The name **liquid state machine** makes this metaphor explicit, usually built from spiking neurons; **echo state network** is the equivalent built from more ordinary continuous units.
+## Echo state networks
 
-## Definition and notation
+$$h_t = \tanh(W h_{t-1} + W_{\text{in}} x_t), \qquad y_t = w \cdot h_t$$
 
-```text
-h(t) = tanh( W_in · u(t) + W_rec · h(t−1) )      — fixed, never trained
-y(t) = W_out · h(t)                               — the only part that is trained, by least squares
+Only w is learned, by least squares. W is scaled so that old inputs fade.
+
+## Can it remember and combine?
+
+The task: output x(t−1) × x(t−2), which needs memory **and** a non-linear combination.
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+u = rng.uniform(-1, 1, 3000)
+target = np.r_[0, 0, u[1:-1] * u[:-2]]
+
+N = 100
+W = rng.normal(0, 1, (N, N))
+W *= 0.8 / np.abs(np.linalg.eigvals(W)).max()          # spectral radius below 1
+win = rng.uniform(-1, 1, N)
+def run(bias):
+    h, H = np.zeros(N), []
+    for x in u:
+        h = np.tanh(W @ h + win * x + bias)
+        H.append(h)
+    return np.array(H)
+
+def error(features):
+    A = np.c_[features, np.ones(len(u))]
+    w = np.linalg.lstsq(A[100:2000], target[100:2000], rcond=None)[0]
+    return np.mean((A[2000:] @ w - target[2000:]) ** 2) / np.var(target)
+
+print(f"current input only:        {error(u[:, None]):.3f}")
+print(f"reservoir without biases:  {error(run(0)):.3f}")
+print(f"reservoir with biases:     {error(run(rng.uniform(-1, 1, N))):.3f}")
 ```
 
-`W_rec`'s scale is kept below a stability threshold (its largest eigenvalue magnitude, the **spectral radius**, below roughly 1) so the reservoir's "ripples" fade rather than explode over time. Because `y(t)` is linear in `W_out`, fitting it to target outputs is the same kind of least-squares problem as [[Radial Basis Function Networks|the previous topic's]] output layer — just reading off a snapshot of the reservoir's state at each time step instead of a Gaussian bump's response.
-
-## A worked example
-
-An 8-unit random reservoir (spectral radius `0.9`), driven by a random binary sequence `u(t) ∈ {0, 1}`, trained to predict the **temporal XOR** `y(t) = u(t−1) XOR u(t−2)` — a target that needs both a two-step memory and a nonlinear combination of what it remembers:
-
-```text
-reservoir + linear readout:     85% accuracy on 290 test points
-linear readout on raw [u(t−1), u(t−2)] directly (no reservoir at all): 33% accuracy
+```output
+current input only:        0.949
+reservoir without biases:  0.994
+reservoir with biases:     0.008
 ```
 
-The raw-input baseline fails for exactly the reason [[The Perceptron|a single linear unit]] fails on ordinary XOR — the target isn't linearly separable in those two delayed inputs. The reservoir's own nonlinear, recurrent mixing turns those same two bits of history into a higher-dimensional representation where a linear readout finally works well — with not a single one of the reservoir's own weights ever trained.
-
-## Bench
+The error is relative to always guessing the mean (1.0). Without biases, `tanh` units are odd functions: flipping every input flips every state, so a readout can never produce a product such as this, which does not flip. One random bias per unit fixes it. Training was still a single linear solve.
 
 ```bench
 id: reservoir-xor
-title: A fixed, random reservoir solves temporal XOR
-fallback: Feed a random binary sequence through a fixed random reservoir, train only a linear readout to predict the XOR of the two previous inputs, and compare its accuracy against a linear readout on the raw delayed inputs alone.
+title: A random reservoir
+fallback: Change the reservoir's strength and see how well the readout recovers a delayed combination.
 ```
 
-**Try this**
+## Why the scaling of W matters
 
-1. Compare the reservoir readout's accuracy against the raw-input baseline on the same sequence.
-2. Change the reservoir's spectral radius and see accuracy change as the dynamics become more or less stable.
-3. Shrink the reservoir to 2–3 units and see how much accuracy depends on reservoir size.
+If the recurrent weights are too large, ripples grow and drown the input in the network's own noise. If too small, they die at once and nothing is remembered. Useful reservoirs sit where past inputs fade gradually.
 
-**What you should notice:** none of the reservoir's own connections were ever adjusted to solve this specific task — the same fixed, random dynamics that make it good at temporal XOR were in place before training started.
+## Liquid state machines
 
-## Where it appears in AI
+The same idea with spiking neurons ([Maass and others, 2002](https://doi.org/10.1162/089976602760407955)); echo state networks are due to Jaeger (2001). Reservoirs can even be physical: a circuit or a material, with only the readout in software.
 
-* **It is a genuinely different route to handling sequences** than training a [[Recurrent Neural Networks|recurrent network]] end to end with backpropagation through time — all of the "remembering" happens for free, in untrained dynamics.
-* **Liquid state machines connect this directly to [[Spiking Neural Networks]]**: a reservoir of spiking neurons gives the same idea a biologically-motivated substrate, with the same untrained-core, trained-readout structure.
-* **It is a practical choice when training the recurrent core is expensive or unnecessary** — a fast linear readout is far cheaper than backpropagation through time, and sometimes performs nearly as well on tasks with modest memory demands.
+## Practise
 
-## Common pitfalls
-
-* **Setting the spectral radius above 1.** The reservoir's internal dynamics can grow unbounded instead of settling into a stable, input-driven pattern, destroying the "echo" property the whole method depends on.
-* **Expecting a reservoir to outperform a fully-trained recurrent network on every task.** It trades some task-specific performance for near-zero training cost; harder tasks often still benefit from training the recurrent weights.
-* **Confusing "untrained" with "doesn't matter."** The reservoir's size, connectivity, and spectral radius are still hyperparameters that strongly affect how well the fixed dynamics suit a given task.
-
-## Quick check
-
-<details><summary>1. Which part of a reservoir computing model is trained, and which part is fixed?</summary>
-Only the final linear readout is trained; the recurrent reservoir's own weights are fixed at random and never adjusted.
-</details>
-
-<details><summary>2. In the worked example, why did the linear readout on raw delayed inputs perform so much worse than the reservoir readout?</summary>
-Temporal XOR is not linearly separable in the raw `[u(t−1), u(t−2)]` inputs, the same reason ordinary XOR defeats a single linear unit; the reservoir's nonlinear recurrent mixing created a representation where a linear readout could finally separate the classes.
-</details>
-
-<details><summary>3. What does the spectral radius control, and why does it need to stay below roughly 1?</summary>
-It controls how strongly the reservoir's own state feeds back into itself; keeping it below about 1 keeps the dynamics stable so recent inputs fade out smoothly instead of the state growing without bound.
+<details><summary>Why keep the spectral radius below about one?</summary>
+So the influence of old inputs dies away instead of building up.
 </details>
 
 ## Key terms
 
-* **Reservoir:** a large, fixed, randomly-wired recurrent network whose dynamics are never trained.
-* **Readout:** the trained linear layer mapping the reservoir's current state to the desired output.
-* **Spectral radius:** the largest eigenvalue magnitude of the reservoir's recurrent weight matrix, kept below roughly 1 for stable dynamics.
-
-## Related
-
-[[Radial Basis Function Networks]] · [[Recurrent Neural Networks]] · [[Extreme Learning Machines]] · [[Spiking Neural Networks]]
+* **Readout:** the trained output layer.

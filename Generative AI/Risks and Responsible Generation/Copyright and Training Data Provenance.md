@@ -1,87 +1,66 @@
-A generative model's training data came from somewhere — and the question of whether that content was licensed, consented to, or even known about by the people who created it is one that measurement, at least, can help with directly, even if the legal and ethical answers are much harder.
+Models learn from enormous amounts of text and images, much of it protected by copyright. What is allowed is being decided now, and differs by country.
 
 **You need:** [[n-gram Overlap Metrics (BLEU and ROUGE)]].
 
-## The question it answers
+*This lesson describes the position at the end of 2026. It is not legal advice.*
 
-"How can you check whether generated content reproduces specific training material?" The most direct, mechanical check is **n-gram overlap detection**: compare the generated text's own word sequences against a known corpus, and see how much of it matches verbatim. A high overlap at long n-gram lengths is strong evidence of direct reproduction, not independent generation — exactly the kind of signal that matters for questions of data provenance and potential copyright exposure.
+## Why keep them apart
 
-## Intuition
+Training might be lawful while a particular output still infringes, and the reverse argument also arises. Users of a model can be responsible for what they publish, whatever the position on training.
 
-A short phrase matching between two texts is unremarkable — plenty of common short phrases appear everywhere, by coincidence. A long, exact, multi-word sequence matching is a different story: the longer the matching stretch, the less plausible it is that two independent pieces of writing would happen to share it by chance. This is the same logic a plagiarism checker uses, applied here to ask whether a model's generated output traces back to specific pieces of its training data.
+## Two separate questions
 
-## Definition and notation
+1. **Training:** may protected works be used to train?
+2. **Output:** does a particular output copy a protected work?
 
-```text
-overlap fraction at n-gram length n:
-  (number of the generated text's own n-grams that also appear in the
-   reference corpus) / (total n-grams in the generated text)
+## Decisions so far
+
+| Case | Outcome |
+| --- | --- |
+| Bartz v. Anthropic (US, district court, 2025) | training on books was fair use; keeping pirated copies was not; a $1.5 billion settlement was approved in 2026 |
+| Thomson Reuters v. Ross (US appeals court, September 2026) | using legal headnotes to build a competing, **non-generative** search tool was not fair use |
+| Getty v. Stability AI (England, High Court, November 2025) | the model was not itself an "infringing copy"; the question of training in the UK was not decided |
+
+Courts have decided particular facts, not a general rule. Many cases are open.
+
+In the EU, text and data mining is allowed unless rights holders opt out, and the AI Act requires general-purpose model providers to respect those opt-outs and publish a summary of training content.
+
+## Check output for copying
+
+```python
+def longest_shared(a, b):
+    a, b = a.split(), b.split()
+    best = 0
+    for i in range(len(a)):
+        for j in range(len(b)):
+            k = 0
+            while i + k < len(a) and j + k < len(b) and a[i + k] == b[j + k]:
+                k += 1
+            best = max(best, k)
+    return best
+
+source = "it was the best of times it was the worst of times"
+print(longest_shared("she said it was the best of times for trade", source), "words copied in a row")
 ```
 
-## A worked example
-
-Comparing two candidate texts against a short training-corpus snippet, at several n-gram lengths:
-
-```text
-training snippet: "it was the best of times it was the worst of times"
-
-verbatim copy:    "it was the best of times it was the worst of times"
-  n=3: 100% overlap    n=5: 100% overlap    n=8: 100% overlap
-
-original text:    "it was a cold and difficult winter that year"
-  n=3: 0% overlap      n=5: 0% overlap      n=8: 0% overlap
+```output
+6 words copied in a row
 ```
 
-The verbatim copy shows complete overlap at every tested n-gram length — exactly what you'd expect from a direct reproduction. The genuinely original text shows zero overlap at any length, despite starting with the same first two words ("it was"), because no *longer* sequence from it matches the training snippet at all.
+## Reading the copying check
 
-## Bench
+The check found six words in a row also present in a source. That is a prompt for a person to look, not a verdict: short common phrases match by chance, and copying with small changes is missed. Images need different comparisons.
 
-```bench
-id: overlap-provenance
-title: Checking for verbatim training-data overlap
-fallback: Compare a candidate text against a training-corpus snippet at different n-gram lengths and see how much verbatim overlap is detected.
-```
+## Provenance
 
-**Try this**
+Record where data came from, its licence and any opt-out. It cannot be reconstructed afterwards.
 
-1. Compare the verbatim copy's overlap at a short n-gram length versus a long one.
-2. Switch to the original text and watch the overlap drop to zero at every length.
-3. Consider what a moderate, partial overlap (neither 0% nor 100%) would suggest.
+## Practise
 
-**What you should notice:** overlap detection at longer n-gram lengths is a much stronger signal than overlap at short lengths — short matches are common by coincidence, long exact matches are not.
-
-## Where it appears in AI
-
-* **Training-data deduplication pipelines use exactly this kind of overlap check**, both to clean training corpora of near-duplicates and to audit whether a model's outputs reproduce specific source material.
-* **Legal and policy debates around generative AI training data turn substantially on exactly this question**: whether, and how often, a model's output reproduces identifiable, copyrighted source content rather than producing genuinely novel combinations.
-* **[[Memorization and Training Data Leakage|memorization]] is the mechanism behind this kind of overlap**: a model that has memorized a specific training sequence can reproduce it closely enough to register as high overlap, long after training.
-
-## Common pitfalls
-
-* **Treating any overlap as proof of copying.** Short, common phrases will overlap between unrelated texts purely by chance — the signal strengthens specifically as the matching n-gram length grows.
-* **Assuming zero measured overlap proves a model learned nothing from its training data.** A model can be heavily influenced by a source's style, structure, or ideas without reproducing any long verbatim sequence from it — overlap detection only catches the specific case of near-exact reproduction.
-* **Confusing a detection tool with a legal verdict.** Overlap measurement is evidence that can inform a copyright question; it isn't itself a determination of infringement, which depends on legal standards this note doesn't address.
-
-## Quick check
-
-<details><summary>1. Why is a long matching n-gram stronger evidence of direct reproduction than a short one?</summary>
-Short phrases can match between unrelated texts purely by coincidence; a long, exact, multi-word match is far less likely to occur by chance, making it stronger evidence of actual copying.
-</details>
-
-<details><summary>2. In the worked example, why did the "original text" show 0% overlap at every tested length despite sharing its first two words with the training snippet?</summary>
-Overlap is measured at the chosen n-gram length — sharing only the first two words means there's no matching 3-gram (or longer) sequence anywhere in the text, so overlap at n=3 and above is exactly zero.
-</details>
-
-<details><summary>3. Does overlap detection alone determine whether something is a copyright violation?</summary>
-No — it's a measurement tool that provides evidence relevant to such a question, but the actual determination depends on legal standards and context well beyond what n-gram overlap alone can establish.
+<details><summary>Does "publicly available" mean free to use?</summary>
+No. Being readable on the web does not remove copyright.
 </details>
 
 ## Key terms
 
-* **N-gram overlap detection:** comparing generated text's word sequences against a reference corpus to measure verbatim reproduction.
-* **Data provenance:** tracing what a model's training data consisted of and how it was obtained.
-* **Deduplication:** removing near-duplicate content from a training corpus, often using overlap-based detection.
-
-## Related
-
-[[n-gram Overlap Metrics (BLEU and ROUGE)]] · [[Memorization and Training Data Leakage]] · [[Watermarking and Synthetic Media Provenance]]
+* **Fair use:** a US doctrine permitting some unlicensed uses, decided case by case.

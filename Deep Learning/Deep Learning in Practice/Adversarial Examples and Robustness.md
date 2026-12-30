@@ -1,91 +1,142 @@
-[[Feature Visualization|Saliency]] measures how sensitive a prediction is to each input pixel — and that same sensitivity can be turned around and used *against* a model. An **adversarial example** is an input deliberately, minimally altered specifically to flip (or weaken) a prediction, often by a change too small for a human to even notice.
+A change too small to matter to a person can flip a network's answer, if it is chosen with the gradient.
 
 **You need:** [[Feature Visualization]] and [[Image Classification End to End]].
 
-## The question it answers
+## Why tiny changes add up
 
-"If a model is accurate on ordinary inputs, is it also robust to inputs someone has deliberately designed to fool it?" Not automatically — and the same gradient information that explains a prediction can be used, in reverse, to construct a small, targeted perturbation that meaningfully damages it.
+Each pixel moves by at most ε, invisible on its own. But every one of 64 moves in the direction that hurts, so their effects on the score add instead of cancelling, as random noise would. With a million pixels the total can be large while each change stays tiny.
 
-## Intuition: nudging every pixel exactly the wrong way, a little
+## The attack
 
-Saliency tells you, for each pixel, which direction nudging it would most *increase* a prediction's confidence. An adversarial attack does the opposite on purpose: nudge every pixel a small, fixed amount in whichever direction *decreases* that confidence instead — not a single dramatic change anywhere, but many small, carefully-aimed nudges across the whole input that add up to a real effect.
+The **fast gradient sign method** moves every pixel by ε in whichever direction raises the loss:
 
-## Definitions
+$$x' = x + \varepsilon\,\mathrm{sign}(\nabla_x L)$$
 
-```text
-Fast Gradient Sign Method (FGSM), schematically:
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+digits = load_digits()
+X, y = digits.data / 16.0, digits.target
+rng = np.random.default_rng(0)
+order = rng.permutation(len(y))
+tr, te = order[:1200], order[1200:]
 
-perturbation_i = −ε · sign(saliency_i)        (ε = a small step size, same for every pixel)
-adversarial input = original input + perturbation
+class Net:
+    """A small ReLU network trained with Adam. `linear` lists hidden layers that skip the ReLU."""
+    def __init__(self, sizes, seed=0, linear=()):
+        r = np.random.default_rng(seed)
+        self.W = [r.normal(0, np.sqrt(2 / a), (a, b)) for a, b in zip(sizes, sizes[1:])]
+        self.B = [np.zeros(b) for b in sizes[1:]]
+        self.linear, self.state, self.t = set(linear) | {len(self.W) - 1}, {}, 0
+
+    def forward(self, x):
+        self.hs = [x]
+        for i, (W, B) in enumerate(zip(self.W, self.B)):
+            z = self.hs[-1] @ W + B
+            self.hs.append(z if i in self.linear else np.maximum(z, 0))
+        return self.hs[-1]
+
+    def step(self, d, lr=0.003, frozen=0):               # d is the loss gradient at the output
+        self.t += 1
+        for i in range(len(self.W) - 1, -1, -1):
+            grads = (self.hs[i].T @ d, d.sum(0))
+            if i:
+                d = d @ self.W[i].T
+                if i - 1 not in self.linear:
+                    d = d * (self.hs[i] > 0)
+            if i < frozen:
+                continue
+            for j, (p, g) in enumerate(zip((self.W[i], self.B[i]), grads)):
+                m, v = self.state.get((i, j), (0, 0))
+                m, v = 0.9 * m + 0.1 * g, 0.999 * v + 0.001 * g * g
+                self.state[i, j] = (m, v)
+                p -= lr * (m / (1 - 0.9 ** self.t)) / (np.sqrt(v / (1 - 0.999 ** self.t)) + 1e-8)
+
+def softmax(z):
+    e = np.exp(z - z.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
+
+def fit_classifier(net, x, t, steps, lr=0.003, frozen=0):
+    for _ in range(steps):
+        rows = rng.integers(0, len(t), 32)
+        p = softmax(net.forward(x[rows]))
+        p[np.arange(32), t[rows]] -= 1
+        net.step(p / 32, lr, frozen)
+
+model = Net([64, 64, 10])
+fit_classifier(model, X[tr], y[tr], 2000)
+accuracy = lambda a, t: np.mean(model.forward(a).argmax(1) == t)
+
+def input_gradient(x, labels, of="loss"):
+    """Gradient of the loss (or of the true class score) with respect to the pixels."""
+    p = softmax(model.forward(x))
+    d = p - np.eye(10)[labels] if of == "loss" else np.eye(10)[labels]
+    for i in range(len(model.W) - 1, -1, -1):
+        d = d @ model.W[i].T
+        if i:
+            d = d * (model.hs[i] > 0)
+    return d
+
+def attack(a, t, eps):
+    return np.clip(a + eps * np.sign(input_gradient(a, t)), 0, 1)
+
+noise = rng.choice([-1.0, 1.0], X[te].shape)
+for eps in (0.0, 0.05, 0.1, 0.2):
+    print(f"ε={eps:.2f}: random noise {accuracy(np.clip(X[te] + eps * noise, 0, 1), y[te]):.2f}"
+          f"   chosen by gradient {accuracy(attack(X[te], y[te], eps), y[te]):.2f}")
 ```
 
-Using only the *sign* of each pixel's saliency (not its exact magnitude) means every pixel moves by the same small amount `ε`, in whichever direction hurts the prediction — a simple, fast, and often surprisingly effective attack.
-
-## A worked example
-
-Reusing [[Image Classification End to End|the toy CNN pipeline]]'s "corner" image and its class-0 probability (0.7311), apply an FGSM-style perturbation with `ε = 0.1`:
-
-```text
-original image:                 perturbed image (every pixel moved by ±0.1):
-0 0 0 0                          0.1  −0.1  −0.1   0.1
-0 0 0 0                          0.1  −0.1  −0.1   0.1
-0 0 1 1                          0.1  −0.1   0.9   1.1
-0 0 1 1                          0.1   0.1   0.9   0.9
-
-new prediction: class-0 probability = 0.4800     (down from 0.7311)
-drop = 0.2510
+```output
+ε=0.00: random noise 0.98   chosen by gradient 0.98
+ε=0.05: random noise 0.98   chosen by gradient 0.83
+ε=0.10: random noise 0.97   chosen by gradient 0.46
+ε=0.20: random noise 0.91   chosen by gradient 0.01
 ```
-
-Every pixel moved by at most 0.1 — a small, uniform nudge — yet the predicted probability dropped by about 25 percentage points, enough to flip which class the model would report as its top prediction if the two classes were close to begin with.
-
-## Bench
 
 ```bench
 id: adversarial-attack
-title: Nudging every pixel the wrong way
-fallback: The toy CNN pipeline's image and prediction, with an adjustable attack strength ε. See the perturbed image and how far the predicted probability drops as ε grows.
+title: Nudge every pixel
+fallback: Increase the size of a perturbation and watch the prediction change.
 ```
 
-**Try this**
+Random noise of the same size does little. The direction is everything: many tiny pushes add up.
 
-1. Start with ε = 0 (no attack) and confirm the prediction is unchanged.
-2. Increase ε gradually and watch the predicted probability fall.
-3. Compare how large a perturbation is needed here against how large a change a human would actually notice in a real image.
+## Defence by training on attacks
 
-**What you should notice:** the attack doesn't need to change any one pixel by very much — it needs to change *many* pixels, each a little, all in a coordinated direction computed from the model's own gradient.
+```python
+before = (accuracy(X[te], y[te]), accuracy(attack(X[te], y[te], 0.1), y[te]))
+for step in range(3000):
+    rows = tr[rng.integers(0, 1200, 32)]
+    batch = attack(X[rows], y[rows], 0.1) if step % 2 else X[rows]
+    p = softmax(model.forward(batch))
+    p[np.arange(32), y[rows]] -= 1
+    model.step(p / 32)
+after = (accuracy(X[te], y[te]), accuracy(attack(X[te], y[te], 0.1), y[te]))
+print(f"before: clean {before[0]:.2f}, attacked {before[1]:.2f}")
+print(f"after:  clean {after[0]:.2f}, attacked {after[1]:.2f}")
+```
 
-## Where it appears in AI
+```output
+before: clean 0.98, attacked 0.46
+after:  clean 0.99, attacked 0.86
+```
 
-* **Security-sensitive applications of deep learning** (fraud detection, content moderation, autonomous systems) must account for the possibility of deliberately adversarial inputs, not just naturally occurring errors.
-* **Adversarial training**, not covered in full depth here, trains directly on adversarial examples generated during training, to make the model more robust to this kind of attack.
-* **Robustness and accuracy are often in tension**: making a model more robust to adversarial perturbations can sometimes cost a little ordinary accuracy, a trade-off that is itself an active area of research.
+**Adversarial training** ([Madry and others, 2017](https://arxiv.org/abs/1706.06083)) buys robustness against the attacks it saw, often at some cost elsewhere.
 
-## Common pitfalls
+## Reading the two tables
 
-* **Assuming high ordinary accuracy implies robustness.** A model can be highly accurate on natural data and still be highly vulnerable to small, deliberately constructed perturbations.
-* **Assuming adversarial perturbations must be visible to matter.** Many effective attacks use changes small enough to be imperceptible, or nearly so, to a human.
-* **Treating one specific attack method (like FGSM) as covering all forms of adversarial vulnerability.** It's a simple, illustrative method; many more sophisticated attacks exist.
+At ε = 0.10 random noise leaves accuracy at 0.97 and chosen noise at 0.46. After training on attacked images, attacked accuracy is 0.86. It is not restored to 0.98, and a different or stronger attack may do better than this figure suggests.
 
-## Quick check
+## Wider picture
 
-<details><summary>1. What information does FGSM use to decide how to perturb each pixel?</summary>
-The sign of that pixel's saliency (how a small change there affects the prediction), moving every pixel by the same small step in the direction that most hurts the prediction.
-</details>
+Attacks can transfer between models, work on printed objects, and need not see the model's insides. Prompt injection in language-model systems is a related problem of untrusted input ([[Agents]]). Sources: [Szegedy and others, 2013](https://arxiv.org/abs/1312.6199); [Goodfellow and others, 2014](https://arxiv.org/abs/1412.6572).
 
-<details><summary>2. In the worked example, how large was the change to any single pixel?</summary>
-At most 0.1 — a small, uniform perturbation applied across the whole image, not a single large change to one pixel.
-</details>
+## Practise
 
-<details><summary>3. Does high accuracy on ordinary test data guarantee a model is robust to adversarial examples?</summary>
-No — a model can be highly accurate on natural data while still being vulnerable to small, deliberately constructed perturbations.
+<details><summary>Is a defence proven by surviving one attack?</summary>
+No. Test against stronger and adaptive attacks designed for that defence.
 </details>
 
 ## Key terms
 
-* **Adversarial example:** an input deliberately, minimally perturbed to damage a model's prediction.
-* **FGSM (Fast Gradient Sign Method):** a simple adversarial attack using the sign of the gradient to perturb every input dimension by a fixed small step.
-* **Robustness:** a model's resistance to deliberately adversarial (as opposed to naturally occurring) input changes.
-
-## Related
-
-[[Feature Visualization]] · [[Image Classification End to End]] · [[Ethics and Safety of Deep Systems]] · [[Interpretability and Attribution]]
+* **Adversarial example:** an input perturbed to cause an error.

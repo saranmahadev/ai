@@ -1,97 +1,102 @@
-A **value function** answers "how good is it to be here?": the expected return an agent will collect from a state onward if it behaves well. Values obey a simple recursion, **the Bellman equation**: the value of a state is the best available reward now plus the discounted value of where you land. Solving it sweep by sweep is **value iteration**.
+A **value function** says how good a state is. If you know the values, acting well is easy: take the action that leads to the best expected reward plus value.
 
-**You need:** [[Rewards, States and Policies]] and [[Expectation]].
+**You need:** [[Markov Decision Processes]] and [[Expectation]].
 
-## The question it answers
+## Value iteration
 
-"Which states are worth heading for?" A good policy follows the values uphill. Knowing every state's value turns a long-range planning problem into a local one: at each step, pick the action that leads to the best-valued neighbour.
+Start with all values zero and apply the optimality equation as an update until nothing changes. It converges because each sweep shrinks the error by at least a factor γ.
 
-## Intuition: value flows backwards from the reward
+```python
+import numpy as np
+ROWS, COLS = 3, 4
+WALL, GOAL, PIT = (1, 1), (0, 3), (1, 3)
+STATES = [(r, c) for r in range(ROWS) for c in range(COLS) if (r, c) != WALL]
+MOVES = {"↑": (-1, 0), "↓": (1, 0), "←": (0, -1), "→": (0, 1)}
+A = list(MOVES)
 
-The goal is worth +1. A cell one step away is worth almost as much, minus the step cost and a discount. A cell two steps away is worth a little less again. Value therefore *spreads outward from the reward*, one step per sweep, until every cell knows how far it is from success, and the best route is simply "go towards higher numbers".
+def move(s, a):
+    r, c = s[0] + MOVES[a][0], s[1] + MOVES[a][1]
+    return (r, c) if 0 <= r < ROWS and 0 <= c < COLS and (r, c) != WALL else s
 
-## Definitions
+def step(s, a):
+    s2 = move(s, a)
+    reward = 1.0 if s2 == GOAL else -1.0 if s2 == PIT else -0.04
+    return s2, reward, s2 in (GOAL, PIT)
 
-```text
-V*(s)   = max over actions a of  Σ P(s′ | s, a) · [ r + γ · V*(s′) ]        Bellman optimality
-sweep   update every state's value using the neighbours' current values
-value iteration: repeat sweeps from V = 0 until the values stop changing
-greedy policy:   in each state, choose the action with the highest one-step lookahead value
+def show(value):
+    for r in range(ROWS):
+        print("  ".join("  ##" if (r, c) == WALL else "   G" if (r, c) == GOAL else "   P" if (r, c) == PIT else f"{value[(r, c)]}" for c in range(COLS)))
+
+gamma = 0.95
+V = {s: 0.0 for s in STATES}
+
+def q(s, a):
+    _, r, done = step(s, a)
+    return r + (0 if done else gamma * V[move(s, a)])
+
+for sweep in range(1, 100):
+    new = {s: 0.0 if s in (GOAL, PIT) else max(q(s, a) for a in A) for s in STATES}
+    change = max(abs(new[s] - V[s]) for s in STATES)
+    V = new
+    if sweep in (1, 2, 3) or change < 1e-9:
+        print(f"sweep {sweep}")
+        show({s: f"{v:+.2f}" for s, v in V.items()})
+    if change < 1e-9:
+        break
+
+print("best actions")
+show({s: f"   {max(A, key=lambda a: q(s, a))}" for s in STATES})
 ```
 
-If the world is deterministic, values are exact after as many sweeps as the longest shortest-path. With random transitions they converge gradually. Value iteration needs a model of the world (the transitions); learning without one is the topic of [[Q-Learning]].
-
-## A worked example
-
-The 4×4 grid from the previous topic (goal +1 top-right, pit below it, wall, step cost −0.04, γ = 0.9). Converged optimal values along the winning route, from the goal backwards:
-
-```text
-cell next to the goal:              1 (the reward itself)             = 1.00
-one further:  −0.04 + 0.9 × 1.00                                      = 0.86
-next:         −0.04 + 0.9 × 0.86                                      = 0.73
-next:         −0.04 + 0.9 × 0.73 = 0.62;   then 0.52;   the start cell = 0.43
+```output
+sweep 1
+-0.04  -0.04  +1.00     G
+-0.04    ##  -0.04     P
+-0.04  -0.04  -0.04  -0.04
+sweep 2
+-0.08  +0.91  +1.00     G
+-0.08    ##  +0.91     P
+-0.08  -0.08  -0.08  -0.08
+sweep 3
++0.82  +0.91  +1.00     G
+-0.11    ##  +0.91     P
+-0.11  -0.11  +0.82  -0.11
+sweep 6
++0.82  +0.91  +1.00     G
++0.74    ##  +0.91     P
++0.67  +0.74  +0.82  +0.74
+best actions
+   →     →     →     G
+   ↑    ##     ↑     P
+   ↑     →     ↑     ←
 ```
 
-Value iteration finds these by sweeping. The start cell's value after each sweep:
-
-```text
-sweep     1       2       3       4       5       6       7
-start   −0.040  −0.076  −0.108  −0.138  −0.164   0.427   0.427     (no further change: converged)
-```
-
-For five sweeps the start cell only "knows" the step costs. On the sixth sweep the goal's value has travelled the six steps back to the start and the value jumps to its final 0.427. With a 20% chance of slipping, the optimal start value falls to 0.317, and the best route may change to one that keeps further from the pit.
-
-## Bench
+Good news spreads outwards from the goal, one step per sweep.
 
 ```bench
 id: value-iteration
-title: Values spread backwards
-fallback: A grid world starts with all values at zero; step or play value iteration one sweep at a time and watch the goal's value spread backwards, with the best action shown as an arrow in each cell, and sliders for the discount and the slip probability.
+title: Watch values spread
+fallback: Sweep value iteration on a grid and watch values flow back from the goal.
 ```
 
-**Try this**
+## Reading the sweeps
 
-1. Press **One sweep** repeatedly and watch which cells change.
-2. Note the sweep on which the start cell's value jumps.
-3. Lower γ to 0.6 and repeat.
-4. Add slip and compare the values near the pit.
+After one sweep only the square next to the goal knows anything (+1.00). Each sweep carries the news one step further, and by sweep 6 every square has its value. The arrows then just point towards the better neighbour.
 
-**What you should notice:** information travels one cell per sweep from the goal, the arrows settle once values have reached them, and slipping lowers values, most of all near danger.
+## Policy iteration
 
-## Where it appears in AI
+Alternative: evaluate the current policy exactly, make it greedy with respect to those values, repeat. It usually needs very few rounds.
 
-* **Planning and control** when a model of the world is known.
-* **Deep RL:** value networks estimate V or Q with a neural network.
-* **Search algorithms** (A* and its relatives) use the same idea of estimated distance-to-goal.
+## The catch
 
-## Common pitfalls
+Both need P and R. In most real problems the agent does not know them, and the state space is far too large for a table. The first leads to [[Q-Learning]]; the second to approximating values with a network ([[Deep Learning]]).
 
-* **Needing a model:** value iteration requires the transition probabilities.
-* **Tables that explode:** the number of states can be astronomically large.
-* **Stopping too early,** before values reach distant states.
-* **Mistaking a value for a reward:** a value is a prediction of future reward.
+## Practise
 
-## Quick check
-
-<details><summary>1. State next to the goal with reward +1, γ = 0.9, step cost 0: what is the value of a state one step further away?</summary>
-0.9 × 1 = 0.9.
-</details>
-
-<details><summary>2. Why does value iteration start at zero yet find the right values?</summary>
-Each sweep pushes information one step further from the rewards, and the values converge to the fixed point of the Bellman equation.
-</details>
-
-<details><summary>3. How is a policy obtained from values?</summary>
-Choose, in each state, the action with the highest expected reward plus discounted next-state value.
+<details><summary>What does a larger step penalty do to the best path?</summary>
+It favours shorter routes, even riskier ones.
 </details>
 
 ## Key terms
 
-* **Value function:** the expected return from a state.
-* **Bellman equation:** value = best (reward + discounted next value).
-* **Value iteration:** repeatedly applying the Bellman update to all states.
-* **Greedy policy:** always taking the action with the best one-step lookahead.
-
-## Related
-
-[[Rewards, States and Policies]] · [[Expectation]] · [[Q-Learning]] · [[Heuristics and A-star Search]] · [[Markov Chains]]
+* **Greedy policy:** choosing the action with the highest value.

@@ -1,6 +1,6 @@
 Deep learning is machine learning with many-layered neural networks: instead of hand-picking features, you stack simple units into layers and let training discover the representations itself. This subject covers how those networks are built and trained, the architectures that read images, sequences and graphs, how they learn to generate as well as recognise, and how to train, shrink and ship them for real. It needs [[Math]] (vectors, gradients, probability, optimization) and [[Machine Learning]] (the perceptron, loss functions, overfitting, generative vs discriminative models); where a topic here builds directly on one of those, it says so under **You need**.
 
-Each topic asks one question, explains it in plain language with a small worked example, lets you experiment in a **bench**, and ends with where the idea shows up in practice.
+Topics are as long as they need to be: the reasoning, worked examples and, where they help, runnable Python, diagrams or something to try.
 
 ## Topics
 

@@ -1,86 +1,55 @@
-"What else did the director of Movie X direct?" can't be answered by one search. The first search has to find who directed Movie X; only then does the question "what else did *that person* direct" even exist to search for. One retrieval pass physically cannot answer a question whose second half depends on the first half's answer.
+Some questions need one fact to find the next: "What is the meal limit in the city where Asha works?"
 
 **You need:** [[Anatomy of a RAG Pipeline]].
 
-## The question it answers
+## Why one search is not enough
 
-"What happens when a single retrieval pass isn't enough to answer a question?" Some questions require chaining facts across documents that don't mention each other directly — no single passage says both "Movie X's director also directed Film A and Film B." **Multi-hop retrieval** runs retrieval more than once: a first search finds an intermediate fact (who directed Movie X), and a second search, using that intermediate answer as its new query, finds the fact that actually answers the original question.
+"The meal limit in the city where Asha works" shares words with passages about meal limits, but not with the word "Pune". The passage that is needed second cannot be found until the first has revealed what to look for.
 
-## Intuition
+## Two searches, chained
 
-Finding out what else your new neighbor's old roommate does for a living takes two separate lookups: first find out who the old roommate was, then look *that person* up — there's no single directory entry that already connects "your neighbor" to "their old roommate's job." Each lookup only becomes possible once the previous one's answer is in hand.
+```python
+facts = ["Asha works in the Pune office.", "The meal limit in Pune is 1500 rupees.", "Ravi works in the Mumbai office."]
 
-## Definition and notation
+def search(*words):
+    return max(facts, key=lambda f: sum(w.lower() in f.lower() for w in words))
 
-```text
-single-hop:  retrieve(question) → answer, if one document directly contains it
-multi-hop:   hop1 = retrieve(question)              → intermediate fact
-             hop2 = retrieve(question using hop1)    → final answer
+first = search("Asha", "works")
+city = first.split(" in the ")[1].split()[0]
+second = search("meal limit", city)
+print("hop 1:", first)
+print("hop 2:", second)
 ```
 
-## A worked example
-
-The question "What else did the director of Movie X direct?":
-
-```text
-single-hop retrieval: finds "Movie X was directed by Director Y" —
-  answers "who directed Movie X," but not the actual question asked
-
-multi-hop retrieval:
-  hop 1 — retrieve: "Movie X" was directed by "Director Y"
-  hop 2 — retrieve, using hop 1's answer as the new query: "Director Y" also directed "Film A" and "Film B"
+```output
+hop 1: Asha works in the Pune office.
+hop 2: The meal limit in Pune is 1500 rupees.
 ```
 
-A single retrieval pass finds the fact connecting Movie X to its director — useful, but it's not the question that was actually asked. Only the second hop, searching specifically for *Director Y's* other work using the name the first hop just supplied, reaches an answer to the original question.
-
-## Bench
+The second query **could not be written** before the first result came back.
 
 ```bench
 id: multi-hop-retrieval
-title: The second question only exists after the first is answered
-fallback: Step through a single-hop retrieval versus a two-hop chain that uses the first hop's answer to retrieve a second fact.
+title: One hop leads to the next
+fallback: Step through a question that needs two retrievals.
 ```
 
-**Try this**
+In real systems a model writes each follow-up query, decides whether it has enough, and stops at a step limit ([[Self-RAG and Reflective Retrieval]]). [HotpotQA](https://arxiv.org/abs/1809.09600) is a standard test.
 
-1. Step through hop 1 and notice it answers a different, simpler question than the one asked.
-2. Step through hop 2 and see it uses hop 1's own answer as its search query.
-3. Think of another two-part question that would require the same kind of chaining.
+## Errors compound
 
-**What you should notice:** the second hop's query didn't exist until the first hop produced an answer — multi-hop retrieval isn't just "search twice," it's specifically using one search's output as the next search's input.
+If each hop finds the right passage 80% of the time and hops fail independently, two hops succeed 64% of the time and three about half. So check each intermediate answer, keep the evidence for every hop so it can be cited, and cap the number of hops. Where the same chains recur, a graph or a database lookup is more dependable than repeated search.
 
-## Where it appears in AI
+## The cost
 
-* **This is the retrieval-side counterpart to [[Tree-of-Thought and Search-Based Reasoning]] in LLMs** — both break a hard problem into intermediate steps, here applied to retrieval queries rather than reasoning steps.
-* **[[Chunk Overlap and Size Trade-offs]] mentioned multi-hop retrieval as an alternative fix for a split fact** — sometimes the better answer to "this fact doesn't fit in one chunk" is to retrieve twice rather than widen overlap.
-* **[[Common RAG Failure Modes]] includes "question requires combining facts from multiple documents" as a specific failure category** that single-hop retrieval, by design, can never solve.
+Several searches and model calls, and an early wrong hop misleads every later one.
 
-## Common pitfalls
+## Practise
 
-* **Trying to answer a genuinely multi-hop question with a single retrieval pass.** No amount of better ranking fixes this — the second half of the question doesn't exist as a search target until the first half is answered.
-* **Assuming every multi-part-sounding question actually requires multiple hops.** Some questions only sound complex but are directly answered by a single passage — multi-hop retrieval's extra cost (another full retrieval round) should be reserved for questions that genuinely need it.
-* **Letting errors in the first hop silently propagate.** If hop 1 retrieves the wrong director, hop 2 will confidently search for the wrong person's other films — multi-hop retrieval has no built-in way to catch a wrong intermediate answer.
-
-## Quick check
-
-<details><summary>1. Why can't a single retrieval pass answer "what else did the director of Movie X direct"?</summary>
-No single document is likely to state both facts together; the question requires first finding who directed Movie X, then searching specifically for that person's other work — two separate facts that single-hop retrieval has no way to chain together.
-</details>
-
-<details><summary>2. What does the second hop's query consist of?</summary>
-The first hop's own answer (the director's name), used as the new search query — the second hop's query literally couldn't be formed until the first hop produced a result.
-</details>
-
-<details><summary>3. What happens if the first hop retrieves an incorrect intermediate fact?</summary>
-The second hop will search using that incorrect fact, likely producing a confidently wrong final answer — multi-hop retrieval has no mechanism of its own to detect or correct an error introduced at an earlier hop.
+<details><summary>Could retrieving more chunks in one search answer this?</summary>
+Sometimes by luck; but nothing in the question mentions Pune, so the second fact is unlikely to rank highly.
 </details>
 
 ## Key terms
 
-* **Multi-hop retrieval:** chaining multiple retrieval passes, where a later search uses an earlier search's result as its query.
-* **Intermediate fact:** a piece of information retrieved not because it directly answers the question, but because it's needed to form the next search.
-* **Hop:** one retrieval pass within a multi-hop chain.
-
-## Related
-
-[[Anatomy of a RAG Pipeline]] · [[Chunk Overlap and Size Trade-offs]] · [[Tree-of-Thought and Search-Based Reasoning]]
+* **Hop:** one retrieval step in a chain.

@@ -1,89 +1,90 @@
-Three simple knobs control how a convolution's output is sized and how fast a network shrinks an image down: **padding** adds a border so the filter can reach the edges, **stride** sets how far the filter jumps between positions, and **pooling** deliberately shrinks a feature map by summarising small patches of it.
+Three settings control the size of a layer's output: **padding** adds a border, **stride** skips positions, and **pooling** summarises small regions.
 
 **You need:** [[The Convolution Operation]] and [[Filters, Feature Maps and Channels]].
 
-## The question it answers
+## Why sizes matter
 
-"A plain convolution shrinks the image a little every layer, and only ever looks at one position at a time — how do I control that shrinkage, or speed it up on purpose?" Padding stops the shrinkage; stride and pooling make it happen faster, deliberately.
+A shape that does not match is the most common error when building a network. Working it out by hand for each layer takes a minute and saves an afternoon.
 
-## Intuition: a border, a bigger step, and a summary
+## The size formula
 
-**Padding** adds a ring of zeros around the image so the filter can be centred even on what used to be an edge pixel — like adding a blank margin around a page so nothing gets cut off near the border. **Stride** changes how far the filter moves between computations: stride 1 checks every position, stride 2 skips every other one, producing roughly half as many outputs. **Pooling** is a different operation entirely — no learned weights at all — that summarises each small patch of a feature map with one number, usually the patch's maximum (**max pooling**) or average.
+$$\text{out} = \left\lfloor \frac{n + 2p - k}{s} \right\rfloor + 1$$
 
-## Definitions
+```python
+def out(n, k=3, p=0, s=1):
+    return (n + 2 * p - k) // s + 1
 
-```text
-output size (one dimension) = ⌊(n + 2·pad − kernel) / stride⌋ + 1
-
-n = 6, kernel = 3, pad = 0, stride = 1  →  output 4   ("valid": shrinks)
-n = 6, kernel = 3, pad = 1, stride = 1  →  output 6   ("same": unchanged)
-n = 6, kernel = 3, pad = 0, stride = 2  →  output 2   (stride downsamples)
-
-max pooling (window size s, stride s): output[i][j] = max over the s×s block
+size, channels = 224, 3
+for name, k, p, s, c in (("conv 7×7, stride 2", 7, 3, 2, 64), ("max pool 3×3, stride 2", 3, 1, 2, 64),
+                         ("conv 3×3, same padding", 3, 1, 1, 128), ("conv 3×3, stride 2", 3, 1, 2, 256)):
+    size, channels = out(size, k, p, s), c
+    print(f"{name:24} → {size}×{size}×{channels}")
 ```
 
-## A worked example
-
-Max-pooling a 4×4 toy edge image with a 2×2 window (and matching stride 2):
-
-```text
-image               max-pooled (2×2 blocks)
-0 0 1 1                  0  1
-0 0 1 1       →           
-0 0 1 1                  0  1
-0 0 1 1
+```output
+conv 7×7, stride 2       → 112×112×64
+max pool 3×3, stride 2   → 56×56×64
+conv 3×3, same padding   → 56×56×128
+conv 3×3, stride 2       → 28×28×256
 ```
-
-Each 2×2 block becomes one number: the top-left block (all 0s) becomes 0; the top-right block (all 1s) becomes 1. The pooled image is a quarter the size but keeps the same overall pattern — "there's an edge between the left and right halves" survives the downsampling.
-
-## Bench
 
 ```bench
 id: pad-stride-pool
-title: Padding, stride and pooling, side by side
-fallback: An image with adjustable padding and stride on a convolution, plus a separate max-pooling view. Watch the output size change as each setting changes.
+title: Padding, stride and pooling
+fallback: Change the settings and see the output size and values.
 ```
 
-**Try this**
+## Why pad
 
-1. Set padding to 0 and compare the output size to padding 1 ("same") on a 3×3 filter.
-2. Increase stride from 1 to 2 and watch the output shrink by roughly half.
-3. Switch to the pooling view and compare the result to a convolution with the same window size.
+Without padding the image shrinks at every layer and edge pixels are used less. **Same** padding, p = (k − 1)/2 with stride 1, keeps the size.
 
-**What you should notice:** padding and stride are settings *within* a convolution; pooling is a separate, weight-free operation that shrinks a feature map afterward — both can downsample, but only pooling has no learned parameters at all.
+## Reading the formula
 
-## Where it appears in AI
+For the first line: (224 + 2×3 − 7)/2, rounded down, plus 1 is 112. Stride 2 halves height and width, and "same" padding with a 3×3 filter keeps them. As the maps shrink, the channel count is usually raised, keeping the cost per layer roughly balanced.
 
-* **"Same" padding** is the default in many modern architectures, so stacking many convolutional layers doesn't shrink the image away to nothing before the network is deep enough to need it.
-* **Strided convolutions** are often used instead of pooling in modern designs, letting the downsampling itself be learned rather than fixed.
-* **Max pooling** historically appeared throughout early CNN designs (see [[CNN Architectures: From LeNet to ResNet]]) to shrink feature maps between convolutional blocks.
+## Pooling
 
-## Common pitfalls
+```python
+import numpy as np
+x = np.array([[1, 3, 2, 0], [4, 8, 1, 1], [0, 2, 9, 5], [1, 1, 3, 7]])
+blocks = x.reshape(2, 2, 2, 2).swapaxes(1, 2)
+print("max:    ", blocks.max(axis=(2, 3)).tolist())
+print("average:", blocks.mean(axis=(2, 3)).tolist())
+```
 
-* **Forgetting padding changes the output size, not the filter's behaviour.** The filter still only sees real pixels (plus zeros) under it; padding just lets it reach positions it otherwise couldn't.
-* **Assuming pooling always uses the maximum.** Average pooling is common too, and behaves differently — maxima pick out the strongest activation in a region, averages smooth it.
-* **Losing track of how much a stack of strided or pooled layers has shrunk the image overall**, which affects both the final feature map size and the [[Receptive Fields and Depth|receptive field]] of later layers.
+```output
+max:     [[8, 2], [2, 9]]
+average: [[4.0, 1.0], [1.0, 6.0]]
+```
 
-## Quick check
+Max pooling keeps "was it here at all?" and tolerates small shifts. It has no weights. Many modern networks downsample with strided convolutions instead, and end with **global average pooling**: one number per channel, which accepts any input size.
 
-<details><summary>1. What padding keeps a convolution's output the same size as its input, for a 3×3 kernel and stride 1?</summary>
-Padding of 1 on each side ("same" padding).
-</details>
+## How much shift does pooling forgive?
 
-<details><summary>2. How does stride 2 change a convolution's output size compared to stride 1?</summary>
-It roughly halves the number of output positions in that dimension, since the filter now jumps two positions at a time instead of one.
-</details>
+```python
+def pool(row):
+    return [int(max(row[i:i + 2])) for i in range(0, len(row), 2)]
 
-<details><summary>3. Does max pooling have any learned weights?</summary>
-No — it simply takes the maximum value in each patch; there is nothing to train in a pooling layer itself.
+for shift_by in (0, 1, 2):
+    row = np.zeros(8, dtype=int)
+    row[2 + shift_by] = 9                                   # one bright spot
+    print(f"spot at {2 + shift_by}: pooled {pool(row)}")
+```
+
+```output
+spot at 2: pooled [0, 9, 0, 0]
+spot at 3: pooled [0, 9, 0, 0]
+spot at 4: pooled [0, 0, 9, 0]
+```
+
+Moving the spot from 2 to 3 changes nothing, since both fall in the same pair. Moving it on to 4 changes the output. So pooling tolerates small shifts **only within a window**, and a one-pixel move across a boundary can change the result. Stacked layers add some tolerance, but a CNN is not fully insensitive to position, which is why training images are usually shifted at random ([[Data Augmentation]]).
+
+## Practise
+
+<details><summary>n = 32, k = 5, p = 0, s = 1: output?</summary>
+28.
 </details>
 
 ## Key terms
 
-* **Padding:** adding a border (usually zeros) around an input so a filter can reach its edges.
-* **Stride:** the step size a filter moves between positions.
-* **Pooling:** summarising each small patch of a feature map with one number (commonly the maximum or average), with no learned weights.
-
-## Related
-
-[[The Convolution Operation]] · [[Filters, Feature Maps and Channels]] · [[Receptive Fields and Depth]] · [[CNN Architectures: From LeNet to ResNet]]
+* **Stride:** the step between filter positions.

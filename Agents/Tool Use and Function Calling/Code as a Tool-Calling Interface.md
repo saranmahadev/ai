@@ -1,82 +1,55 @@
-Applying a discount to 200 items one tool call at a time costs 200 separate round trips, each one a full request and response. Writing a short piece of code that loops over all 200 items and calls the same underlying function internally costs one round trip — the model produces the loop once, and a sandbox runs it however many times is needed.
+Instead of one call at a time, the model writes a **short program** that calls tools, loops and filters.
 
 **You need:** [[Designing Tools for Agent Reliability]].
 
-## The question it answers
+## The idea
 
-"Does every action an agent takes need to be its own separate tool call?" Structured function calling gives the model one discrete, schema-checked call per action — reliable and easy to validate, but a loop over many items costs one call per item. Letting the model instead write a short piece of **code** that calls already-defined functions, with real loops and conditionals, lets a single generated call express arbitrarily much control flow, executed all at once in a sandbox rather than round-tripped back to the model at every step.
+A tool call is one step chosen by the model. Code is many steps chosen **once**: loops, conditions, arithmetic and filtering run in an interpreter, which is exact and fast where a model is slow and error-prone. Ask a model to add 200 amounts in its head and it may slip; ask it to write `sum()` and it will not.
 
-## Intuition
+## Why
 
-Asking an assistant to update 200 spreadsheet rows one instruction at a time ("update row 1," wait for confirmation, "update row 2," wait again...) takes 200 back-and-forth exchanges. Handing the assistant a short script that says "for each row, do this update" and letting them run it once accomplishes exactly the same 200 updates in a single instruction.
+"Which of these 200 orders are late and over 5,000 rupees?" One call per order means 200 round trips through the model. A program needs one:
 
-## Definition and notation
+```python
+orders = [{"id": i, "amount": 1000 + 37 * i % 9000, "days_late": i % 17 - 12} for i in range(200)]
+def get_orders():                       # the tool offered to the code
+    return orders
 
-```text
-structured tool calls(n items) = n            (one call per item)
-code-as-tool calls              = 1            (one call, however many items the code loops over)
+generated = """
+late = [o for o in get_orders() if o['days_late'] > 0 and o['amount'] > 5000]
+print(len(late), 'orders, first ids:', [o['id'] for o in late[:3]])
+"""
+exec(generated, {"get_orders": get_orders, "print": print, "len": len})
 ```
 
-## A worked example
-
-Applying one operation to a growing number of items, under both interfaces:
-
-```text
-n = 10 items:   structured calls = 10    code-as-tool calls = 1
-n = 50 items:   structured calls = 50    code-as-tool calls = 1
-n = 200 items:  structured calls = 200   code-as-tool calls = 1
+```output
+20 orders, first ids: [115, 116, 117]
 ```
 
-The structured interface's call count scales directly with the number of items — ten times the items, ten times the calls. The code interface's call count never moves, because the looping itself happens inside the one call's generated code, not across repeated round trips to the model.
-
-## Bench
+Only the **short result** returns to the model, not 200 records.
 
 ```bench
 id: code-as-tool-interface
-title: One call per item, or one loop
-fallback: Compare total tool calls needed to process a growing number of items under structured calling versus code as the interface.
+title: One program or many calls
+fallback: Change the number of items and compare round trips.
 ```
 
-**Try this**
+The approach is studied as [code as actions](https://arxiv.org/abs/2402.01030).
 
-1. Slide the item count up and watch the structured-calls bar grow while the code-as-tool bar stays flat.
-2. Imagine each structured call also costs a fixed network round-trip delay — how would that change the total time, not just the call count, as items grow?
-3. Think of an operation where each item's handling genuinely depends on the result of handling the previous one — would code-as-tool still save calls the same way?
+## What you give up
 
-**What you should notice:** the saving comes specifically from moving a loop that's genuinely repetitive into the generated code itself — it isn't a universal replacement for structured calls, just a better fit whenever the actual task is "do this same thing many times."
+The individual actions are no longer visible before they run. An approval gate can inspect `refund(order, 500)`, but a program with a loop around it must be judged as a whole, or the limits must be enforced **inside** the offered functions (a refund function that refuses more than a daily total). Errors also arrive as tracebacks from the middle of a program, possibly after some actions already happened. Offer generated code a small set of safe functions, and keep the dangerous ones behind their own checks.
 
-## Where it appears in AI
+## The danger
 
-* **This is the same call-count logic behind [[Orchestrator-Workers]] and sectioning, in reverse**: those patterns split one task into many separate calls when the pieces genuinely need independent handling; code-as-tool collapses many repetitive pieces back into one call when they don't.
-* **[[Code-Execution Agents]], covered in the next section, is the full environment built around this idea** — an execution sandbox, state carried between code snippets, and the broader question of what an agent can do once code itself is its action space. This topic is specifically about the *interface* choice; that one is about the environment it runs in.
-* **Structured function calling still has real advantages this topic doesn't erase**: its schema makes every individual action easy to validate and log, which a freeform code blob makes harder to inspect before it runs.
+`exec` above is **not** a sandbox: restricting names does not stop hostile code. Real systems run generated code in an isolated container with no secrets, limited network, and time and memory limits ([[Sandboxing and Isolation]]).
 
-## Common pitfalls
+## Practise
 
-* **Using code-as-tool for operations that genuinely need per-item oversight.** Collapsing 200 individually risky actions (each needing a human or verification check before proceeding) into one uninterrupted loop removes the checkpoints a structured per-item call would have given.
-* **Assuming the call-count saving means code-as-tool is strictly better.** It trades call count for a loss of per-action granularity and schema validation — a real cost, not a free win, for tasks where that granularity mattered.
-* **Writing code that calls undefined or unsafe operations.** The safety of this pattern depends entirely on the sandbox only exposing the same already-vetted functions a structured interface would have exposed directly — it isn't a license for the model to call anything it can imagine.
-
-## Quick check
-
-<details><summary>1. Why does the structured interface's call count scale directly with the number of items while code-as-tool's doesn't?</summary>
-Structured calling requires a separate round trip for every action, so repeating an action n times costs n calls. Code-as-tool expresses the repetition as a loop inside one generated snippet, so the loop itself runs inside a single call regardless of how many times it iterates.
-</details>
-
-<details><summary>2. What does code-as-tool give up in exchange for its lower call count?</summary>
-Per-item granularity and schema validation — a structured call can be checked and logged individually before it runs, while a code snippet's internal loop iterations aren't individually inspected the same way before the whole thing executes.
-</details>
-
-<details><summary>3. When would code-as-tool not actually save any calls compared to structured calling?</summary>
-When each item's handling genuinely depends on an earlier item's result in a way that needs to be checked or decided by the model between iterations — at that point the task isn't a simple repetitive loop, and collapsing it into one call loses exactly the oversight that made per-item calls useful.
+<details><summary>When are single tool calls better?</summary>
+When each step needs judgement, or an action needs approval.
 </details>
 
 ## Key terms
 
-* **Code as a tool-calling interface:** letting a model express an action (including loops and conditionals) as generated code executed in a sandbox, rather than as one discrete structured call per action.
-* **Structured function calling:** a schema-checked tool call representing exactly one discrete action.
-* **Call count:** the number of model-to-tool round trips a given approach requires for a task.
-
-## Related
-
-[[Designing Tools for Agent Reliability]] · [[Orchestrator-Workers]] · [[Code-Execution Agents]]
+* **Sandbox:** an isolated environment that limits what code can reach.

@@ -1,91 +1,99 @@
-One train/validation split gives one score, and that score depends on which points happened to land where. **Cross-validation** rotates the split: divide the data into `k` folds, train on `k − 1` of them, validate on the remaining one, repeat until every fold has had a turn, and average. You get a steadier estimate, and a sense of how much it varies.
+One validation split gives a noisy score. **k-fold cross-validation** uses every example for validation once and averages.
 
 **You need:** [[Train, Validation and Test Sets]], [[Confidence Intervals]] and [[Estimation and Bias]].
 
-## The question it answers
+![Five rows of five blocks; a different block is held out for validation in each row.](_figures/folds.svg)
 
-"How much can I trust this score?" With small data, a single validation set is a noisy judge: an easy or hard split can swing accuracy by many points.
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+x = rng.uniform(-1, 1, 60)
+y = np.sin(3 * x) + rng.normal(0, 0.3, 60)
 
-## Intuition: everyone takes a turn as the exam
+def rmse(train, test, degree):
+    f = np.polynomial.Polynomial.fit(x[train], y[train], degree)
+    return np.sqrt(np.mean((f(x[test]) - y[test]) ** 2))
 
-Split the class into five groups. Study with four groups' material, take the test on the fifth's; rotate so each group is the test once. Averaging the five scores is fairer than a single exam that might have been unusually easy, and the spread between scores shows how uncertain the average is.
+def cross_validate(degree, k=5):
+    folds = np.array_split(rng.permutation(60), k)
+    return np.array([rmse(np.concatenate(folds[:i] + folds[i + 1:]), folds[i], degree) for i in range(k)])
 
-## Definitions
-
-```text
-k-fold          split into k folds; each fold is the validation set once
-score           mean of the k validation scores, with their standard deviation
-stratified      keep the class proportions the same in every fold
-leave-one-out   k = n: the extreme, expensive, high variance
-nested          an inner loop to tune settings, an outer loop to estimate performance
+print("five single splits:", [round(float(rmse(p[:48], p[48:], 3)), 2) for p in (rng.permutation(60) for _ in range(5))])
+for degree in (1, 3, 9):
+    s = cross_validate(degree)
+    print(f"degree {degree}: {s.mean():.2f} ± {s.std():.2f} across folds")
 ```
 
-Typical `k` is 5 or 10. Cost is `k` training runs. Cross-validation is for *choosing and estimating*; a final untouched test set still gives the last word. For time-ordered data use forward-chaining splits (train on the past, validate on the next block).
-
-## A worked example
-
-A 5-nearest-neighbour classifier on 60 noisy points, with the data shuffled three different ways (bench data):
-
-```text
-folds   shuffle 1   shuffle 2   shuffle 3    one fold's accuracy, worst to best
-  2       85.0%       81.7%       86.7%         80% to 87%
-  5       86.7%       83.3%       85.0%         75% to 92%
- 10       85.0%       83.3%       85.0%         50% to 100%
+```output
+five single splits: [0.35, 0.34, 0.29, 0.33, 0.35]
+degree 1: 0.54 ± 0.04 across folds
+degree 3: 0.33 ± 0.06 across folds
+degree 9: 0.32 ± 0.05 across folds
 ```
-
-The averages agree within about three points, but a *single* fold is far less reliable: with 10 folds each holds only 6 points, so one fold's accuracy ranges from 50% to 100%. A single split would have given any of those. The mean over folds pools all 60 predictions, which is why it is steadier. It is still an estimate: shuffles moved the 5-fold mean by three points, so differences of a point or two between models are noise.
-
-## Bench
 
 ```bench
 id: k-fold
 title: Rotate the validation fold
-fallback: A nearest-neighbour classifier on sixty points is scored by k-fold cross-validation; a slider sets the number of folds, a bar shows each fold's accuracy against the mean, and a button reshuffles the data.
+fallback: Step through the folds and watch the scores vary and average.
 ```
 
-**Try this**
+## Reading the two outputs
 
-1. Use 5 folds and note the mean and the spread.
-2. Reshuffle several times and watch the mean move.
-3. Raise the folds to 10 and look at the best and worst fold.
-4. Drop to 2 folds and compare.
+Single splits of the same setting range from 0.29 to 0.35, which is as large as differences you might want to detect. Averaged over folds, degree 1 is clearly worse (0.54), while 3 and 9 (0.33, 0.32) differ by less than their spread.
 
-**What you should notice:** individual folds vary a lot, the mean is much steadier, and more folds mean smaller validation sets and wilder single-fold scores.
+## Variants
 
-## Where it appears in AI
+* **Stratified:** keep class shares equal in each fold.
+* **Grouped:** keep one person's rows in one fold.
+* **Time series:** walk forward ([[Time-Series Data and Leakage]]).
+* **Leave-one-out:** k = n; expensive.
 
-* **Model and hyperparameter selection** on small and medium datasets.
-* **Competitions and research:** reported as mean ± standard deviation.
-* **Stacking and ensembling** use out-of-fold predictions.
+## The leak, measured
 
-## Common pitfalls
+The data here is noise, so no method can truly beat 0.50.
 
-* **Leakage between folds:** duplicates, or preprocessing fitted on all the data first.
-* **Random folds on time series or grouped data** (patients, users), which leak.
-* **Tuning on the CV score and then reporting it:** use nested CV or a held-out test set.
-* **Comparing scores closer than their spread.**
+```python
+r_ = np.random.default_rng(1)
+noise = r_.normal(size=(100, 5000))                       # 5,000 features of pure noise
+coin = r_.integers(0, 2, 100)                             # labels: coin flips
 
-## Quick check
+def pick(rows):
+    gap = noise[rows][coin[rows] == 1].mean(0) - noise[rows][coin[rows] == 0].mean(0)
+    return np.argsort(-np.abs(gap))[:20], np.sign(gap)
 
-<details><summary>1. In 5-fold cross-validation, how many models are trained?</summary>
-Five.
-</details>
+def score(select_inside):
+    right = 0
+    everything = pick(np.arange(100))
+    for fold in np.array_split(r_.permutation(100), 5):
+        train = np.setdiff1d(np.arange(100), fold)
+        cols, sign = pick(train) if select_inside else everything
+        cut = np.median(noise[train][:, cols] @ sign[cols])
+        right += np.sum((noise[fold][:, cols] @ sign[cols] > cut) == coin[fold])
+    return right / 100
 
-<details><summary>2. Why is the average over folds more reliable than one split?</summary>
-It uses every example for validation once, so it is less affected by an unlucky split.
-</details>
+print(f"choose features on all the data first: accuracy {score(False):.2f}")
+print(f"choose features inside each fold:      accuracy {score(True):.2f}")
+```
 
-<details><summary>3. Why must scaling be fitted inside each training fold?</summary>
-Fitting it on all the data leaks information from the validation fold.
+```output
+choose features on all the data first: accuracy 0.94
+choose features inside each fold:      accuracy 0.55
+```
+
+Choosing the 20 "best" features before splitting lets the validation rows help choose them. The score looks excellent and means nothing. Done inside each fold, the result is close to a coin toss, which is the truth.
+
+## Two rules
+
+Every step that learns from data (scaling, selection, encoding) goes **inside** the fold. And if you use cross-validation to choose settings, the winning score is optimistic: use **nested** cross-validation or a final test set.
+
+The fold scores share training data, so the spread understates the true uncertainty.
+
+## Practise
+
+<details><summary>How many models are trained in 5-fold over 20 settings?</summary>
+100.
 </details>
 
 ## Key terms
 
-* **Fold:** one of the k parts of the data.
-* **k-fold cross-validation:** rotating each fold as the validation set.
-* **Stratified:** keeping class proportions equal in each fold.
-* **Nested cross-validation:** tuning in an inner loop, estimating in an outer one.
-
-## Related
-
-[[Train, Validation and Test Sets]] · [[Confidence Intervals]] · [[Hyperparameter Tuning]] · [[Common Test Mistakes]] · [[Estimation and Bias]]
+* **Fold:** one of the k parts.

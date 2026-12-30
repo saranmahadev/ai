@@ -2,5 +2,7 @@ Every section so far generates one modality at a time. This short section covers
 
 Topics in this section:
 
-* [[Unified Multimodal Generation]]: one model, one shared representation, more than one kind of output.
-* [[Any-to-Any Generative Models]]: taking in any supported modality and generating any other, through a single interface.
+* [[Contrastive Image-Text Training]]: learning one space for pictures and words.
+* [[Vision-Language Models]]: a language model that can see.
+* [[Unified Multimodal Generation]]: one vocabulary and one sequence for text and images.
+* [[Any-to-Any Generative Models]]: many kinds of input and output around one core.

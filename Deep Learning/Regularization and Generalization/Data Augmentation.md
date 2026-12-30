@@ -1,87 +1,82 @@
-**Data augmentation** manufactures new, harmless variations of existing training examples — a flipped image, a rotated one, a sentence with a synonym swapped in — so the network sees more of the input space without collecting a single new label. Done well, every augmented example is still clearly the same class to a human, but is a pixel-for-pixel (or word-for-word) different example to the network.
+**Augmentation** makes new training examples by changing old ones in ways that keep the label. It teaches the model what should not matter.
 
 **You need:** [[Overfitting and Double Descent]] and [[Data and Features]].
 
-## The question it answers
+## What the model cannot know
 
-"I only have a limited amount of labelled data — can I make a network behave as if it had seen more?" Yes, for any transformation that changes the input without changing what the correct answer is, you can apply it on the fly and train on the result as if it were a fresh example.
+From training data alone, "bars in the top-left are horizontal or vertical" and "bars anywhere are" fit equally well. Augmentation supplies the missing knowledge that position does not matter.
 
-## Intuition: the same cat, from a different angle
+## An experiment
 
-A photo of a cat flipped left-to-right is still unmistakably a photo of a cat — nothing about "catness" depends on which way the photo faces. By training on both the original and the flipped version (and crops, rotations, brightness changes, and so on), the network is pushed to recognise what is actually invariant about the class, rather than quietly memorising incidental details — like exactly where the cat's ear happened to be in pixel coordinates — that have nothing to do with the label.
+Tell a horizontal bar from a vertical one in an 8×8 image. The training bars only ever appear in the top-left; test bars appear anywhere.
 
-## Definitions
+```python
+import numpy as np
+rng = np.random.default_rng(0)
 
-```text
-label-preserving transformation T:   T(x) has the same label as x, for the transformations you choose
+def bars(n, positions):
+    X, y = np.zeros((n, 8, 8)), rng.integers(0, 2, n)
+    for img, label in zip(X, y):
+        r, c = rng.integers(0, positions, 2)
+        if label:
+            img[r:r + 4, c] = 1          # vertical
+        else:
+            img[r, c:c + 4] = 1          # horizontal
+    return X + rng.normal(0, 0.2, X.shape), y
 
-training uses (x, y) and (T(x), y) — same label, different input
+def shift(X):
+    return np.array([np.roll(img, tuple(rng.integers(0, 8, 2)), axis=(0, 1)) for img in X])
+
+def train(augment, X, y, T, t, steps=1500):
+    W = [rng.normal(0, 0.1, (64, 64)), rng.normal(0, 0.1, 64)]
+    for _ in range(steps):
+        rows = rng.integers(0, len(y), 32)
+        B = shift(X[rows]) if augment else X[rows]
+        x = B.reshape(32, 64)
+        h = np.maximum(x @ W[0], 0)
+        d = (1 / (1 + np.exp(-(h @ W[1]))) - y[rows]) / 32
+        dh = np.outer(d, W[1]) * (h > 0)
+        W[1] -= 0.2 * h.T @ d
+        W[0] -= 0.2 * x.T @ dh
+    return np.mean((np.maximum(T.reshape(len(t), 64) @ W[0], 0) @ W[1] > 0) == t)
+
+X, y = bars(200, positions=2)
+T, t = bars(2000, positions=5)
+print(f"no augmentation: {train(False, X, y, T, t):.2f}")
+print(f"random shifts:   {train(True, X, y, T, t):.2f}")
 ```
 
-What counts as "label-preserving" depends entirely on the task: flipping a photo of a handwritten "6" would turn it into something closer to a "9" — not label-preserving at all — even though flipping a photo of a cat usually is.
-
-## A worked example
-
-A tiny 4×4 toy image, a vertical edge, and two augmentations:
-
-```text
-original          horizontal flip      90° rotation
-0 0 1 1           1 1 0 0              0 0 0 0
-0 0 1 1           1 1 0 0              0 0 0 0
-0 0 1 1           1 1 0 0              1 1 1 1
-0 0 1 1           1 1 0 0              1 1 1 1
+```output
+no augmentation: 0.57
+random shifts:   1.00
 ```
 
-All three grids have exactly 8 lit pixels, but every one of the twelve positions that are lit is different between them. Trained as three separate examples with the same label ("has an edge"), the network sees three genuinely different pixel patterns, all pointing to the same answer — exactly the effect augmentation is for.
+Shifting teaches that position is irrelevant. A network with that built in is better still ([[Convolutional Neural Networks]]).
 
-## Bench
+## By kind of data
 
-```bench
-id: augment-view
-title: One image, several augmentations
-fallback: A small toy image with flip, rotation and noise augmentations applied live. Toggle each on or off and see the resulting grid, with a count confirming how many pixels changed position.
-```
+| Data | Usual changes |
+| --- | --- |
+| images | flip, crop, rotate, colour, erase patches |
+| audio | noise, speed, masking parts of the spectrogram |
+| text | back-translation, rephrasing |
 
-**Try this**
+**Mixup** blends two images and their labels ([Zhang and others, 2017](https://arxiv.org/abs/1710.09412)).
 
-1. Turn on the horizontal flip and compare which pixels moved.
-2. Turn on rotation instead, and compare the pattern of change to the flip.
-3. Add a little random noise on top and see the image stop being an exact geometric transform of the original.
+## Reading the two scores
 
-**What you should notice:** every augmentation here keeps the same number of "on" pixels (the same amount of signal) while moving them to different positions — the network has to learn the shape, not the exact pixel coordinates.
+Without augmentation the model scores 0.57 on bars elsewhere, little better than guessing, although it learned the training set. With shifted copies it scores 1.00. No new data was collected: the information came from the person who knew which changes keep the label.
 
-## Where it appears in AI
+## The rule
 
-* **Computer vision** (see [[Convolutional Neural Networks]]) leans on augmentation heavily: flips, crops, rotations, colour jitter and more are close to standard practice.
-* **Text:** synonym replacement, back-translation, and random word dropout serve the same purpose for language models.
-* **Audio:** time-shifting, pitch-shifting and adding background noise are common augmentations for speech models.
+The label must survive. Flipping a photo of a cat is fine; flipping the digit 2 or a road sign is not. Augment the training set only, after splitting.
 
-## Common pitfalls
+## Practise
 
-* **Applying a transformation that is not actually label-preserving for the task.** Flipping digit images, or mirroring text, can silently corrupt labels rather than enrich them.
-* **Over-augmenting until examples barely resemble real data.** Too aggressive a transform can teach the network patterns that will never occur in genuine inputs.
-* **Treating augmentation as a substitute for more or better data**, rather than a way to squeeze more value out of what you already have.
-
-## Quick check
-
-<details><summary>1. What makes a transformation suitable for data augmentation?</summary>
-It must be label-preserving: the transformed input should still clearly belong to the same class (or have the same target) as the original.
-</details>
-
-<details><summary>2. Why is flipping a photo of a cat usually fine, but flipping a handwritten digit image often isn't?</summary>
-A cat's identity doesn't depend on left-right orientation, but some digits (like 6 and 9) can turn into each other under a flip, changing the correct label.
-</details>
-
-<details><summary>3. In the worked example, what stayed the same across all three images, and what changed?</summary>
-The number of lit pixels (8) stayed the same; their positions in the grid changed completely between the original, the flip, and the rotation.
+<details><summary>Which augmentation would harm digit recognition?</summary>
+Large rotations: 6 becomes 9.
 </details>
 
 ## Key terms
 
-* **Data augmentation:** generating new training examples by applying label-preserving transformations to existing ones.
-* **Label-preserving transformation:** a change to the input that does not change the correct output.
-* **Invariance:** a property of the task (like orientation not mattering for "is this a cat") that augmentation teaches the network to respect.
-
-## Related
-
-[[Overfitting and Double Descent]] · [[Data and Features]] · [[Convolutional Neural Networks]] · [[Dropout]]
+* **Invariance:** a change that should not alter the answer.

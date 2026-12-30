@@ -1,91 +1,61 @@
-[[Residual Connections in Transformers|The residual connection]] guarantees a direct path for the input to reach the output. Where exactly normalization sits relative to that path — inside it or outside it — changes how the whole stack behaves as it gets deep, and it's one of the most consequential small decisions in a transformer's design.
+Every block normalises its vectors, and **where** it does so matters for training. **Post-norm** normalises after the addition; **pre-norm** normalises only the copy that enters a sublayer.
 
 **You need:** [[Residual Connections in Transformers]].
 
-## The question it answers
+![Post-norm places normalisation on the main path; pre-norm places it on the side branch.](_figures/norms.svg)
 
-"Should layer normalization be applied to the residual stream itself, or only to what feeds into each sublayer?" The original transformer paper normalized *after* adding the residual — **post-norm**. Almost every modern large transformer normalizes *before* each sublayer instead, leaving the residual stream itself untouched — **pre-norm**. The choice changes whether the running sum of residual contributions keeps growing with depth, or gets reset to a fixed scale at every single layer.
-
-## Intuition
-
-Post-norm treats each block as "do the sublayer, add it to the input, then clean up the result" — the normalization step smooths over whatever scale the addition produced, every single layer. Pre-norm treats each block as "clean up a copy of the input before feeding it to the sublayer, but leave the real running total alone" — the residual stream accumulates contributions from every layer, unnormalized, growing (or shrinking) as it goes. Pre-norm's unbroken, untouched residual path turns out to make very deep stacks dramatically easier to train from a cold start; post-norm's constant rescaling can make early training unstable unless handled carefully (commonly with a learning-rate warmup).
-
-## Definition and notation
-
-```text
-post-norm:  x_{i+1} = LayerNorm(x_i + Sublayer(x_i))
-pre-norm:   x_{i+1} = x_i + Sublayer(LayerNorm(x_i))
-```
-
-In pre-norm, the term `x_i` on the right is completely unnormalized — it's the same residual stream from [[Residual Connections in Transformers]], carried forward untouched. In post-norm, that same sum is passed through normalization before becoming the next layer's input.
-
-## A worked example
-
-An 8-layer stack of small random linear sublayers, starting from `x = [1, 0.5, -0.3, 0.8]` (norm ≈ 1.41), tracking the residual stream's norm after each layer:
-
-```text
-layer   post-norm ‖x‖   pre-norm ‖x‖
-  0        1.41            1.41
-  1        2.00            1.97
-  2        2.00            2.50
-  3        2.00            2.52
-  4        2.00            3.36
-  5        2.00            4.24
-  6        2.00            4.71
-  7        2.00            4.93
-  8        2.00            5.81
-```
-
-Post-norm's residual stream locks to a constant norm (2.00, matching `√d` for this 4-dimensional example) at *every* layer, by construction — each layer's normalization resets the scale. Pre-norm's residual stream instead keeps growing, more than quadrupling from layer 1 to layer 8, because nothing ever rescales the accumulating sum.
-
-## Bench
+| | Formula | Main path |
+| --- | --- | --- |
+| post-norm | x ← LN(x + f(x)) | rescaled at every sublayer |
+| pre-norm | x ← x + f(LN(x)) | untouched by normalisation |
 
 ```bench
 id: prenorm-postnorm
-title: Does the residual stream stay put, or grow?
-fallback: Stack several layers with pre-norm or post-norm placement and watch the residual stream's magnitude either stay fixed (post-norm) or grow with depth (pre-norm).
+title: Two placements
+fallback: Stack layers with each placement and compare the size of the running vector.
 ```
 
-**Try this**
+## What normalising does
 
-1. Compare the residual stream norm after each layer under both schemes.
-2. Add more layers and watch pre-norm's norm keep climbing while post-norm's stays flat.
-3. Increase each layer's weight scale and see pre-norm's growth accelerate.
+LayerNorm rescales a vector to a standard spread. It keeps numbers in a range where the next sublayer behaves well, whatever happened below. The only question is whether the main path goes **through** it.
 
-**What you should notice:** post-norm's norm is identical at every single layer, independent of the number of layers or their weights — that fixed-point behaviour is exactly what the normalization step inside the residual path enforces.
+## In the residual stream
 
-## Where it appears in AI
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+norm = lambda v: (v - v.mean()) / v.std()
+post = pre = rng.normal(size=64)
+for layer in range(1, 13):
+    W = rng.normal(0, 1 / 8, (64, 64))
+    post = norm(post + np.tanh(W @ post))
+    pre = pre + np.tanh(W @ norm(pre))
+    if layer % 4 == 0:
+        print(f"layer {layer:2}: post-norm length {np.linalg.norm(post):5.1f}   pre-norm length {np.linalg.norm(pre):5.1f}")
+```
 
-* **Pre-norm became the default for very deep, large-scale transformers** precisely because its untouched residual path trains more reliably without careful warmup scheduling — a practical consequence of the growth pattern shown above.
-* **The growing residual-stream norm under pre-norm is a well-documented, expected property** of large pre-norm models, not a bug — it's part of why the final output of a very deep pre-norm transformer often needs one last normalization step before being used.
-* **[[RMSNorm vs LayerNorm|the next topic]] asks a related but different question** — not where normalization sits, but which normalization function is used at all.
+```output
+layer  4: post-norm length   8.0   pre-norm length  11.8
+layer  8: post-norm length   8.0   pre-norm length  14.8
+layer 12: post-norm length   8.0   pre-norm length  17.4
+```
 
-## Common pitfalls
+Post-norm resets the scale each time. In pre-norm the stream grows as corrections pile up, which is why pre-norm models add one last normalisation before the output.
 
-* **Assuming post-norm is simply "worse."** It can train perfectly well with the right learning-rate warmup; pre-norm's advantage is specifically in robustness at very large depth without that careful tuning.
-* **Confusing this with residual connections themselves.** Both schemes keep the residual connection from [[Residual Connections in Transformers]] — the only difference is where normalization sits relative to it.
-* **Expecting pre-norm's growing norm to cause instability.** It's an expected, stable growth pattern (not explosive), and real models account for it in their final output normalization.
+## Why this affects gradients
 
-## Quick check
+In pre-norm the path from output to input is plain additions, so the gradient travels unchanged. In post-norm every layer's normalisation sits on that path and rescales it each time, which makes early layers sensitive to the learning rate, hence the warm-up in the original paper.
 
-<details><summary>1. What's the key structural difference between pre-norm and post-norm placement?</summary>
-Pre-norm normalizes a copy of the input before the sublayer, leaving the residual stream itself untouched; post-norm normalizes the sum of the input and the sublayer's output, rescaling the residual stream at every layer.
-</details>
+## The practical difference
 
-<details><summary>2. In the worked example, why did post-norm's residual stream norm stay exactly 2.00 at every layer?</summary>
-Because layer normalization is applied to the full residual sum at every step, resetting its scale to a fixed value (√d for this dimension) regardless of what came before.
-</details>
+The original Transformer used post-norm with a learning-rate warm-up. Pre-norm trains more stably in deep stacks ([Xiong and others, 2020](https://arxiv.org/abs/2002.04745)), and most current language models use it. [[Training a Transformer]] shows post-norm failing at a high learning rate where pre-norm does not.
 
-<details><summary>3. Why does pre-norm tend to train more reliably at very large depth?</summary>
-Its residual path is never normalized, giving gradients an unbroken, unscaled route back through every layer — removing the repeated rescaling that can destabilize training in deep post-norm stacks.
+## Practise
+
+<details><summary>Where does pre-norm need an extra normalisation?</summary>
+After the last block, before the output layer.
 </details>
 
 ## Key terms
 
-* **Post-norm:** normalizing the sum of a sublayer's input and output, after they're added together.
-* **Pre-norm:** normalizing only the copy of the input fed into a sublayer, leaving the residual stream itself unnormalized.
-* **Residual stream:** the running sum of contributions carried forward through a stack of residual-connected layers.
-
-## Related
-
-[[Residual Connections in Transformers]] · [[RMSNorm vs LayerNorm]] · [[Assembling One Transformer Block]]
+* **Pre-norm:** normalising the input of each sublayer.

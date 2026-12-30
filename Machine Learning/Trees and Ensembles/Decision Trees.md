@@ -1,95 +1,114 @@
-A **decision tree** predicts by asking a chain of yes/no questions about the features, like a flowchart: "is income above 50k? is age over 30?". Each question splits the data in two, and each path ends in a leaf that gives the answer. Trees are easy to read, need no scaling, and draw boundaries made of rectangles.
+A **decision tree** predicts by asking a chain of questions about the features, such as "income above 50,000?", until it reaches a leaf.
 
 **You need:** [[Trees and Hierarchies]], [[Datasets, Features and Labels]] and [[Train, Validation and Test Sets]].
 
-## The question it answers
+![A small tree: a question at the top, a second question on one side, and three leaves.](_figures/tree.svg)
 
-"Can I explain the prediction as a short list of rules?" A tree is a set of if-then rules learned from data, so a person can follow exactly why a case landed where it did.
+## How one is grown
 
-## Intuition: twenty questions
+Try every feature and every threshold, keep the question that separates the classes best, and repeat on each side. This is **greedy**: each question is chosen without looking ahead. Finding the smallest best tree is computationally hard.
 
-Imagine guessing an animal by asking questions. A good first question splits the possibilities roughly in half ("does it fly?"); a poor one leaves everything mixed. A tree learns its questions the same way: at each step, among all features and all cut-points, it picks the one question that leaves the two sides as pure (one-class) as possible, then repeats inside each side. It stops when a side is pure or a limit such as maximum depth is reached.
+## A tree from scratch
 
-## Definitions
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+def data(n):
+    X = rng.uniform(0, 1, (n, 2))
+    y = ((X[:, 0] - 0.5) ** 2 + (X[:, 1] - 0.5) ** 2 < 0.12).astype(int)
+    flip = rng.random(n) < 0.15                      # 15% of labels are wrong
+    return X, np.where(flip, 1 - y, y)
+(X, y), (T, t) = data(300), data(3000)
 
-```text
-node          a question: "feature ≤ threshold?"
-branch        yes or no
-leaf          a final answer: the majority class (or the average, for regression)
-depth         the longest chain of questions from root to leaf
-greedy        each split is chosen alone, best right now, with no look-ahead
+def gini(y):
+    p = y.mean()
+    return 2 * p * (1 - p)
+
+def grow(X, y, depth, features=None):
+    if depth == 0 or len(y) < 2 or y.min() == y.max():
+        return y.mean()                              # a leaf: share of class 1
+    best = None
+    columns = range(X.shape[1]) if features is None else rng.choice(X.shape[1], features, replace=False)
+    for j in columns:
+        for cut in np.unique(X[:, j])[:-1]:
+            left = X[:, j] <= cut
+            score = left.mean() * gini(y[left]) + (1 - left.mean()) * gini(y[~left])
+            if best is None or score < best[0]:
+                best = (score, j, cut, left)
+    if best is None:
+        return y.mean()
+    _, j, cut, left = best
+    return (j, cut, grow(X[left], y[left], depth - 1, features), grow(X[~left], y[~left], depth - 1, features))
+
+def predict(tree, x):
+    while isinstance(tree, tuple):
+        tree = tree[2] if x[tree[0]] <= tree[1] else tree[3]
+    return tree
+
+def accuracy(tree, X, y):
+    return np.mean([(predict(tree, x) > 0.5) == label for x, label in zip(X, y)])
+
+for depth in (1, 3, 5, 20):
+    tree = grow(X, y, depth)
+    print(f"depth {depth:2}  train {accuracy(tree, X, y):.2f}  test {accuracy(tree, T, t):.2f}")
 ```
 
-A prediction walks from the root down to a leaf. The regions are axis-aligned rectangles, which makes trees poor at diagonal boundaries unless they use many splits.
-
-## A worked example
-
-A tiny loan tree: "income > 50? if no → decline; if yes → age > 30? yes → approve, no → decline". For an applicant with income 60 and age 25: income > 50 is yes, then age > 30 is no, so the answer is decline. Three leaves, two questions: the whole model fits on a card.
-
-On 120 noisy half-moon training points, with 280 unseen points to test on (bench data), allowing more depth gives:
-
-```text
-max depth    leaves    training accuracy    unseen accuracy
-    1           2            89%                 80%
-    2           4            95%                 85%
-    3           6            95%                 85%
-    4           9            97%                 80%
-    6          12           100%                 81%
+```output
+depth  1  train 0.59  test 0.52
+depth  3  train 0.78  test 0.71
+depth  5  train 0.86  test 0.74
+depth 20  train 1.00  test 0.70
 ```
 
-Depth 2 already captures most of the structure. Beyond depth 3 the tree carves tiny boxes around individual noisy points: training accuracy climbs to 100% while unseen accuracy falls. The next topics explain how to score splits and how to stop the tree growing too far.
-
-## Bench
+The boundary is a circle, which a tree must build from rectangles. Deep trees then start fitting the wrong labels.
 
 ```bench
 id: decision-tree-regions
-title: Grow the tree
-fallback: A slider sets the maximum depth of a decision tree on noisy half-moon data; the bench draws the rectangles it carves and shows the leaf count and the training and unseen accuracy.
+title: Rectangles that decide
+fallback: Grow a tree deeper and watch it carve the plane into rectangles.
 ```
 
-**Try this**
+## Reading the depths
 
-1. Start at depth 1 and look at the single cut.
-2. Raise the depth one step at a time.
-3. Watch the small isolated boxes appear at large depth.
-4. Compare training and unseen accuracy at depth 2 and depth 8.
+Training accuracy climbs to 1.00 at depth 20 while test accuracy peaks at 0.74 around depth 5 and falls to 0.70. The extra depth is spent carving boxes around individual mislabelled points.
 
-**What you should notice:** each extra level adds more rectangles, training accuracy only rises, and unseen accuracy stops improving and then falls once boxes chase single points.
 
-## Where it appears in AI
 
-* **Tabular data:** trees and forests are the default strong baseline for spreadsheets of features.
-* **Explainable decisions:** credit, triage and eligibility rules.
-* **Ensembles:** random forests and gradient boosting are built from many trees.
+## How stable is the tree?
 
-## Common pitfalls
+Grow the same depth-3 tree on six random halves of the data:
 
-* **Growing until every leaf is pure,** which memorises noise.
-* **Reading feature importance as causation.**
-* **Expecting smooth predictions:** a tree's output jumps at each threshold.
-* **Instability:** small changes in the data can change the top questions completely.
+```python
+for seed in range(1, 7):
+    keep = np.random.default_rng(seed).choice(300, 150, replace=False)     # a random half of the rows
+    tree = grow(X[keep], y[keep], 3)
+    print(f"sample {seed}: first question  x{tree[0]} <= {tree[1]:.2f}   test {accuracy(tree, T, t):.2f}")
+```
 
-## Quick check
+```output
+sample 1: first question  x1 <= 0.82   test 0.69
+sample 2: first question  x0 <= 0.82   test 0.73
+sample 3: first question  x0 <= 0.86   test 0.68
+sample 4: first question  x1 <= 0.26   test 0.72
+sample 5: first question  x0 <= 0.82   test 0.71
+sample 6: first question  x0 <= 0.82   test 0.72
+```
 
-<details><summary>1. What does a leaf contain?</summary>
-The prediction: the majority class, or the average value for regression.
-</details>
+Most halves open with a cut near 0.82 on one of the two features, but which feature changes, and one sample asks something quite different. Everything below the first question depends on it, so the trees differ throughout even where their accuracy is similar. Do not read much into which feature a single tree chose. Averaging many such unstable trees is what [[Random Forests]] do.
 
-<details><summary>2. Why can a tree have 100% training accuracy yet do badly on new data?</summary>
-It can build a leaf for every noisy training point, memorising instead of generalising.
-</details>
+## Strengths and limits
 
-<details><summary>3. Do trees need scaled features?</summary>
-No: they only compare each feature with thresholds.
+Readable, needs no scaling, handles mixed kinds of feature and finds interactions. But a small change in the data can change the whole tree, diagonal boundaries need many steps, and a regression tree cannot predict beyond the values it has seen.
+
+Regression trees work the same way, choosing splits that reduce squared error and predicting the leaf average. The best known algorithm family is **CART** (Breiman and others, 1984).
+
+## Practise
+
+<details><summary>Does a tree change if a feature is multiplied by 1000?</summary>
+No: the thresholds scale with it.
 </details>
 
 ## Key terms
 
-* **Node / leaf:** a question / a final answer.
-* **Depth:** the longest chain of questions.
-* **Greedy splitting:** choosing each split for the best immediate gain.
-* **Decision boundary:** the edges between regions of different predictions.
-
-## Related
-
-[[Trees and Hierarchies]] · [[Impurity and Splits]] · [[Pruning and Overfitting]] · [[Random Forests]] · [[Logistic Regression as a Classifier]]
+* **Leaf:** a node that gives a prediction.
+* **Greedy:** taking the best step now without looking ahead.

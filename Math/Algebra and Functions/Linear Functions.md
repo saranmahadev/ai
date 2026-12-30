@@ -1,98 +1,70 @@
-A **linear function** `y = m·x + b` draws a straight line: `m` is its **slope** (how steeply it rises) and `b` is its **intercept** (where it crosses the vertical axis). It is the simplest model there is, and the building block of nearly every larger one.
+A **linear function** y = mx + b draws a straight line: m is the **slope**, how much y changes for each step in x, and b the **intercept**, its value at x = 0. It is the simplest model and a part of almost every larger one.
 
 **You need:** [[Functions]] and [[Graphs and Transformations]].
 
-## The question it answers
+## Slope and intercept
 
-"How does one quantity change with another at a steady rate?" A taxi fare with a base charge and a per-mile rate is linear, and so is the simplest prediction model.
+m = (y₂ − y₁)/(x₂ − x₁), rise over run. Through (1, 3) and (4, 9): m = 6/3 = 2, and from 3 = 2 × 1 + b we get b = 1.
 
-## Intuition: rise over run
+![A line through the points 1, 3 and 4, 9 with the run of 3 and the rise of 6 marked.](_figures/slope.svg)
 
-Move one step right. The line goes up by the same amount every time; that amount is the slope.
+The slope carries units and meaning. In price = 2.2 × size + 35 (thousands, m²), each extra square metre adds 2.2 thousand.
 
-```text
-slope m = rise / run = (y₂ − y₁) / (x₂ − x₁)
+## What "linear" buys
+
+Equal steps in the input give equal steps in the output, everywhere. So two points determine the line, and the effect of one input does not depend on the values of the others. Both are strong assumptions.
+
+## Several inputs
+
+y = w₁x₁ + w₂x₂ + b. Each weight is the change in y when its input rises by one **and the others stay put**.
+
+```python
+def price(size, age):
+    return 2.2 * size - 0.8 * age + 50
+
+print(round(price(90, 10), 1), round(price(91, 10) - price(90, 10), 1), round(price(90, 11) - price(90, 10), 1))
 ```
 
-A positive slope goes up to the right, a negative one down, zero is flat, and a bigger size means steeper. The intercept `b` is the value of `y` when `x = 0`.
-
-## Finding a line
-
-Given two points, compute the slope, then find `b`:
-
-```text
-points (1, 3) and (4, 9)
-m = (9 − 3) / (4 − 1) = 6 / 3 = 2
-y = 2x + b  →  3 = 2·1 + b  →  b = 1
-line: y = 2x + 1
+```output
+240.0 2.2 -0.8
 ```
 
-Check with the second point: `2·4 + 1 = 9` ✓.
+Two cautions. The size of a weight depends on the input's units, so weights cannot be compared without care. And a weight describes the fitted pattern, not what would happen if you changed the world.
 
-## A worked example: a linear model
+## Linear and affine
 
-A house-price model says `price = 2.2 × size + 35` (thousand dollars, size in m²). The slope 2.2 means each extra square metre adds 2.2 thousand dollars, and the intercept 35 is the base price at size zero.
+Strictly, mathematicians call mx **linear** (doubling the input doubles the output) and mx + b **affine**. Machine learning usually says "linear" for both.
 
-```text
-size 90  → 2.2 × 90 + 35 = 233
-size 100 → 2.2 × 100 + 35 = 255       (10 more m², 22 more thousand)
+## Fitting by hand and by formula
+
+With more than two points no line passes through them all. **Least squares** picks the line with the smallest total squared miss, and for one input it has a formula.
+
+```python
+xs, ys = [1, 2, 3, 4], [3.1, 4.8, 7.2, 8.9]
+mx, my = sum(xs) / 4, sum(ys) / 4
+m = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+b = my - m * mx
+print(f"y = {m:.2f} x + {b:.2f}")
 ```
 
-Two lines meet where their outputs are equal. `y = 2x + 1` and `y = −x + 7` meet when `2x + 1 = −x + 7`, so `3x = 6`, `x = 2`, `y = 5`.
-
-Linear means *proportional change*: doubling the input change doubles the output change. Many-input versions, `ŷ = w₁x₁ + w₂x₂ + b`, are the heart of [[Linear Algebra]].
-
-## Bench
-
-```bench
-id: line-fitter
-title: Fit a line to the points
-fallback: Drag two handles or use sliders for slope and intercept to fit a line through a set of points, watching the average miss and a target line to match.
+```output
+y = 1.98 x + 1.05
 ```
 
-**Try this**
+[[Least Squares]] derives it for any number of inputs.
 
-1. Change only the slope and watch the tilt.
-2. Change only the intercept.
-3. Try to get the average miss as low as you can, then reveal the best fit.
-4. Drag the points: how does the best line move?
+## The limit
 
-**What you should notice:** slope and intercept are two independent dials, and no straight line passes exactly through noisy data.
+Stacking linear functions gives only another linear function: 2(3x + 1) + 4 = 6x + 6. To bend, something non-linear must sit between them; see [[Functions AI Loves]].
 
-## Where it appears in AI
+## Practise
 
-* **Linear regression** fits a line to data (see [[Linear Regression End to End]]).
-* **Every neuron** starts with a weighted sum plus a bias, a linear function.
-* **Slope as sensitivity:** it tells you how much the output changes per unit of input.
-
-## Common pitfalls
-
-* **Swapping rise and run.** Slope is rise over run.
-* **Extrapolating far beyond the data.** A line that fits locally may fail far away.
-* **Thinking the intercept is always meaningful.** A house of size zero has no price.
-* **Assuming everything is linear.** Curves need other functions.
-
-## Quick check
-
-<details><summary>1. What is the slope through (0, 1) and (2, 5)?</summary>
-(5 − 1) / (2 − 0) = 2.
-</details>
-
-<details><summary>2. Where does y = −3x + 6 cross the x-axis?</summary>
-When −3x + 6 = 0, x = 2.
-</details>
-
-<details><summary>3. What does a slope of zero mean?</summary>
-A horizontal line: the output does not change.
+<details><summary>Where do y = 2x + 1 and y = −x + 7 cross?</summary>
+2x + 1 = −x + 7 gives x = 2, y = 5.
 </details>
 
 ## Key terms
 
-* **Linear function:** `y = mx + b`, a straight line.
-* **Slope:** the change in output per unit of input.
+* **Slope:** change in output per unit change in input.
 * **Intercept:** the output when the input is zero.
-* **Rise over run:** how slope is computed.
-
-## Related
-
-[[Functions]] · [[Graphs and Transformations]] · [[Solving Linear Systems]] · [[Linear Regression End to End]] · [[Matrices as Transformations]]
+* **Affine:** linear plus a constant.

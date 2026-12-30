@@ -1,94 +1,87 @@
-**Estimation** is getting an answer that is close enough, quickly, and a **sanity check** is asking whether an answer is even plausible. Working models are full of numbers that are wrong by a factor of ten because of a slipped decimal or unit, and this habit catches them.
+**Estimation** gets an answer that is close enough, fast. A **sanity check** asks whether an answer could be right at all. Together they catch the errors that matter most: a wrong unit, a slipped decimal, an impossible value.
 
 **You need:** [[Scientific Notation and Scale]] and [[Rounding, Absolute Value and Modulo]].
 
-## The question it answers
+## The habit
 
-"Is this number believable?" A model that reports 250% accuracy, a memory need of 3 bytes, or a probability of −0.2 is wrong before any code is inspected.
+Before running a calculation, say roughly what the answer should be. If the result differs by a factor of ten, you have found a mistake before it did any harm. Without a prior guess, any number looks plausible.
 
-## Intuition: round first, calculate second
+## Round first
 
-Replace awkward numbers by friendly ones and compute in your head:
+Use friendly numbers: 4,872 × 19.6 ≈ 5,000 × 20 = 100,000. The exact value is about 95,000. If your program says 9,500, a digit has gone missing.
 
-```text
-4,872 × 19.6      ≈  5,000 × 20  =  100,000       (exact: 95,491.2)
-0.48 × 0.52       ≈  0.5 × 0.5   =  0.25          (exact: 0.2496)
+## A checklist
+
+* **Limits.** A probability lies from 0 to 1. A distance is not negative. A variance is not negative.
+* **Units.** Both sides of a sum must be in the same unit; rates multiplied by times give amounts.
+* **Extremes.** What should happen with zero data, or a huge input? Does the formula agree?
+* **Bounds.** Find something the answer must exceed and something it cannot.
+* **Known baselines.** A 10-class guesser gets about 10%. A new model at 9% is broken, not weak.
+* **Too good.** 99.9% on a hard problem usually means the answer leaked into the inputs.
+
+Units are not a formality. NASA lost the Mars Climate Orbiter in 1999 after ground software supplied figures in English units to a system expecting metric ones.
+
+## Fermi estimates
+
+Break an unknown quantity into factors you can guess. How long would it take to read the text a large model is trained on, say 10¹³ word pieces?
+
+```python
+tokens = 1e13
+words = tokens * 0.75                     # a rough rule for English
+minutes = words / 250                     # a quick reader
+years = minutes / (60 * 24 * 365)
+print(f"{years:,.0f} years of reading without sleep")
 ```
 
-The estimate does not have to be exact. It has to be close enough to tell you the **order of magnitude** and to reveal a mistake. If the exact answer was 9,549.12, the estimate 100,000 would tell you a digit was lost.
-
-## Techniques
-
-* **Round to one significant figure.** Turn 4,872 into 5,000.
-* **Use powers of ten.** Work with the exponents (see [[Scientific Notation and Scale]]).
-* **Bound it.** Find a number it must be larger than and one it must be smaller than.
-* **Check units.** Metres per second times seconds gives metres.
-* **Check limits.** A probability must lie in 0 to 1, an accuracy in 0% to 100%, a distance is not negative.
-* **Fermi estimates.** Break a big unknown into pieces you can guess and multiply them.
-
-## A worked example
-
-How much memory does a model with 350 million parameters need, if each parameter takes 4 bytes?
-
-```text
-350 million ≈ 3.5 × 10⁸
-3.5 × 10⁸ × 4 = 14 × 10⁸ = 1.4 × 10⁹ bytes ≈ 1.4 gigabytes
+```output
+57,078 years of reading without sleep
 ```
 
-If your program says the model needs 1.4 kilobytes, or 140 gigabytes, the estimate says something is off by a factor of a million or a hundred.
+Every input is rough, yet the conclusion (tens of thousands of years) is solid.
 
-Another check: a classifier reports 0.95 recall and 0.90 precision. Their harmonic mean (F1) must lie between them, so an answer of 0.5 or 1.2 is impossible.
+## Checking code
 
-## Bench
+The same checks can live in a program, so that nonsense stops early.
 
-```bench
-id: sanity-check
-title: Plausible or off?
-fallback: A short quiz of numeric claims about models and data; the reader judges each as plausible or off, then sees an order-of-magnitude estimate.
+```python
+def check_probabilities(p):
+    assert all(0 <= x <= 1 for x in p), "a probability is outside 0..1"
+    assert abs(sum(p) - 1) < 1e-9, "probabilities do not add to 1"
+    return "ok"
+
+print(check_probabilities([0.7, 0.2, 0.1]))
+try:
+    check_probabilities([0.7, 0.4])
+except AssertionError as problem:
+    print("caught:", problem)
 ```
 
-**Try this**
+```output
+ok
+caught: probabilities do not add to 1
+```
 
-1. Answer using only rounding and powers of ten, no calculator.
-2. Before choosing, write down the range you would expect.
-3. Notice which claims break a hard limit (like probability above 1).
+A useful first test for a new classifier with K balanced classes: before any training, its loss should be close to ln K, the loss of an even guess. With 10 classes that is about 2.30. A starting loss of 25 points to a bug.
 
-**What you should notice:** most wrong answers are wrong by a factor of ten or by a broken limit, which is easy to spot without exact arithmetic.
+## Practise
 
-## Where it appears in AI
-
-* **Debugging:** a loss of `NaN` or a probability above 1 is a red flag.
-* **Capacity planning:** estimating parameters, memory and compute before running anything.
-* **Reading results:** judging a claim in a paper or headline against its scale.
-
-## Common pitfalls
-
-* **Trusting a calculation because it printed.** Computers do exactly what they are told, including the wrong thing.
-* **Confusing precision with accuracy.** Ten decimals do not make an answer right.
-* **Skipping units.** Mixing megabytes and gigabytes is a factor of a thousand.
-* **Rounding the wrong way twice.** Rounding both numbers up inflates a product; check the direction.
-
-## Quick check
-
-<details><summary>1. Estimate 312 × 48.</summary>
-About 300 × 50 = 15,000 (exact 14,976).
+<details><summary>A report says precision 0.90, recall 0.95, F1 0.50. Possible?</summary>
+No. F1, the harmonic mean, always lies between the two values it combines.
 </details>
 
-<details><summary>2. A probability comes out as 1.3. What does that tell you?</summary>
-It is impossible; something was computed or normalised wrongly.
+<details><summary>A model has 350 million 4-byte parameters. Your tool reports 1.4 MB. Right?</summary>
+No: 3.5 × 10⁸ × 4 = 1.4 × 10⁹ bytes, which is 1.4 GB.
 </details>
 
-<details><summary>3. Is 10 million parameters at 4 bytes about 40 MB?</summary>
-Yes: 10⁷ × 4 = 4 × 10⁷ bytes = 40 MB.
+<details><summary>Accuracy rose from 90% to 95%. Did errors fall by about 5%?</summary>
+They halved, from 10% to 5%.
 </details>
+
+## Sources
+
+* NASA, [Mars Climate Orbiter](https://science.nasa.gov/mission/mars-climate-orbiter/).
 
 ## Key terms
 
-* **Estimate:** an approximate answer good enough for a purpose.
-* **Sanity check:** a quick test of whether an answer is plausible.
-* **Order of magnitude:** the power of ten of a number.
-* **Fermi estimate:** a rough answer built from a chain of guessable pieces.
-
-## Related
-
-[[Scientific Notation and Scale]] · [[Rounding, Absolute Value and Modulo]] · [[Reading Math Notation]] · [[Numerical Stability]]
+* **Fermi estimate:** a rough answer built by multiplying rough factors.
+* **Sanity check:** a quick test that a result is possible.

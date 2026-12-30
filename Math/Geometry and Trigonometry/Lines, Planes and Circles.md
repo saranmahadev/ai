@@ -1,110 +1,65 @@
-A **line**, a **circle** and a **plane** are the basic shapes, and each has a short equation. Points, distances and intersections between them are the geometry behind classifiers, which often draw a line or plane to separate two groups.
+Lines, planes and circles are the sets of points that satisfy a simple equation. The same equations draw the decision boundaries of classifiers, so it pays to see what each number in them does.
 
 **You need:** [[Linear Functions]] and [[Coordinates and Distance]].
 
-## The question it answers
+## A line as a test
 
-"How do I write a shape as an equation, and how do I tell whether a point is on it, inside it or beyond it?" A classifier that draws a boundary is asking exactly this for every data point.
+Write a line as w₁x + w₂y + b = 0. Put any point into the left side. Zero means **on** the line; positive means one side, negative the other.
 
-## Intuition and equations
+![A line, an arrow at right angles to it labelled w, a point on the positive side and a point on the negative side.](_figures/boundary.svg)
 
-**Line** in the plane: all points satisfying one linear equation.
+The numbers (w₁, w₂) are an arrow at right angles to the line, pointing to the positive side. It is called the **normal**. Changing b slides the line without turning it.
 
-```text
-a x + b y = c            (or y = m x + q)
+The distance from a point to the line is |w₁x + w₂y + b| divided by √(w₁² + w₂²).
+
+```python
+def side_and_distance(point, w, b):
+    score = sum(wi * xi for wi, xi in zip(w, point)) + b
+    return score, abs(score) / sum(wi * wi for wi in w) ** 0.5
+
+w, b = (3, 4), -10
+for point in [(0, 0), (2, 1), (4, 3)]:
+    score, distance = side_and_distance(point, w, b)
+    print(point, f"score {score:4}  distance {distance:.1f}")
 ```
 
-**Circle**: all points at distance `r` from the centre `(h, k)`. Straight from the distance formula:
+```output
+(0, 0) score  -10  distance 2.0
+(2, 1) score    0  distance 0.0
+(4, 3) score   14  distance 2.8
+```
 
-```text
+That is a **linear classifier**: the sign of the score picks the class, and the distance says how far from the boundary the point is.
+
+## Why the sign tells the side
+
+The score w·x + b changes steadily as you move in the direction of w. It is zero on the line, so going one way makes it positive and the other negative. Moving along the line leaves it unchanged.
+
+## Planes and hyperplanes
+
+With three coordinates, w·x + b = 0 is a flat plane. With n it is called a **hyperplane**, and the code above works unchanged. A [[Functions AI Loves|sigmoid]] applied to the score turns it into a probability.
+
+Scaling w and b by the same positive number leaves the boundary where it is, yet makes every score larger. So a raw score is not a distance until divided by the length of w.
+
+## Circles and spheres
+
+All points at distance r from a centre (h, k):
+
 (x − h)² + (y − k)² = r²
-```
 
-**Plane** in 3D: all points `(x, y, z)` satisfying one linear equation. A plane is the 3D version of a line, and its coefficients `(a, b, c)` form the **normal** direction, perpendicular to the plane.
+Less than r² is inside, more is outside. A circle is a boundary no single line can make, though a line can after adding a feature: with z = x² + y², the circle becomes z = r², which is flat in z. Choosing better features to straighten a boundary is a recurring idea.
 
-```text
-a x + b y + c z = d
-```
+## Practise
 
-A line in 3D needs two equations, or a starting point plus a direction.
-
-## Which side of the boundary?
-
-Plug a point into `a x + b y − c`. If the result is 0, the point is on the line; if it is positive, it is on one side; if negative, on the other. A classifier does exactly this: the sign of a weighted sum decides the class.
-
-The distance from a point `(x₀, y₀)` to the line `a x + b y = c` is:
-
-```text
-|a x₀ + b y₀ − c| / √(a² + b²)
-```
-
-## A worked example
-
-Line `3x + 4y = 10` and point `(0, 0)`:
-
-```text
-distance = |0 + 0 − 10| / √(9 + 16) = 10 / 5 = 2
-```
-
-The origin gives `−10 < 0`, so it lies on the "negative" side.
-
-Circle centre `(1, 2)`, radius 5. Is `(4, 6)` on it? `(4−1)² + (6−2)² = 9 + 16 = 25 = 5²`. Yes ✓. Is `(0, 0)` inside? `1 + 4 = 5 < 25`, so yes.
-
-Plane `x + 2y + 3z = 6`: the point `(1, 1, 1)` gives `1 + 2 + 3 = 6`, so it lies on the plane.
-
-A line meets a circle in 0, 1 or 2 points, according to whether the centre's distance to the line is more than, equal to, or less than `r`.
-
-## Bench
-
-```bench
-id: line-circle
-title: A line and a circle
-fallback: Sliders set a line and a circle; the bench shows how many points they share, the distance from the circle's centre to the line, and the intersection points.
-```
-
-**Try this**
-
-1. Move the line until it just touches the circle. What is the distance?
-2. Push it through the middle: how many intersections now?
-3. Change the radius and watch the intersection count change.
-4. Check which side of the line the centre is on.
-
-**What you should notice:** the number of intersections is decided by comparing one distance with the radius.
-
-## Where it appears in AI
-
-* **Linear classifiers** separate classes with a line or a plane (a *hyperplane* in many dimensions).
-* **Margins** are distances from points to that boundary.
-* **Support vector machines** maximise the distance from the boundary to the nearest points.
-
-## Common pitfalls
-
-* **Dropping the square in the circle equation.** The right side is `r²`.
-* **Forgetting the absolute value in the distance formula.**
-* **Assuming a line in 3D is one equation.** That is a plane.
-* **Ignoring normalisation** when comparing distances to different lines.
-
-## Quick check
-
-<details><summary>1. Is (3, 4) on the circle x² + y² = 25?</summary>
-Yes: 9 + 16 = 25.
+<details><summary>Is (0, 0) inside the circle with centre (1, 2) and radius 5?</summary>
+Yes: 1 + 4 = 5, which is less than 25.
 </details>
 
-<details><summary>2. Which side of x + y = 4 is (0, 0)?</summary>
-The negative side: 0 + 0 − 4 < 0.
-</details>
-
-<details><summary>3. How many points can a line share with a circle?</summary>
-0, 1 or 2.
+<details><summary>What is the distance from the origin to 3x + 4y − 10 = 0?</summary>
+10/5 = 2.
 </details>
 
 ## Key terms
 
-* **Line, circle, plane:** the basic shapes.
-* **Normal:** a direction perpendicular to a plane.
-* **Hyperplane:** a plane in more than three dimensions.
-* **Tangent:** a line that touches a curve at exactly one point.
-
-## Related
-
-[[Linear Functions]] · [[Coordinates and Distance]] · [[Dot Product]] · [[Orthogonality and Projection]] · [[Logistic Regression and the Sigmoid]]
+* **Normal:** a direction at right angles to a line or plane.
+* **Hyperplane:** the flat boundary w·x + b = 0 in any number of dimensions.

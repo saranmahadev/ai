@@ -15,6 +15,10 @@ Follow one question, "what changed in our refund policy?", through the right-han
 
 Everything on the left happened earlier, once, at great cost. Everything on the right happens for each request.
 
+## A kitchen analogy
+
+Pretraining is years of general cooking school, tuning is learning this restaurant's way of working, and each request is one order. Retrieval hands the cook today's menu, and tools let them use the oven.
+
 ## Which course explains which part
 
 | Question | Course |

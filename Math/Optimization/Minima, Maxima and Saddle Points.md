@@ -1,98 +1,65 @@
-A **minimum** is a low point of a function, a **maximum** a high point, and a **saddle point** is flat but rises in some directions and falls in others. Flat spots, where the derivative is zero, are candidates for all three, and telling them apart is a job for the second derivative.
+Where the gradient is zero the surface is flat. That spot may be a **minimum**, a **maximum** or a **saddle**, and curvature tells which.
 
 **You need:** [[Derivatives]], [[Higher Derivatives and Curvature]] and [[Hessian]].
 
-## The question it answers
+## Local and global
 
-"Where is the best value, and how do I know a flat spot really is the bottom?" Training aims for a minimum of the loss, but flat spots come in several kinds.
+A **local** minimum is lowest in its neighbourhood; the **global** minimum is lowest anywhere. Gradient methods see only the neighbourhood.
 
-## Intuition: hills, valleys and mountain passes
+## Classify with the Hessian
 
-Walk over a landscape. At the bottom of a valley every direction climbs (a **minimum**); on a summit every direction falls (a **maximum**); on a mountain pass you climb one way and descend the other (a **saddle**). All three have zero slope.
+All eigenvalues positive: minimum. All negative: maximum. Mixed signs: saddle.
 
-* **Local** minimum: the lowest point in its neighbourhood.
-* **Global** minimum: the lowest point everywhere.
+```python
+import numpy as np
+f = lambda x, y: x ** 4 / 4 - x ** 2 / 2 + y ** 2 / 2
 
-A landscape can have many local minima, and only one (or a few) of them is global.
-
-## Finding and classifying them
-
-**Step 1:** solve `f′(x) = 0` (for many variables, `∇f = 0`). **Step 2:** look at the curvature.
-
-```text
-f″(x) > 0    local minimum
-f″(x) < 0    local maximum
-f″(x) = 0    inconclusive (may be an inflection, like x³ at 0)
-many variables: eigenvalues of the Hessian
-   all > 0 → minimum, all < 0 → maximum, mixed signs → saddle
+for x in (-1.0, 0.0, 1.0):                      # gradient is (x^3 - x, y): zero at these points
+    H = np.array([[3 * x ** 2 - 1, 0], [0, 1.0]])
+    values = np.linalg.eigvalsh(H)
+    kind = "minimum" if values.min() > 0 else "saddle" if values.max() > 0 else "maximum"
+    print((x, 0.0), f(x, 0), values, kind)
 ```
 
-## A worked example
-
-Take `f(x) = x⁴ − 2x²`.
-
-```text
-f′(x) = 4x³ − 4x = 4x(x² − 1) = 0   →   x = −1, 0, 1
-f″(x) = 12x² − 4
-f″(0)  = −4  → local maximum,   f(0)  = 0
-f″(±1) =  8  → local minima,    f(±1) = −1     (both are global minima)
+```output
+(-1.0, 0.0) -0.25 [1. 2.] minimum
+(0.0, 0.0) 0.0 [-1.  1.] saddle
+(1.0, 0.0) -0.25 [1. 2.] minimum
 ```
 
-For `f(x) = x³`: `f′(0) = 0` and `f″(0) = 0`, and the curve keeps rising through zero: a flat **inflection**, neither minimum nor maximum. In two variables `f = x² − y²` has a saddle at the origin (Hessian eigenvalues 2 and −2).
+## Reading the classification
 
-In the huge loss landscapes of neural networks, saddle points are far more common than bad local minima, because every direction would have to curve upward for a true minimum.
+The function has two minima at x = ±1 with value −0.25 and a saddle between them at the origin. The descent listed below starts near the saddle and takes about ninety steps to leave.
 
-## Bench
+## Why saddles matter
 
-```bench
-id: critical-points
-title: Find and classify the flat spots
-fallback: Choose a curve; the bench marks where the slope is zero, labels each flat spot as a minimum, maximum or inflection, notes which is the global minimum, and lets you slide a marker to read the slope and curvature.
+With thousands of directions, a flat point is a minimum only if every one curves upward. Saddles are far more common, and near them gradients are tiny, so training can seem stuck.
+
+```python
+p = np.array([1e-4, 1.0])                       # near the saddle of x^4/4 - x^2/2 + y^2/2
+for step in range(1, 121):
+    x, y = p
+    p = p - 0.1 * np.array([x ** 3 - x, y])
+    if step % 30 == 0:
+        print(step, np.round(p, 4), round(float(f(*p)), 4))
 ```
 
-**Try this**
+```output
+30 [0.0017 0.0424] 0.0009
+60 [0.0304 0.0018] -0.0005
+90 [4.756e-01 1.000e-04] -0.1003
+120 [0.9973 0.    ] -0.25
+```
 
-1. On the quartic, find the two valleys and the hill between them.
-2. Compare their heights: which is the global minimum?
-3. Switch to x³ and look at the flat spot at zero.
-4. Slide the marker to a valley bottom and read the curvature.
+The loss sits near zero for a long while, then drops. A plateau is not proof of having finished.
 
-**What you should notice:** every flat spot has zero slope, but only the curvature (and the shape around it) tells you what kind it is.
+## Practise
 
-## Where it appears in AI
-
-* **Training** searches for a (hopefully good) minimum of the loss.
-* **Saddle points** slow optimisers with their long, flat stretches.
-* **Local minima** may be acceptable if their loss is low enough.
-
-## Common pitfalls
-
-* **Assuming zero slope means minimum.**
-* **Confusing local with global.**
-* **Trusting `f″ = 0` as "flat forever".** Check nearby.
-* **Overlooking the boundary** where the function may have its smallest value.
-
-## Quick check
-
-<details><summary>1. f(x) = x² − 4x. Where is the minimum?</summary>
-f′ = 2x − 4 = 0 at x = 2, and f″ = 2 > 0, so it is a minimum (f = −4).
-</details>
-
-<details><summary>2. Hessian eigenvalues 5 and −2: what kind of point?</summary>
-A saddle.
-</details>
-
-<details><summary>3. Is a local minimum always the global minimum?</summary>
-No.
+<details><summary>Is every zero-gradient point an optimum?</summary>
+No: saddles and flat stretches also have zero gradient.
 </details>
 
 ## Key terms
 
 * **Critical point:** where the gradient is zero.
-* **Local / global minimum:** lowest nearby / lowest overall.
-* **Saddle point:** a flat spot that is a minimum in some directions and a maximum in others.
-* **Inflection point:** where curvature changes sign.
-
-## Related
-
-[[Higher Derivatives and Curvature]] · [[Hessian]] · [[Convex vs Non-Convex]] · [[Gradient Descent]]
+* **Saddle point:** up in some directions, down in others.

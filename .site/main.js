@@ -8,7 +8,7 @@ import { mountSearch } from "./search.js";
 //   #/<course>              a course: its chapters and lessons
 //   #/<course>/<lesson>     a lesson (also a chapter's or a course's overview page)
 //   #/<course>/glossary     that course's glossary       #/glossary   the list of glossaries
-//   #/progress              my progress                  #/ai         the big-picture overview
+//   #/progress              my progress                  #/ai         (old link) The Big Picture, in course 1
 // A hash route keeps working on plain static hosting; scripts/build-static.mjs writes a crawlable page at a
 // real path for each of these from the same templates.
 const $ = (s) => document.querySelector(s);
@@ -19,7 +19,7 @@ const HOME_ALIASES = new Set(["", "explore", "list", "galaxy", "curriculum", "se
 const PROGRESS_ALIASES = new Set(["progress", "path"]);
 
 applyPrefs();
-let content = null, views = null, search = null, currentLesson = null;
+let content = null, views = null, search = null;
 
 const bodies = new Map();
 // a lesson's body (html and table of contents) lives in its own file; fetched once, then kept on the topic
@@ -107,6 +107,8 @@ function route() {
   const [pathPart, query = ""] = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("?");
   const parts = pathPart.split("/").filter(Boolean);
   const key = parts.join("/");
+  if (key === "ai") return location.replace("#/fundamentals/the-big-picture"); // the old overview page moved into course 1
+  if (key === "neural-networks/why-this-planet-looks-different-from-deep-learning") return location.replace("#/neural-networks/learning-without-backpropagation"); // renamed
   const at = query.startsWith("at=") ? query.slice(3) : null;
   const course = parts.length === 1 && content.courses.find((c) => c.id === key && !c.planned);
   // checked ahead of any lesson lookup: a lesson id is also <course>/<slug>-shaped, so a sub-route wins
@@ -131,7 +133,6 @@ function route() {
   else if (topic) { html = views.lessonView(topic); title = topic.title; }
   else { html = views.notFoundView(); title = "Not found"; section = ""; }
 
-  currentLesson = topic ? topic.id : null;
   document.body.dataset.section = section;
   view.innerHTML = html;
   setTitle(title ? `${title} · AI Base` : "AI Base");
@@ -176,8 +177,9 @@ view.addEventListener("click", (e) => {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
   // On a first visit the lesson on screen was fetched before the service worker took control, so it never
-  // passed through the worker's cache. Ask for it again once the worker is in charge, so it reads offline.
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (currentLesson) fetch(`content/${currentLesson}.json`).catch(() => {}); });
+  // passed through the worker's cache. Ask again for every body requested so far, finished or still loading,
+  // once the worker is in charge, so it reads offline.
+  navigator.serviceWorker.addEventListener("controllerchange", () => { for (const id of bodies.keys()) fetch(`content/${id}.json`).catch(() => {}); });
 }
 
 // ---------- boot

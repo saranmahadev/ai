@@ -1,103 +1,73 @@
-The **determinant** of a square matrix is a single number telling you how the transformation scales area (or volume): a determinant of 3 makes shapes three times larger, 0.5 halves them, 0 flattens them onto a line, and a negative value also flips orientation.
+The **determinant** of a square matrix says by what factor it scales area (or volume). Zero means space is flattened, and a negative sign means orientation is flipped.
 
 **You need:** [[Matrices as Transformations]] and [[Transpose, Identity and Inverse]].
 
-## The question it answers
+## The area of the image
 
-"By how much does this transformation stretch space, and can it be undone?" A determinant of zero means information was destroyed, so no inverse exists.
+The unit square maps to the parallelogram built on the two columns. Its signed area is
 
-## Intuition: the fate of the unit square
+det [[a, b], [c, d]] = ad − bc
 
-Draw the unit square with corners `(0, 0)`, `(1, 0)`, `(0, 1)`, `(1, 1)`. Apply a matrix. The square becomes a parallelogram whose sides are the two columns. The **determinant is that parallelogram's signed area**.
+| Matrix | det | Effect |
+| --- | --- | --- |
+| stretch by 2 and 3 | 6 | areas × 6 |
+| shear | 1 | shape changes, area does not |
+| swap the axes | −1 | mirror image |
+| second column twice the first | 0 | collapse to a line |
 
-```text
-det [ a b ] = a d − b c
-    [ c d ]
+```python
+import numpy as np
+
+def shoelace(points):
+    x, y = np.array(points).T
+    return float(0.5 * (x @ np.roll(y, -1) - y @ np.roll(x, -1)))
+
+M = np.array([[2.0, 0.5], [0.5, 1.5]])
+square = np.array([[0, 0], [1, 0], [1, 1], [0, 1]])
+print(shoelace(square @ M.T), round(float(np.linalg.det(M)), 6))
 ```
 
-* `det > 1`: areas grow.  `0 < det < 1`: areas shrink.
-* `det = 0`: the columns line up and the square collapses to a line. There is no way back.
-* `det < 0`: the transformation flips orientation (like a mirror image).
-
-## Properties
-
-```text
-det(I) = 1
-det(AB) = det(A) · det(B)         scalings multiply
-det(A⁻¹) = 1 / det(A)
-det(Aᵀ) = det(A)
-A is invertible  ⇔  det(A) ≠ 0
+```output
+2.75 2.75
 ```
 
-## A worked example
+## Zero means information lost
 
-```text
-[2 0]   det = 2·3 − 0·0 = 6      stretches x by 2 and y by 3: area × 6
-[0 3]
+If the unit square is squashed to a line, its area is zero, and points that were different now coincide. That is why det = 0 and "no inverse" are the same statement.
 
-[1 2]   det = 1·4 − 2·2 = 0      second column is twice the first: the square collapses to a line
-[2 4]
+## Rules
 
-[0 1]   det = 0·0 − 1·1 = −1     swaps the axes: area unchanged, orientation flipped
-[1 0]
+* det(AB) = det(A) det(B): scale factors multiply.
+* det(Aᵀ) = det(A).
+* det(A⁻¹) = 1/det(A).
+* A has an inverse exactly when det(A) ≠ 0.
+* For an n × n matrix, det(cA) = cⁿ det(A).
+
+## A poor test of "nearly singular"
+
+In floating point, a determinant near zero does not by itself mean trouble.
+
+```python
+tiny = 0.001 * np.eye(5)
+print(f"{np.linalg.det(tiny):.0e}", float(np.linalg.cond(tiny)))
 ```
 
-Check the product rule: `A = [[2,0],[0,3]]` (det 6) and `B = [[0,1],[1,0]]` (det −1). Then `AB = [[0,2],[3,0]]` with `det = 0·0 − 2·3 = −6 = 6 × (−1)` ✓.
-
-Geometrically, `[[1, 1], [0, 1]]` (a shear) has `det = 1`: it slants the square but keeps its area.
-
-## Bench
-
-```bench
-id: area-scaler
-title: How much does the area change?
-fallback: Sliders for a 2 by 2 matrix show the unit square becoming a parallelogram, with the determinant, the new area and the orientation sign displayed.
+```output
+1e-15 1.0
 ```
 
-**Try this**
+That matrix is perfectly easy to invert, though its determinant is about 10⁻¹⁵. The **condition number** is the better measure ([[Solving Linear Systems]]).
 
-1. Set a stretch of 2 in x and 3 in y. What is the determinant?
-2. Move the columns until they line up. What does the square become?
-3. Swap the two columns and read the sign.
-4. Find a matrix with determinant 1 that is not the identity.
+## Where it appears
 
-**What you should notice:** the determinant equals the signed area of the transformed unit square, and it hits zero exactly when the columns line up.
+Probability densities pick up a factor of |det| when variables are changed, which is the foundation of **normalising flows**, and the multivariate Gaussian has a determinant in its formula.
 
-## Where it appears in AI
+## Practise
 
-* **Invertibility** checks: a zero determinant signals a degenerate matrix.
-* **Normalising flows** track how a transformation changes volume, using determinants.
-* **Gaussian distributions** involve the determinant of their covariance matrix.
-* **Diagnosing redundant features:** a near-zero determinant warns of near-dependence.
-
-## Common pitfalls
-
-* **Assuming the determinant measures length.** It measures area or volume.
-* **Forgetting the sign.** Negative means a flip, not a smaller area.
-* **Thinking small determinant is harmless.** It can signal an unstable, nearly non-invertible matrix.
-* **Applying the 2 × 2 formula to bigger matrices.** Larger ones have their own methods.
-
-## Quick check
-
-<details><summary>1. What is det [[3, 1], [2, 4]]?</summary>
-12 − 2 = 10.
-</details>
-
-<details><summary>2. Is [[2, 4], [1, 2]] invertible?</summary>
-No: 4 − 4 = 0.
-</details>
-
-<details><summary>3. If det A = 5 and det B = 2, what is det(AB)?</summary>
-10.
+<details><summary>det(A) = 3 for a 3 × 3 matrix. What is det(2A)?</summary>
+8 × 3 = 24.
 </details>
 
 ## Key terms
 
-* **Determinant:** the signed factor by which a matrix scales area or volume.
-* **Singular:** a matrix with determinant zero.
-* **Orientation:** whether a transformation preserves or flips handedness.
-* **Parallelogram:** the image of the unit square.
-
-## Related
-
-[[Matrices as Transformations]] · [[Transpose, Identity and Inverse]] · [[Linear Independence and Basis]] · [[Rank and Null Space]] · [[Eigenvalues and Eigenvectors]]
+* **Determinant:** the signed volume-scaling factor.

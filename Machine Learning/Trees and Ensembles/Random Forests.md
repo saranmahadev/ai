@@ -1,95 +1,133 @@
-A single tree is unstable: change a few training points and its questions change. A **random forest** trains many trees on slightly different versions of the data and lets them vote. Individual trees make different mistakes, and votes cancel much of the noise, so the forest is steadier and more accurate than any one tree.
+One deep tree is accurate on average and unstable. A **random forest** (Leo Breiman, 2001) grows many different trees and lets them vote.
 
 **You need:** [[Pruning and Overfitting]], [[Law of Large Numbers]] and [[Variance and Standard Deviation]].
 
-## The question it answers
+## Two sources of difference
 
-"How do I get a strong model from weak, unstable ones?" Average many that are individually noisy but not identically wrong.
+1. **Bagging:** each tree sees a **bootstrap** sample, drawn with replacement.
+2. **Random features:** each split may only choose among a random subset.
 
-## Intuition: the wisdom of a crowd
+## The committee picture
 
-Ask one person to guess the weight of an ox and they may be far off. Average a hundred independent guesses and the errors largely cancel. That works only if the guessers are different from each other. A forest makes trees different in two ways:
+A hundred people who all read the same newspaper make the same mistakes, and their vote adds little. Members with different information make different mistakes, which cancel. Both sources of randomness exist to make the trees disagree.
 
-* **Bootstrap sampling ("bagging"):** each tree trains on a sample of the data drawn with replacement, so it sees about 63% of the distinct examples, some repeated.
-* **Random feature choice:** at each split a tree may consider only a random subset of the features, so trees do not all copy the same strong feature.
+## Why averaging helps, and how far
 
-## Definitions
+For B trees, each with variance σ², and correlation ρ between pairs:
 
-```text
-forest prediction     classification: the majority vote (or the average probability)
-                      regression:     the average
-bagging               bootstrap aggregating: train on resamples, average the results
-out-of-bag error      each example is tested only by the trees that did not train on it,
-                      a free validation estimate
+$$\mathrm{Var} = \rho\sigma^2 + \frac{1-\rho}{B}\sigma^2$$
+
+More trees remove the second term, never the first. Random features lower ρ.
+
+```python
+for rho in (0.0, 0.3):
+    print(rho, [round(rho + (1 - rho) / B, 3) for B in (1, 10, 100, 1000)])
 ```
 
-If each of `T` roughly independent trees has variance `σ²`, their average has variance `σ²/T`. Real trees are correlated, so the reduction is smaller, but it is large. Forests reduce **variance**, not bias: the trees can be deep and overfit individually.
-
-## A worked example
-
-On the half-moon data (120 training points, 280 unseen), full-depth trees (up to depth 10):
-
-```text
-one tree grown to the end:         training 100%   unseen 81%
-forest of 1 (bootstrap + random feature): training  93%   unseen 77%
-forest of 5 trees:                 training  99%   unseen 84%
-forest of 25 trees:                training 100%   unseen 86%
-forest of 100 trees:               training 100%   unseen 87%
+```output
+0.0 [1.0, 0.1, 0.01, 0.001]
+0.3 [1.0, 0.37, 0.307, 0.301]
 ```
 
-A single randomised tree is worse than a careful one, but averaging just five already beats it, and returns diminish after a few dozen trees. Adding more trees never overfits by itself: it only smooths the vote. Note the 100% training accuracy: it comes from each point being memorised by many trees; only unseen accuracy matters.
+## A forest from scratch
 
-## Bench
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+def data(n):
+    X = rng.uniform(0, 1, (n, 2))
+    y = ((X[:, 0] - 0.5) ** 2 + (X[:, 1] - 0.5) ** 2 < 0.12).astype(int)
+    flip = rng.random(n) < 0.15                      # 15% of labels are wrong
+    return X, np.where(flip, 1 - y, y)
+(X, y), (T, t) = data(300), data(3000)
+
+def gini(y):
+    p = y.mean()
+    return 2 * p * (1 - p)
+
+def grow(X, y, depth, features=None):
+    if depth == 0 or len(y) < 2 or y.min() == y.max():
+        return y.mean()                              # a leaf: share of class 1
+    best = None
+    columns = range(X.shape[1]) if features is None else rng.choice(X.shape[1], features, replace=False)
+    for j in columns:
+        for cut in np.unique(X[:, j])[:-1]:
+            left = X[:, j] <= cut
+            score = left.mean() * gini(y[left]) + (1 - left.mean()) * gini(y[~left])
+            if best is None or score < best[0]:
+                best = (score, j, cut, left)
+    if best is None:
+        return y.mean()
+    _, j, cut, left = best
+    return (j, cut, grow(X[left], y[left], depth - 1, features), grow(X[~left], y[~left], depth - 1, features))
+
+def predict(tree, x):
+    while isinstance(tree, tuple):
+        tree = tree[2] if x[tree[0]] <= tree[1] else tree[3]
+    return tree
+
+def accuracy(tree, X, y):
+    return np.mean([(predict(tree, x) > 0.5) == label for x, label in zip(X, y)])
+
+n = len(y)
+trees, chosen = [], []
+for _ in range(60):
+    rows = rng.integers(0, n, n)                     # bootstrap
+    trees.append(grow(X[rows], y[rows], 20, features=1))
+    chosen.append(np.zeros(n, bool)); chosen[-1][rows] = True
+
+votes = np.array([[predict(tree, x) > 0.5 for x in T[:1000]] for tree in trees])
+for B in (1, 5, 20, 60):
+    print(f"{B:2} trees  test {np.mean((votes[:B].mean(axis=0) > 0.5) == t[:1000]):.3f}")
+
+share = sum(chosen) / len(chosen)
+print("average share of rows each tree sees:", round(float(share.mean()), 2))
+```
+
+```output
+ 1 trees  test 0.660
+ 5 trees  test 0.764
+20 trees  test 0.781
+60 trees  test 0.800
+average share of rows each tree sees: 0.63
+```
+
+## Reading the forest
+
+One tree scores 0.660, five 0.764, twenty 0.781 and sixty 0.800. Most of the gain comes early, as the formula predicts: the term that shrinks with more trees is soon small and only the shared part is left.
+
+## Out-of-bag error
+
+Each tree misses about 37% of the rows (1 − 1/e of them are drawn). Test each row using only the trees that never saw it: an error estimate with no separate validation set.
+
+```python
+oob = []
+for i in range(n):
+    v = [predict(tree, X[i]) > 0.5 for tree, c in zip(trees, chosen) if not c[i]]
+    oob.append((np.mean(v) > 0.5) == y[i])
+print("out-of-bag accuracy", round(float(np.mean(oob)), 3))
+```
+
+```output
+out-of-bag accuracy 0.787
+```
 
 ```bench
 id: random-forest
-title: A forest votes
-fallback: A slider sets the number of trees in a random forest on noisy half-moon data; the bench shows the smooth probability regions and the forest's training and unseen accuracy next to a single fully grown tree.
+title: Many trees, one vote
+fallback: Add trees and watch the jagged boundary smooth out.
 ```
 
-**Try this**
+## Feature importance
 
-1. Set one tree and look at the jagged regions.
-2. Increase to 5, 25 and 100 trees.
-3. Compare the unseen accuracy with the single full tree.
-4. Watch how the region edges soften as trees are added.
+Shuffle one column and see how much accuracy drops (**permutation importance**). Correlated features share the credit, and importance is not cause.
 
-**What you should notice:** the boundary smooths out as trees are added, unseen accuracy rises above one tree's, and the last trees add little.
+## Practise
 
-## Where it appears in AI
-
-* **Tabular prediction:** a strong default that needs little tuning.
-* **Feature importance:** how much each feature improves splits across the forest.
-* **Out-of-bag estimates** for quick validation.
-
-## Common pitfalls
-
-* **Correlated trees:** if one feature dominates and every tree uses it, averaging helps less.
-* **Interpretability lost:** a hundred trees are not a short rule list.
-* **Slow predictions and large models** with thousands of deep trees.
-* **Extrapolation:** trees cannot predict beyond the range of training targets.
-
-## Quick check
-
-<details><summary>1. What is bagging?</summary>
-Training each model on a bootstrap resample of the data and averaging their predictions.
-</details>
-
-<details><summary>2. Why choose random subsets of features at each split?</summary>
-To make the trees different from each other so their errors cancel.
-</details>
-
-<details><summary>3. Does adding more trees cause overfitting?</summary>
-No, extra trees only smooth the average; the gain simply levels off.
+<details><summary>Can adding trees cause overfitting?</summary>
+Not in the usual sense: the average settles down. The depth of the trees matters more.
 </details>
 
 ## Key terms
 
-* **Ensemble:** a group of models whose predictions are combined.
-* **Bootstrap sample:** a sample drawn with replacement.
-* **Bagging:** averaging models trained on bootstrap samples.
-* **Out-of-bag error:** error measured on the examples each tree did not see.
-
-## Related
-
-[[Decision Trees]] · [[Pruning and Overfitting]] · [[Law of Large Numbers]] · [[Gradient Boosting]] · [[Bias, Variance and the Whole Picture]]
+* **Bagging:** averaging models fitted to bootstrap samples.

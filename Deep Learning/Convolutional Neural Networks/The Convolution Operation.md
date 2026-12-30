@@ -1,86 +1,120 @@
-A **convolution** slides a small grid of numbers — a **filter** or **kernel** — across an image, computing one weighted sum per position. Unlike a [[The Multilayer Feedforward Network|fully connected layer]], which has a separate weight for every input pixel, a convolution reuses the *same* small filter everywhere, which is exactly what lets it recognise a pattern no matter where in the image it appears.
+A **convolution** slides a small grid of weights, the **filter** or kernel, over an image and takes a weighted sum at every position. The same weights are used everywhere.
 
 **You need:** [[From Linear Models to Neural Networks]] and [[Matrix Multiplication]].
 
-## The question it answers
+![A 3×3 filter sits over part of an image and produces one number of the output.](_figures/conv.svg)
 
-"An image can have millions of pixels — must a dense layer really connect every one of them to every hidden unit?" No: if the thing you're looking for (an edge, a corner, a texture) is small and local, a small filter that slides over the whole image can find it anywhere, with far fewer weights than a dense layer would need.
+## Sliding a pattern
 
-## Intuition: a stencil, slid across a surface
+Think of the filter as a tiny template held over one patch. It multiplies, adds, and reports how well the patch matches. Then it moves one pixel and does the same, and the reports form a new image.
 
-Picture a small, patterned stencil moved one step at a time across a larger sheet. At every position, you note how well the patch of sheet under the stencil matches the stencil's own pattern — a high weighted sum where it matches well, a low one where it doesn't. A convolution is exactly this, done with numbers: multiply the filter's weights against the pixels currently underneath it, sum the products, and that sum is the output at that position.
+## From scratch
 
-## Definitions
+```python
+import numpy as np
 
-```text
-image (one channel)    a 2D grid of numbers
-kernel                 a small 2D grid of weights, e.g. 3×3
-output[y][x] = Σ_ky Σ_kx  image[y + ky][x + kx] · kernel[ky][kx]
+def conv2d(image, kernel):
+    h, w = kernel.shape
+    return np.array([[np.sum(image[r:r + h, c:c + w] * kernel)
+                      for c in range(image.shape[1] - w + 1)]
+                     for r in range(image.shape[0] - h + 1)])
+
+image = np.zeros((5, 6), dtype=int)
+image[:, 3:] = 1                                     # dark left, bright right
+edge = np.array([[-1, 0, 1]] * 3)
+print(image)
+print(conv2d(image, edge))
 ```
 
-This is **"valid" convolution** (no padding): the kernel never hangs off the edge of the image, so the output is slightly smaller than the input — see [[Padding, Stride and Pooling]] for how to control that.
-
-## A worked example
-
-A 6×6 toy image with a vertical edge down the middle, convolved with a 1×2 horizontal-difference kernel `[1, −1]`:
-
-```text
-image                          kernel [1, -1]         output
-0 0 0 1 1 1                                           0 0 -1 0 0
-0 0 0 1 1 1    (one row shown; all 6 rows identical)  0 0 -1 0 0
-  ...                                                     ...
+```output
+[[0 0 0 1 1 1]
+ [0 0 0 1 1 1]
+ [0 0 0 1 1 1]
+ [0 0 0 1 1 1]
+ [0 0 0 1 1 1]]
+[[0 3 3 0]
+ [0 3 3 0]
+ [0 3 3 0]]
 ```
 
-At each row, the output is `image[x] − image[x+1]`. Everywhere both neighbouring pixels are equal (0 and 0, or 1 and 1), the output is 0. Exactly at the edge (`x = 2`: pixel 0, next pixel 1), the output is `0 − 1 = −1` — the filter has located the edge, and only the edge.
-
-## Bench
+The output is large where brightness changes from left to right and zero on flat areas: an **edge detector**.
 
 ```bench
 id: conv-slide
-title: Sliding a filter across an image
-fallback: A small image and an adjustable filter. Step the filter across every position and watch the output value computed at each one, with the current window highlighted on the image.
+title: Slide a filter
+fallback: Move a filter across an image and watch each output value being computed.
 ```
 
-**Try this**
+## Reading the output
 
-1. Step through the whole image with the edge-detecting filter `[1, −1]` and watch where the output is non-zero.
-2. Switch to a different toy image (a corner, a blob) and see where the same filter responds.
-3. Change the filter's weights and see what kind of pattern it responds to instead.
+The input has dark columns then bright ones. The filter gives 3 where its window straddles the boundary and 0 where the window sees one flat colour. The nine numbers of the filter are the same everywhere, so an edge is found wherever it lies.
 
-**What you should notice:** the filter's output is near zero wherever the image is locally uniform, and spikes exactly where the local pattern matches (or contrasts with) what the filter is built to detect — and this happens identically wherever that pattern occurs in the image.
+## One output number, worked
 
-## Where it appears in AI
+```python
+window = image[0:3, 1:4]                            # the patch under the filter, one step in
+print("patch:")
+print(window)
+print("patch x filter:")
+print(window * edge)
+print("sum:", np.sum(window * edge))
+```
 
-* **Edge, corner and texture detectors** are exactly this operation with hand-designed filters; a convolutional network instead *learns* what filters to use.
-* **Audio and time-series models** also use 1D convolutions, sliding a filter along time instead of across two spatial dimensions.
-* **Every layer of a CNN** (see [[CNN Architectures: From LeNet to ResNet]]) is built from convolutions like this one, stacked and interspersed with non-linearities.
+```output
+patch:
+[[0 0 1]
+ [0 0 1]
+ [0 0 1]]
+patch x filter:
+[[0 0 1]
+ [0 0 1]
+ [0 0 1]]
+sum: 3
+```
 
-## Common pitfalls
+Nine multiplications and a sum give one number. The left column of the patch is multiplied by −1, the right by +1, so the result is "right side minus left side".
 
-* **Confusing convolution with correlation.** True mathematical convolution flips the kernel before sliding it; the operation used in deep learning (as described here) does not, and is sometimes called cross-correlation for that reason, though "convolution" is the universal name in practice.
-* **Forgetting the output shrinks without padding.** A 6×6 image with a 1×2 kernel in "valid" mode produces a 6×5 output, not 6×6.
-* **Thinking a filter only detects one exact pattern.** It responds by degree — strongly where the match is good, weakly or negatively where it is poor — not as a binary yes/no.
+## What one filter cannot see
 
-## Quick check
+```python
+across = image.T                                     # the same edge, now horizontal
+print("horizontal edge, vertical-edge filter:  ", conv2d(across, edge).ravel().tolist())
+print("horizontal edge, horizontal-edge filter:", conv2d(across, edge.T).ravel().tolist())
+```
 
-<details><summary>1. Why does convolution need far fewer weights than a dense layer over the same image?</summary>
-The same small filter is reused at every position, instead of learning a separate weight for every pixel at every output location.
-</details>
+```output
+horizontal edge, vertical-edge filter:   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+horizontal edge, horizontal-edge filter: [0, 0, 0, 3, 3, 3, 3, 3, 3, 0, 0, 0]
+```
 
-<details><summary>2. In the worked example, why is the output exactly 0 away from the edge?</summary>
-Both pixels under the filter are equal there (both 0 or both 1), so their difference, and hence the filter's output, is 0.
-</details>
+Turned on its side, the same edge is invisible to this filter. Weight sharing gives position for free, but not rotation or size: a network needs a different filter for each orientation, and learns them, many per layer ([[Filters, Feature Maps and Channels]]).
 
-<details><summary>3. What happens to the output's size if you slide a 1×2 filter over a 6-pixel-wide row with no padding?</summary>
-It produces 5 output values, one fewer than the input width, since the filter cannot be centred at the last position without hanging off the edge.
+## Why not a dense layer
+
+```python
+pixels = 224 * 224 * 3
+print(f"dense layer to 100 units: {pixels * 100 + 100:,} weights")
+print(f"100 filters of 3×3×3:     {100 * (3 * 3 * 3) + 100:,} weights")
+```
+
+```output
+dense layer to 100 units: 15,052,900 weights
+100 filters of 3×3×3:     2,800 weights
+```
+
+Two assumptions make this possible: nearby pixels matter together (**locality**), and a pattern means the same wherever it is (**weight sharing**). Shift the input and the output shifts with it (**translation equivariance**).
+
+## A naming note
+
+Mathematical convolution flips the kernel first. Deep-learning libraries do not, so strictly they compute cross-correlation. Since the weights are learned, it makes no difference.
+
+## Practise
+
+<details><summary>What does the filter give on a perfectly flat area?</summary>
+Zero, since its weights sum to zero.
 </details>
 
 ## Key terms
 
-* **Convolution:** sliding a small filter over an image (or signal) and computing a weighted sum at each position.
-* **Kernel (filter):** the small grid of learned (or hand-designed) weights being slid across the input.
-* **Valid convolution:** convolution with no padding, producing a smaller output than the input.
-
-## Related
-
-[[From Linear Models to Neural Networks]] · [[Matrix Multiplication]] · [[Filters, Feature Maps and Channels]] · [[Padding, Stride and Pooling]]
+* **Filter:** a small grid of shared weights.
+* **Equivariance:** shifting the input shifts the output.

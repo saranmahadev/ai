@@ -1,86 +1,92 @@
-Models do arithmetic, so categories such as "Paris" or "XL" must become numbers. The way you do it decides what the model thinks about them. **Integer codes** claim an order and equal spacing; **one-hot encoding** makes every category equally different from every other.
+Models compute with numbers, so "Paris" must become one. The choice of code states something about the categories, whether you meant it or not.
 
 **You need:** [[Scaling and Normalisation]] and [[Vector Operations]].
 
-## The question it answers
+## Integer or one-hot
 
-"How do I turn words into numbers without lying?" If Paris is 0, Tokyo 1, Lima 2, Oslo 3, the model may conclude Oslo is three times as far from Paris as Tokyo is, and that Lima is halfway between them. None of that is true of cities.
-
-## Intuition: an honest number line or separate switches
-
-Some categories really are ordered: S < M < L < XL. A number line is honest for those. Cities have no order, so give each its own switch (a column) and turn on exactly one. Then no city is "closer" to another than any other pair.
-
-## Definitions
-
-```text
-integer (label) codes   Paris→0, Tokyo→1, Lima→2, Oslo→3     one column, imposes order
-ordinal codes           S→1, M→2, L→3, XL→4                  right when the order is real
-one-hot                 Paris→(1,0,0,0)  Tokyo→(0,1,0,0) …   one column per category
+```python
+import numpy as np
+cities = ["Paris", "Tokyo", "Lima", "Oslo"]
+codes = np.arange(4)
+onehot = np.eye(4)
+print("integer: Paris-Tokyo", abs(codes[0] - codes[1]), " Paris-Oslo", abs(codes[0] - codes[3]))
+print("one-hot: Paris-Tokyo", round(float(np.linalg.norm(onehot[0] - onehot[1])), 3), " Paris-Oslo", round(float(np.linalg.norm(onehot[0] - onehot[3])), 3))
 ```
 
-A category with many levels (thousands of postcodes) makes one-hot enormous, so alternatives exist: group rare levels into "other", use **target encoding** (replace each level with the average label, computed carefully to avoid leakage), or learn an **embedding**.
-
-## A worked example
-
-Distances between cities (Euclidean, from [[Norms and Distance]]):
-
-```text
-integer codes:   Paris–Tokyo = |0 − 1| = 1      Paris–Oslo = |0 − 3| = 3
-one-hot:         any two cities = √(1² + 1²) = √2 ≈ 1.41
+```output
+integer: Paris-Tokyo 1  Paris-Oslo 3
+one-hot: Paris-Tokyo 1.414  Paris-Oslo 1.414
 ```
 
-With integer codes the model sees Paris and Tokyo as close and Paris and Oslo as far, purely because of the arbitrary order in the list. With one-hot every pair is 1.41 apart, which is the honest statement "these are all different". For shirt sizes the opposite holds: S and M really are closer than S and XL, so ordinal codes are correct and one-hot would throw that information away.
+Integers claim an order and spacing. One-hot says all differ equally. Use integers only when the order is real (S, M, L), and then check the spacing is reasonable.
 
-## Bench
+## The hidden claim
 
-```bench
-id: encode-categories
-title: Encode the categories
-fallback: Switch between city names and shirt sizes, and between integer codes and one-hot columns; the bench shows each category's encoded vector and the table of distances between every pair.
+Coding Paris, Tokyo, Oslo as 1, 2, 3 tells a model that Tokyo lies between the other two and that Oslo is three times Paris. A linear model will try to use that nonsense.
+
+## Many categories
+
+Thousands of product IDs make thousands of columns. Options: group rare values into "other", **hash** into a fixed number of columns, learn an **embedding**, or replace each category by the average of the target (**target encoding**).
+
+## The target-encoding trap
+
+Here the category carries **no information at all**.
+
+```python
+rng = np.random.default_rng(0)
+n, k = 1000, 400
+category = rng.integers(0, k, n)
+y = rng.integers(0, 2, n).astype(float)
+
+def means(cat, target):
+    total, count = np.bincount(cat, target, k), np.bincount(cat, minlength=k)
+    return np.divide(total, count, out=np.full(k, 0.5), where=count > 0)
+
+naive = means(category, y)[category]                      # each row sees its own answer
+fold = rng.integers(0, 5, n)
+honest = np.empty(n)
+for f in range(5):
+    honest[fold == f] = means(category[fold != f], y[fold != f])[category[fold == f]]
+for name, feature in (("naive", naive), ("out-of-fold", honest)):
+    print(f"{name:12} correlation with the answer {np.corrcoef(feature, y)[0, 1]:.2f}")
 ```
 
-**Try this**
+```output
+naive        correlation with the answer 0.62
+out-of-fold  correlation with the answer 0.07
+```
 
-1. With cities, use integer codes and read the distance table.
-2. Switch to one-hot and compare.
-3. Switch to shirt sizes and repeat both.
+The naive version manufactured a strong feature out of noise: leakage. Compute each row's encoding from **other** rows.
 
-**What you should notice:** integer codes invent distances between unordered categories, one-hot treats every pair alike, and for genuinely ordered categories the integer distances are actually right.
+## Why the naive version leaks
 
-## Where it appears in AI
+If a category appears once, its target average **is** that row's answer. The model reads the answer from the feature. Computing the average from other rows removes the shortcut, and the correlation drops from 0.62 to 0.07, about what noise deserves.
 
-* **Tabular models:** one-hot and target encoding are the standard tools.
-* **Language models** turn each token into an embedding, a learned dense vector.
-* **Recommenders** embed users and items rather than one-hot encoding millions of IDs.
+## Unseen categories
 
-## Common pitfalls
+New values appear after training. Decide in advance what they map to.
 
-* **Integer-coding unordered categories** for models that read numbers as magnitudes.
-* **Categories in test data unseen in training,** which need an "unknown" bucket.
-* **Target encoding without care,** which leaks the label.
-* **The dummy trap:** with an intercept, one one-hot column is redundant (it equals one minus the sum of the others).
+## Dates and cycles
 
-## Quick check
+Hour 23 and hour 0 are neighbours. Encode cycles as a pair, sine and cosine.
 
-<details><summary>1. How many one-hot columns for 5 categories?</summary>
-Five.
-</details>
+```python
+def clock(h):
+    return np.array([np.sin(2 * np.pi * h / 24), np.cos(2 * np.pi * h / 24)])
+print(round(float(np.linalg.norm(clock(23) - clock(0))), 3), round(float(np.linalg.norm(clock(12) - clock(0))), 3))
+```
 
-<details><summary>2. When are integer codes appropriate?</summary>
-When the categories have a real order, such as sizes or ratings.
-</details>
+```output
+0.261 2.0
+```
 
-<details><summary>3. What is the distance between any two categories under one-hot encoding?</summary>
-√2 (about 1.41), the same for every pair.
+## Practise
+
+<details><summary>Why can one column be dropped from a one-hot set in a linear model with an intercept?</summary>
+The columns add to 1, duplicating the intercept.
 </details>
 
 ## Key terms
 
-* **One-hot encoding:** one column per category with a single 1.
-* **Ordinal encoding:** integer codes that respect a real order.
-* **Target encoding:** replacing a category with the average label for it.
-* **Embedding:** a learned dense vector standing for a category.
-
-## Related
-
-[[Scaling and Normalisation]] · [[Vector Operations]] · [[Feature Engineering]] · [[Embeddings and Similarity Search]]
+* **One-hot:** one 0/1 column per category.
+* **Target encoding:** replacing a category by its average label.

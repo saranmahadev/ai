@@ -1,90 +1,72 @@
-Even with good initialization, one unlucky batch can produce a gradient with an enormous spike in one direction — enough to blow up the weights in a single step. **Gradient clipping** caps the gradient's size before it is used, so one bad step cannot wreck hours of training.
+One unlucky batch can produce a huge gradient and throw the weights far away. **Clipping** caps the step.
 
 **You need:** [[Vanishing and Exploding Gradients]] and [[Gradient Descent]].
 
-## The question it answers
+## Why the length and not the direction
 
-"What stops one freak gradient from undoing all the progress training has made?" A hard limit on how big a single update step is allowed to be, applied every step, regardless of how large the raw gradient gets.
+The direction of a huge gradient is still informative about which way is downhill. Its length is what would fling the weights to a distant place where the model has learned nothing.
 
-## Intuition: a speed limit, not a steering correction
+## By norm
 
-Clipping does not change the *direction* a gradient points, only how far a step in that direction is allowed to go. Picture a gradient vector as an arrow: if its length exceeds some threshold, shrink the whole arrow back to that threshold length, keeping its direction exactly the same. Short gradients are left untouched; only the rare, oversized ones are reined in.
+If the gradient's length exceeds τ, scale it down to length τ. The direction is kept.
 
-## Definitions
+$$g \leftarrow g\cdot\min\left(1, \frac{\tau}{\lVert g\rVert}\right)$$
 
-```text
-g           the raw gradient vector
-‖g‖         its length (norm)
-threshold   the maximum allowed length, τ
+The length is taken over **all** parameters together (global norm).
 
-clipped g = g                     if ‖g‖ ≤ τ
-          = g · (τ / ‖g‖)         if ‖g‖ > τ      ("clip by global norm")
+```python
+import numpy as np
+g = np.array([0.3, 9.8])
+by_norm = g * min(1, 1 / np.linalg.norm(g))
+by_value = np.clip(g, -1, 1)
+for name, v in (("raw", g), ("by norm", by_norm), ("by value", by_value)):
+    print(f"{name:8} {np.round(v, 3)}  angle {np.degrees(np.arctan2(v[1], v[0])):.1f}°")
 ```
 
-A simpler, cruder variant, **clip by value**, caps each component of `g` independently to `[−τ, τ]`; it is easier to compute but can distort the gradient's direction, since different components may get clipped by different amounts.
-
-## A worked example
-
-A two-component gradient `g = (0.3, 9.8)` — a small signal in one direction, a spike in the other — with clip threshold `τ = 1`:
-
-```text
-‖g‖ = √(0.3² + 9.8²) = √96.13 ≈ 9.8046
-
-scale = τ / ‖g‖ = 1 / 9.8046 ≈ 0.1020
-
-clipped g = (0.3 × 0.1020, 9.8 × 0.1020) ≈ (0.0306, 0.9995)
+```output
+raw      [0.3 9.8]  angle 88.2°
+by norm  [0.031 1.   ]  angle 88.2°
+by value [0.3 1. ]  angle 73.3°
 ```
 
-The clipped vector points in essentially the same direction (it is still almost entirely in the second component) but its length is now exactly 1 instead of 9.8 — the step this update takes is about a tenth the size it would otherwise have been.
+Clipping each component separately changes the direction.
 
-## Bench
+## The cliff
 
-```bench
-id: clip-step
-title: Clipping an oversized gradient
-fallback: A gradient arrow with two adjustable components and a clip-threshold slider. When the arrow's length exceeds the threshold, a second, shortened arrow shows the clipped step actually taken.
+```python
+grad = lambda w: 2 * (w - 1) if w < 3 else 200.0          # a loss with a sudden steep wall
+for clip in (None, 1.0):
+    w, path = 2.9, []
+    for step in range(6):
+        g = grad(w) if step != 2 else 200.0              # one freak batch
+        if clip:
+            g = max(-clip, min(clip, g))
+        w -= 0.1 * g
+        path.append(round(w, 2))
+    print(f"clip {clip}: {path}")
 ```
 
-**Try this**
+```output
+clip None: [2.52, 2.22, -17.78, -14.03, -11.02, -8.62]
+clip 1.0: [2.8, 2.7, 2.6, 2.5, 2.4, 2.3]
+```
 
-1. Set both components small and watch the clipped arrow sit exactly on top of the raw one — nothing is clipped.
-2. Push one component very large and watch the clipped arrow shrink back to the threshold length, same direction.
-3. Lower the threshold and see how much more often clipping kicks in.
+## Reading the cliff
 
-**What you should notice:** the clipped arrow's direction never changes, only its length — and only when the raw arrow's length is already past the threshold.
+Without clipping, one steep point sends the value from 2.22 to −17.78, and progress is undone. With clipping at 1.0 and the rate used here, each step moves by 0.1, and the value descends steadily.
 
-## Where it appears in AI
+## Choosing τ
 
-* **Recurrent networks** (see [[Backpropagation Through Time]]) use gradient clipping almost by default, since their gradients are especially prone to spikes.
-* **Large-scale training runs** (see [[Training at Scale]]) clip gradients routinely, since a single bad batch among millions can otherwise destabilise an entire run.
-* **Reinforcement learning** updates, which can have very high-variance gradients, lean on clipping heavily too.
+Log the gradient norm for a while and set τ a little above its typical value; 1.0 is a common start for Transformers. If clipping triggers on nearly every step, the real problem is the learning rate or the data.
 
-## Common pitfalls
+In PyTorch: `torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)`, between `backward` and `step`.
 
-* **Setting the threshold too low.** Clipping every step, not just the rare spikes, slows learning by always understating the true gradient.
-* **Confusing clip-by-norm with clip-by-value.** Clip-by-value can change a gradient's direction, not just its size, by capping components unevenly.
-* **Treating clipping as a fix for vanishing gradients.** It only caps gradients that are too large; a vanishing gradient needs the remedies in [[Vanishing and Exploding Gradients]] instead.
+## Practise
 
-## Quick check
-
-<details><summary>1. Does gradient clipping change the direction of a gradient that exceeds the threshold?</summary>
-No — clip-by-norm rescales the whole vector by the same factor, so its direction is unchanged; only its length is capped.
-</details>
-
-<details><summary>2. What happens to a gradient whose norm is already below the threshold?</summary>
-Nothing — it passes through clipping unchanged.
-</details>
-
-<details><summary>3. Why might clip-by-value be riskier than clip-by-norm?</summary>
-It caps each component separately, which can change the gradient's direction when some components are clipped more than others.
+<details><summary>Does clipping help vanishing gradients?</summary>
+No, it only limits large ones.
 </details>
 
 ## Key terms
 
-* **Gradient clipping:** capping the size of a gradient before using it in an update.
-* **Clip by norm:** rescaling the whole gradient vector to a maximum length, preserving direction.
-* **Clip by value:** capping each component of the gradient independently.
-
-## Related
-
-[[Vanishing and Exploding Gradients]] · [[Gradient Descent]] · [[Backpropagation Through Time]] · [[Learning Rate Schedules and Warmup]]
+* **Global norm:** the length of all gradients taken as one vector.

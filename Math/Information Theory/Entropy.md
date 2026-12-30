@@ -1,87 +1,62 @@
-**Entropy** is the average surprise of a distribution: `H = −Σ p log₂ p`. It measures how uncertain an outcome is before you see it. A certain outcome has zero entropy; a fair coin has one bit; and among distributions on a given set of outcomes, the flat one has the most.
+**Entropy** is the average surprise of a random variable: how uncertain you are before seeing the outcome.
 
 **You need:** [[Surprise and Information]], [[Expectation]] and [[Sums and Products]].
 
-## The question it answers
+## Definition
 
-"How unpredictable is this?" and, equivalently, "how many yes/no questions, on average, would I need to learn the outcome?" It sets the limit for lossless compression and appears in decision-tree learning as a measure of impurity.
+$$H(X) = -\sum_x p(x)\log_2 p(x)$$
 
-## Intuition: average surprise
+Terms with p = 0 count as zero.
 
-Each outcome `x` has surprise `−log₂ p(x)`. Weight each by how often it occurs and add:
+```python
+from math import log2
+def H(p): return sum(-q * log2(q) for q in p if q > 0)
 
-```text
-H(X) = − Σ p(x) · log₂ p(x)       (in bits)
+for name, p in (("fair coin", [0.5, 0.5]), ("biased 90/10", [0.9, 0.1]), ("certain", [1.0]),
+                ("fair die", [1 / 6] * 6), ("loaded die", [0.5] + [0.1] * 5)):
+    print(f"{name:13} {H(p):.4f}")
 ```
 
-A predictable distribution (one outcome very likely) has low entropy. A flat distribution (everything equally likely) has the highest entropy for its size, `log₂ n` bits for `n` outcomes.
-
-## A worked example
-
-```text
-fair coin (0.5, 0.5):        H = −(0.5·(−1) + 0.5·(−1))                 = 1 bit
-biased coin (0.9, 0.1):      H = −(0.9·log₂ 0.9 + 0.1·log₂ 0.1)
-                               = 0.9 × 0.152 + 0.1 × 3.322              = 0.469 bits
-fair die (six × 1/6):        H = log₂ 6                                 = 2.585 bits
-(0.5, 0.25, 0.125, 0.125):   H = 0.5·1 + 0.25·2 + 0.125·3 + 0.125·3     = 1.75 bits
+```output
+fair coin     1.0000
+biased 90/10  0.4690
+certain       0.0000
+fair die      2.5850
+loaded die    2.1610
 ```
-
-The biased coin is more predictable than the fair coin, so its entropy is lower. The last distribution is the classic coding example: give the four symbols codes of length 1, 2, 3 and 3 bits and the average message costs exactly `1.75` bits per symbol, matching the entropy, whereas a naive fixed 2-bit code costs 2.
-
-For a decision tree, splitting on a feature is good if it lowers the average entropy of the labels (the drop is called **information gain**; see [[Mutual Information]]).
-
-## Bench
 
 ```bench
 id: entropy-bars
 title: Entropy of a distribution
-fallback: Sliders set the weights of four outcomes; bars show the probabilities and their surprise, and the entropy in bits is shown next to the maximum possible for four outcomes.
+fallback: Reshape a distribution and see the entropy rise as it flattens and fall as it concentrates.
 ```
 
-**Try this**
+## One coin
 
-1. Make all four equal: what is the entropy?
-2. Put nearly all the weight on one outcome.
-3. Make two outcomes likely and two impossible.
-4. Find the distribution with the largest entropy and the smallest.
+![The entropy of a coin against the chance of heads: zero at 0 and 1, rising to one bit at one half.](_figures/binary-entropy.svg)
 
-**What you should notice:** entropy is largest for a flat distribution (log₂ 4 = 2 bits) and falls toward zero as one outcome takes over.
+## Reading the values
 
-## Where it appears in AI
+A fair coin is 1 bit, a 90/10 coin only 0.47, a certain one 0. A fair die has more uncertainty (2.58) than a loaded one (2.16), because the loading gives you something to bet on.
 
-* **Decision trees** choose splits that reduce entropy.
-* **Model confidence:** the entropy of a predicted distribution measures uncertainty.
-* **Data compression** is bounded by entropy.
-* **Exploration in reinforcement learning** sometimes rewards high-entropy behaviour.
+## Bounds
 
-## Common pitfalls
+Entropy is never negative, and is zero only for a certain outcome. With n outcomes it is at most log₂ n, reached by the uniform distribution. To see why, compare any p with the uniform: log₂ n − H(p) is a [[KL Divergence]], which cannot be negative.
 
-* **Taking `0 · log 0`.** By convention it is 0.
-* **Confusing entropy with variance.** They measure different things.
-* **Mixing bits and nats.**
-* **Expecting entropy to depend on the labels** rather than the probabilities.
+## Twenty questions
 
-## Quick check
+The best yes/no questioning strategy needs about H questions on average, never fewer. See [[Source Coding and Compression]].
 
-<details><summary>1. What is the entropy of a certain outcome (probability 1)?</summary>
-0 bits.
-</details>
+## Where it appears
 
-<details><summary>2. What is the entropy of 8 equally likely outcomes?</summary>
-3 bits.
-</details>
+Decision trees choose the split that lowers entropy most. Reinforcement learners add an entropy bonus to keep exploring. A language model's output entropy shows how torn it is about the next token.
 
-<details><summary>3. Which has higher entropy, (0.5, 0.5) or (0.9, 0.1)?</summary>
-(0.5, 0.5).
+## Practise
+
+<details><summary>Four outcomes with probabilities 1/2, 1/4, 1/8, 1/8. Entropy?</summary>
+0.5 + 0.5 + 0.375 + 0.375 = 1.75 bits.
 </details>
 
 ## Key terms
 
-* **Entropy:** the average surprise of a distribution.
-* **Bit:** a unit of information (log base 2).
-* **Uniform distribution:** all outcomes equally likely, with maximum entropy.
-* **Information gain:** the reduction in entropy after learning something.
-
-## Related
-
-[[Surprise and Information]] · [[Expectation]] · [[Joint and Conditional Entropy]] · [[Cross-Entropy]] · [[Mutual Information]]
+* **Entropy:** expected surprise.

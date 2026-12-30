@@ -1,8 +1,11 @@
-Before vectors and gradients come the numbers themselves. This section makes sure the everyday machinery is solid: what kinds of numbers exist, how fractions and percentages relate, in what order to calculate, what powers and logarithms do, how to handle huge and tiny scales, how rounding behaves, and how to tell when an answer is plausible.
+Before vectors and gradients come the numbers themselves. This chapter makes the everyday machinery solid: the kinds of number, fractions and percentages, the order of calculation, powers and logarithms, very large and very small values, rounding, estimation and the notation used from here on.
 
-Topics in this section:
+If much of this is familiar, start with the placement check and read only what it points you to.
 
-* [[Numbers and Their Kinds]]: naturals, integers, rationals and reals, and why the difference matters.
+Read the topics in order:
+
+* [[Arithmetic Placement Check]]: find out what you can skip.
+* [[Numbers and Their Kinds]]: counting numbers to real numbers, and why the difference matters.
 * [[Fractions, Ratios and Percentages]]: three ways to say the same thing.
 * [[Order of Operations and Properties]]: which step comes first, and which rearrangements are safe.
 * [[Exponents and Roots]]: repeated multiplication and its undoing.

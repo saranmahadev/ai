@@ -1,87 +1,68 @@
-Every mechanism this subject has covered for making attention cheaper — [[Sparse and Local (Windowed) Attention|windowed]], [[Linear Attention Approximations|linear]], [[IO-Aware Attention Computation|IO-aware]] — exists because of one specific, unavoidable fact: ordinary self-attention gets quadratically more expensive as context grows, and "long context" means running straight into that wall.
+A longer context lets a model read a whole contract or code base at once. Two things grow with it: the **work** of attention and the **memory** for its cache.
 
-**You need:** [[Sparse and Local (Windowed) Attention]], [[IO-Aware Attention Computation]].
+**You need:** [[Sparse and Local (Windowed) Attention]] and [[IO-Aware Attention Computation]].
 
-## The question it answers
+## Why length is expensive
 
-"Why is handling a longer context fundamentally harder than just 'using a bigger number'?" Ordinary self-attention computes a score between every pair of positions in a sequence — for a sequence of length `n`, that's `n²` pairwise scores. Double the sequence length, and the attention computation doesn't double in cost; it quadruples. Long-context transformers aren't just models with a larger number written in a config file — they specifically have to grapple with this quadratic wall, usually through the efficient-attention techniques already covered earlier in this subject.
+In attention every token looks at every earlier one. Twice the text means four times the pairs. The cache grows only in step with the length, but it is held in fast memory for as long as the conversation lasts.
 
-## Intuition
+## Work grows with the square
 
-Doubling the number of people at a party doesn't double the number of possible one-on-one conversations — it roughly quadruples it, since every new person can talk to every existing person, and every existing person gains one more possible conversation partner. Self-attention's cost scales the same way: every new token in the sequence can attend to every other token, so the total number of pairwise interactions grows quadratically, not linearly, with sequence length.
-
-## Definition and notation
-
-```text
-self-attention FLOPs for sequence length n, model dimension d:
-  ≈ 2 · n² · d
-
-doubling n → FLOPs increase by a factor of 4 (not 2)
-16× the sequence length → FLOPs increase by a factor of 256
+```python
+d = 128
+for n in (1_000, 8_000, 128_000, 1_000_000):
+    print(f"{n:>9,} tokens: {n * n / 1e9:8.3f} billion pairs, {2 * n * n * d:.1e} operations per head")
 ```
 
-## A worked example
-
-Attention's FLOPs cost at several sequence lengths, with model dimension fixed at 128:
-
-```text
-n =   512:  6.711 × 10⁷ FLOPs
-n =  1024:  2.684 × 10⁸ FLOPs
-n =  2048:  1.074 × 10⁹ FLOPs
-n =  4096:  4.295 × 10⁹ FLOPs
-n =  8192:  1.718 × 10¹⁰ FLOPs
+```output
+    1,000 tokens:    0.001 billion pairs, 2.6e+08 operations per head
+    8,000 tokens:    0.064 billion pairs, 1.6e+10 operations per head
+  128,000 tokens:   16.384 billion pairs, 4.2e+12 operations per head
+1,000,000 tokens: 1000.000 billion pairs, 2.6e+14 operations per head
 ```
 
-Going from `n=512` to `n=8192` — a 16× increase in sequence length — increased attention's FLOPs cost by exactly 256×, precisely matching `16² = 256`. This is the quadratic wall in concrete numbers: context length can't simply be scaled up for free, which is exactly why [[Sparse and Local (Windowed) Attention|windowed]] and [[Linear Attention Approximations|linear]] attention variants exist in the first place.
+## Memory for the cache
 
-## Bench
+While generating, the keys and values of every earlier token are kept ([[KV-Caching for Autoregressive Inference]]). With the shape of Llama 2 70B (80 layers, 8 key-value heads of size 128, 16-bit):
 
-```bench
-id: attention-quadratic-cost
-title: Doubling the sequence quadruples the cost
-fallback: Pick a sequence length and watch how sharply attention's FLOPs cost grows compared to a shorter sequence.
+```python
+per_token = 2 * 80 * 8 * 128 * 2                # keys and values × layers × heads × size × bytes
+for n in (4_000, 32_000, 128_000):
+    print(f"{n:>7,} tokens: {per_token * n / 1e9:5.1f} GB for one conversation")
 ```
 
-**Try this**
+```output
+  4,000 tokens:   1.3 GB for one conversation
+ 32,000 tokens:  10.5 GB for one conversation
+128,000 tokens:  41.9 GB for one conversation
+```
 
-1. Compare the shortest and longest sequence lengths' FLOPs costs.
-2. Check the ratio against the squared ratio of their lengths.
-3. Consider what this means for simply "making the context window bigger" as a design choice.
+This often limits how many users a server can handle before arithmetic does.
 
-**What you should notice:** the FLOPs ratio always exactly matches the *squared* ratio of sequence lengths — this isn't an approximation, it's the direct consequence of attention computing a score for every pair of positions.
+## The remedies
 
-## Where it appears in AI
+| Problem | Remedy |
+| --- | --- |
+| speed of exact attention | [[IO-Aware Attention Computation|FlashAttention]] |
+| too many pairs | windows and sparse patterns, mixed with a few full layers |
+| cache size | [[Multi-Query and Grouped-Query Attention]], compressed or latent caches ([DeepSeek-V2](https://arxiv.org/abs/2405.04434)) |
+| one device is not enough | split the sequence across devices ([Ring Attention](https://arxiv.org/abs/2310.01889)) |
+| cost growing at all | [[State-Space Models and Mamba]] |
 
-* **Every efficient-attention technique already covered in this subject** — sparsity, linear-order approximations, IO-aware computation — exists specifically to avoid paying this full quadratic cost as context grows.
-* **"Long context" as a marketed model feature usually means a combination of architectural tricks and serving-infrastructure engineering**, not simply running an unmodified quadratic-attention transformer at a much larger sequence length.
-* **[[Context Window Extension Techniques|extending how far a model's positional understanding reaches]] is a separate problem from the raw compute cost** — a model could, in principle, have cheap-enough attention for a long sequence while still never having learned to handle positions that far apart meaningfully.
+## Reading the figures
 
-## Common pitfalls
+From 1,000 to 128,000 tokens the length grows 128-fold and the pairs about 16,000-fold. The cache at 128,000 tokens is 41.9 GB for **one** conversation, at about 0.33 MB per token in this shape, so a 80 GB accelerator already holding model weights could serve very few such users at once. This is why long requests are often priced higher.
 
-* **Assuming a model's maximum context length is purely a memory or compute limit that can always be raised by using better hardware.** Raw compute cost is one real constraint, but [[Context Window Extension Techniques|a model's own positional understanding]] is a separate limit that more hardware alone doesn't fix.
-* **Expecting "long context" models to use ordinary, unmodified self-attention at huge sequence lengths.** In practice, most long-context systems rely on some combination of the efficiency techniques covered earlier in this subject.
-* **Treating the quadratic cost as a recent problem.** It's been a structural property of self-attention since it was introduced — what's changed over time is how aggressively that cost gets engineered around.
+## Accepting is not using
 
-## Quick check
+A model that takes a million tokens does not necessarily use them all well. Test that separately: [[Context Rot and Lost-in-the-Middle Effects]].
 
-<details><summary>1. Why does doubling a sequence's length roughly quadruple attention's FLOPs cost?</summary>
-Self-attention computes a score for every pair of positions in the sequence; doubling the number of positions roughly quadruples the number of pairs, since every one of the doubled positions can attend to every other doubled position.
-</details>
+## Practise
 
-<details><summary>2. In the worked example, what FLOPs ratio resulted from a 16× increase in sequence length?</summary>
-256× — exactly matching 16², confirming the quadratic relationship between sequence length and attention cost.
-</details>
-
-<details><summary>3. Is "long context" purely a matter of raw compute capacity?</summary>
-No — handling longer sequences cheaply enough typically requires architectural techniques (sparsity, linear attention, IO-aware computation) on top of raw compute, and separately requires the model to have learned to use positional information that far apart meaningfully.
+<details><summary>Why does doubling the context quadruple attention work but only double the cache?</summary>
+Every pair is scored, but only one key and value is stored per token.
 </details>
 
 ## Key terms
 
-* **Quadratic attention cost:** the FLOPs cost of self-attention growing with the square of sequence length.
-* **Long-context transformer:** a model engineered to handle much longer sequences than ordinary quadratic attention would make practical.
-* **FLOPs:** floating-point operations, the unit used to measure attention's computational cost.
-
-## Related
-
-[[Sparse and Local (Windowed) Attention]] · [[IO-Aware Attention Computation]] · [[Context Window Extension Techniques]]
+* **Context window:** the number of tokens a model can read at once.

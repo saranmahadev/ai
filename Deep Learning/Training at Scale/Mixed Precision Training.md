@@ -1,88 +1,88 @@
-[[Floating Point|32-bit floats]] are the usual default, but most of a network's computation doesn't need that much precision. **Mixed precision training** runs most operations in a faster, cheaper 16-bit format instead, while keeping a few specific, precision-sensitive parts (like the running total of weight updates) in 32-bit — and uses one extra trick, **loss scaling**, to stop tiny gradients from disappearing entirely in the lower-precision format.
+Do the heavy arithmetic in **16 bits** and keep what is sensitive in 32. Memory halves and hardware runs faster, provided the two weaknesses of 16-bit numbers are handled.
 
 **You need:** [[Why GPUs and Accelerators]] and [[Floating Point]].
 
-## The question it answers
+## The weaknesses
 
-"If most GPUs compute faster, and need less memory, in 16-bit than 32-bit — why not just switch everything to 16-bit?" Because some values, especially small gradients, can be too small for 16-bit to represent at all, rounding silently to zero — mixed precision gets the speed benefit while specifically protecting against that failure.
-
-## Intuition: a coarser ruler that sometimes can't see small things at all
-
-16-bit floating point isn't just less precise than 32-bit — it also can't represent numbers below a certain tiny threshold at all; anything smaller simply rounds to zero. A gradient that's genuinely useful but very small can vanish entirely the moment it's stored in 16-bit. **Loss scaling** sidesteps this: multiply the loss (and hence every gradient, by the chain rule) by some large constant *before* computing gradients, so even tiny gradients land comfortably above 16-bit's representable range — then divide the gradients back down by that same constant (done in full 32-bit precision) before actually updating the weights.
-
-## Definitions
-
-```text
-FP16's smallest representable positive values are far larger than FP32's
-
-loss scaling:   scaled_loss = loss × S            (S = a large constant, e.g. 65536)
-                compute gradients from scaled_loss (now larger, safely representable in FP16)
-                unscaled_gradient = scaled_gradient / S     (done in FP32, before the weight update)
+```python
+import numpy as np
+with np.errstate(over="ignore"):
+    print("largest float16:     ", np.finfo(np.float16).max)
+    print("70000 becomes:       ", np.float16(70000))
+    print("1e-8 becomes:        ", np.float16(1e-8))
+    print("2048 + 1 equals:     ", np.float16(2048) + np.float16(1))
 ```
 
-## A worked example
-
-A genuinely tiny gradient, `3 × 10⁻⁸` — below FP16's smallest representable positive value (about `5.96 × 10⁻⁸`), so it would round straight to **zero** if computed directly in FP16:
-
-```text
-raw gradient:     3 × 10⁻⁸          (below FP16's minimum — would underflow to 0)
-
-scale factor S = 65,536 (= 2¹⁶)
-scaled gradient = 3×10⁻⁸ × 65,536 ≈ 0.00196608      (comfortably representable in FP16)
-
-unscale (in FP32):  0.00196608 / 65,536 = 3 × 10⁻⁸    (recovers the original value exactly)
+```output
+largest float16:      6.55e+04
+70000 becomes:        inf
+1e-8 becomes:         0.0
+2048 + 1 equals:      2.048e+03
 ```
 
-Scaling first, then computing in 16-bit, then unscaling in 32-bit, preserves a gradient that would have been silently lost — zeroed out — if the computation had been done in 16-bit without this trick.
+A narrow range (overflow, **underflow** of tiny gradients) and few digits (small updates vanish when added to larger numbers).
 
-## Bench
+**bfloat16** keeps float32's range with even fewer digits, so underflow is rarely a problem.
+
+## Why fewer bits are usually enough
+
+The forward pass and most gradients tolerate rounding, since training is noisy anyway. The trouble is at the extremes: very small gradients become zero, and very large values become infinite.
+
+## Loss scaling
+
+With float16, multiply the loss by a large factor before the backward pass, so gradients are scaled too, then divide before updating:
+
+```python
+grad, scale = 1e-8, 65536.0
+print("direct:          ", np.float16(grad))
+scaled = np.float16(grad * scale)
+print("scaled, unscaled:", float(scaled) / scale)
+```
+
+```output
+direct:           0.0
+scaled, unscaled: 9.997165761888027e-09
+```
 
 ```bench
 id: loss-scale
-title: Rescuing a gradient from underflow
-fallback: An adjustable raw gradient value and a loss-scale factor. See whether the raw gradient underflows to zero in 16-bit, and whether scaling (and later unscaling) rescues it.
+title: Scale the loss
+fallback: Change a gradient's size and the loss scale and see whether it survives 16 bits.
 ```
 
-**Try this**
+**Dynamic** scaling lowers the factor and skips the step when an overflow appears, and raises it again later.
 
-1. Set a very small gradient and watch it round to zero without scaling.
-2. Increase the scale factor until the scaled gradient clears the 16-bit minimum threshold.
-3. Confirm unscaling (dividing by the same factor, in full precision) recovers the original value.
+## Reading the two lines
 
-**What you should notice:** the scale factor needs to be large enough to lift the smallest gradients you care about above 16-bit's minimum, but the *unscaling* step always happens in full precision, so it never introduces new rounding error of its own.
+The gradient 1e-8 is too small for float16 and becomes exactly zero, so those weights would never move. Multiplying the loss first lifts it into the representable range, and dividing afterwards, in float32, gives 9.997e-09, close to the true value.
 
-## Where it appears in AI
+## In PyTorch
 
-* **Nearly all large-scale training today uses mixed precision by default**, since the speed and memory savings from most computation running in 16-bit are substantial.
-* **BF16**, a different 16-bit format with the same exponent range as 32-bit float (but less precision in the mantissa), avoids much of the underflow risk FP16 has, at the cost of some precision — many modern training setups use it instead of FP16, sometimes without needing loss scaling at all.
-* **Automatic mixed precision** tooling in major frameworks handles the scale-factor choice (often adjusting it dynamically) without requiring manual tuning in most cases.
+```python no-run
+import torch
+x = torch.randn(64, 512)
+layer = torch.nn.Linear(512, 512)
+with torch.autocast("cpu", dtype=torch.bfloat16):
+    y = layer(x)
+    loss = y.pow(2).mean()
+print("output:", y.dtype, "| weights:", layer.weight.dtype)
+loss.backward()
+print("gradient:", layer.weight.grad.dtype)
+```
 
-## Common pitfalls
+```text
+output: torch.bfloat16 | weights: torch.float32
+gradient: torch.float32
+```
 
-* **Forgetting that only some operations should run in 16-bit.** A few parts — notably the master copy of the weights, and the accumulation during the weight update — are usually kept in 32-bit specifically because they're sensitive to precision loss.
-* **Picking a scale factor too small to matter**, or so large it causes different numerical issues (overflow) elsewhere.
-* **Assuming BF16 eliminates the need for any numerical care.** It avoids underflow more easily than FP16, but still has less precision than full 32-bit float.
+`autocast` picks the precision per operation. Source: Micikevicius and others, [Mixed Precision Training](https://arxiv.org/abs/1710.03740) (2017).
 
-## Quick check
+## Practise
 
-<details><summary>1. Why can a useful gradient disappear entirely when computed directly in 16-bit?</summary>
-16-bit floating point has a smallest representable positive value; anything smaller rounds straight to zero, losing the gradient completely.
-</details>
-
-<details><summary>2. What does loss scaling do, and why does it work?</summary>
-It multiplies the loss (and so every gradient) by a large constant before backpropagation, lifting even tiny gradients above 16-bit's minimum representable value; dividing back by the same constant afterward, in full precision, recovers the correct gradient.
-</details>
-
-<details><summary>3. Why is the "unscale" step done in 32-bit rather than 16-bit?</summary>
-To avoid introducing new rounding error exactly where precision matters most — recovering the true gradient value before it's used to update the weights.
+<details><summary>Why keep a 32-bit copy of the weights with float16?</summary>
+Small updates would otherwise round away.
 </details>
 
 ## Key terms
 
-* **Mixed precision training:** running most computation in a lower-precision format while keeping precision-sensitive parts at higher precision.
-* **Loss scaling:** multiplying the loss by a large constant to prevent small gradients from underflowing in low precision.
-* **Underflow:** a value too small to represent in a given numerical format, rounding to zero.
-
-## Related
-
-[[Why GPUs and Accelerators]] · [[Floating Point]] · [[Distributed and Data-Parallel Training]] · [[Debugging a Training Run]]
+* **Loss scaling:** multiplying the loss to keep gradients representable.

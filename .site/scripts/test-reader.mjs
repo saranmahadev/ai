@@ -51,7 +51,7 @@ try {
   const cols = await page.evaluate(() => ["lesson-side", "lesson-main", "lesson-toc"].map((c) => Math.round(document.querySelector("." + c).getBoundingClientRect().left)));
   check("three columns: chapter, article, on this page", cols[0] < cols[1] && cols[1] < cols[2], cols.join(" < "));
   check("the chapter list marks the current lesson", (await page.locator(".lesson-side a[aria-current]").innerText()).trim() === "Derivatives");
-  check("the eyebrow places the lesson in its chapter", /^Topic 4 of 15 · \d+ min read$/.test((await page.locator(".lesson-head .eyebrow").innerText()).trim()), await page.locator(".lesson-head .eyebrow").innerText());
+  check("the eyebrow places the lesson in its chapter", /^Topic 4 of 17 · \d+ min read$/.test((await page.locator(".lesson-head .eyebrow").innerText()).trim()), await page.locator(".lesson-head .eyebrow").innerText());
   check("prerequisites are a row of links", (await page.locator(".needs .chip").count()) === 3);
   check("previous and next lessons are offered", (await page.locator(".step.prev b").innerText()).trim() === "Continuity" && (await page.locator(".step.next b").innerText()).trim() === "Derivative Rules");
   await shot(page, "reader-top");
@@ -110,7 +110,7 @@ try {
   check("a lesson starts unread", (await page.locator("[data-mark-read]").innerText()).trim() === "Mark as read");
   await page.click("[data-mark-read]");
   let read = await page.evaluate(() => JSON.parse(localStorage.getItem("ai-base-read") || "[]"));
-  check("Mark as read records the lesson", read.includes("math/derivatives") && (await page.locator("[data-mark-read]").innerText()).trim() === "Mark as unread" && (await page.locator(".side-count").innerText()).trim() === "1 of 15 read");
+  check("Mark as read records the lesson", read.includes("math/derivatives") && (await page.locator("[data-mark-read]").innerText()).trim() === "Mark as unread" && (await page.locator(".side-count").innerText()).trim() === "1 of 17 read");
   await page.click("[data-mark-read]");
   read = await page.evaluate(() => JSON.parse(localStorage.getItem("ai-base-read") || "[]"));
   check("Mark as unread clears it", !read.includes("math/derivatives"));
@@ -139,8 +139,8 @@ try {
   check("a ?at= link opens the lesson at that section", top > -5 && top < 200, `${Math.round(top)}px from the top`);
   await ctx.close();
 
-  // ---- an overview page has no chapter list
-  ({ ctx, page } = await open(1360, 900, "#/ai"));
+  // ---- a course's overview page has no chapter list
+  ({ ctx, page } = await open(1360, 900, "#/fundamentals/fundamentals"));
   check("the overview page reads as a two-column article", (await page.locator(".page.lesson.no-side").count()) === 1 && (await page.locator(".lesson-side").count()) === 0);
   await ctx.close();
 

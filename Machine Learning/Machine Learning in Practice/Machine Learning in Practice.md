@@ -6,4 +6,5 @@ Topics in this section:
 * [[Baselines and Error Analysis]]: compare, then dissect the mistakes.
 * [[Pipelines and Leakage]]: how noise looks like signal.
 * [[Deployment and Monitoring]]: watching a model after it ships.
+* [[Time-Series Forecasting]]: predicting what comes next.
 * [[Capstone Classifier End to End]]: every lesson in one small project.

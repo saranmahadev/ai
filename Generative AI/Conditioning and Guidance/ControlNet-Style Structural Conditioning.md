@@ -1,86 +1,58 @@
-Guidance and cross-attention both steer generation toward a *concept* — a class, a prompt — expressed as a direction or an attended-to embedding. Neither one *forces* an exact structure. This note covers conditioning that does: locking part of the output to a given structural signal and letting the rest be generated around it.
+Words cannot say exactly where things go. **ControlNet** adds a second input, such as an edge map or a pose, to an already trained model.
 
 **You need:** [[Classifier Guidance]].
 
-## The question it answers
+![A trainable copy reads the control image and adds its output to the frozen model through layers that start at zero.](_figures/controlnet.svg)
 
-"How do you generate an image that must follow an exact pose, edge map, or layout — not just resemble one?" **Structural conditioning** (the idea behind ControlNet) treats some of the output as *fixed* to a given control signal (an edge map, a depth map, a pose skeleton) at every step of generation, while the rest of the output is still produced by the ordinary denoising process, informed by what the fixed part implies about the surrounding content.
+## Why not just retrain
 
-## Intuition
+Training the whole model on edge-map pairs, which are far fewer than the original data, risks losing what it already draws well. Keeping the original frozen protects that knowledge, and the copy starts from a network that already understands images.
 
-It's like tracing part of a drawing from a stencil while freehand-sketching everything around it to match. The stencil-traced lines don't move no matter what — they're locked. But the shading, color and detail you add around them still have to make sense given what the stencil shows, the same way a free hand naturally fills in a face around a pair of stencil-traced eyes.
+## The design
 
-## Definition and notation
+1. **Freeze** the original model, so its knowledge is kept.
+2. Make a **trainable copy** of its encoder, which also reads the control image.
+3. Join the copy to the original through layers **initialised to zero**.
 
-```text
-at every denoising step, for a point x = (x_controlled, x_free):
-  x_controlled is pinned to the control signal c, every step: x_controlled := c
-  x_free is updated normally, using the score at the *current* (partially
-    locked) point — so it still "sees" the controlled part's influence
+## Reading the two lines
+
+A layer of zeros outputs nothing, so the combined model starts out identical to the original. It can still learn, because the gradient of a zero layer's **weights** depends on its input, which is not zero: here 0.148. Once the weights move, the control begins to have an effect.
+
+## Why start at zero
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+x, control = rng.normal(size=(2, 8)), rng.normal(size=(2, 8))
+frozen = rng.normal(0, 0.3, (8, 8))
+branch = rng.normal(0, 0.3, (8, 8))
+zero = np.zeros((8, 8))
+
+base = np.tanh(x @ frozen)
+combined = base + np.tanh((x + control) @ branch) @ zero
+print("identical to the original model at the start:", np.allclose(base, combined))
+
+# yet the zero layer can learn: its gradient is not zero
+target = base + 0.1
+grad = np.tanh((x + control) @ branch).T @ (2 * (combined - target))
+print(f"size of the zero layer's first gradient: {np.abs(grad).mean():.3f}")
 ```
 
-The locked coordinates never move; the free coordinates evolve exactly as they would in ordinary score-based generation, except that every gradient they follow is computed at a point that already has the control signal baked in.
-
-## A worked example
-
-Two toy data clusters at `(−2, −1)` and `(2, 1)` — so the first coordinate and the second coordinate are correlated within each cluster. Locking the first coordinate to a control value and letting the second evolve freely for 5 steps, starting from `(0, 0)`:
-
-```text
-control x = 2:   free coordinate settles at y ≈ 0.760   → point ≈ (2.000, 0.760)
-control x = -2:  free coordinate settles at y ≈ -0.760  → point ≈ (-2.000, -0.760)
-with no control (free start, symmetric):  stays at (0.000, 0.000)
+```output
+identical to the original model at the start: True
+size of the zero layer's first gradient: 0.148
 ```
 
-Locking x to 2 pulls the point into the neighborhood of the cluster at `(2, 1)`, and the free y-coordinate follows along, settling toward (though not exactly reaching, in just 5 steps) that cluster's own y-value of 1. The locked coordinate never wavered from exactly 2; everything else in the result is downstream of that one fixed value.
+At the first step the combined model behaves exactly like the original, and control is learned gradually without damaging it. The same trick appears in [[Parameter-Efficient Adaptation for Generation]].
 
-## Bench
+Source: [Zhang and others, 2023](https://arxiv.org/abs/2302.05543).
 
-```bench
-id: controlnet-structural
-title: A locked structural coordinate steers the rest
-fallback: Lock one coordinate to a control value and watch where the free coordinate settles as a toy denoising process runs.
-```
+## Practise
 
-**Try this**
-
-1. Set the control value to 2 and watch the free coordinate drift upward toward the matching cluster.
-2. Set it to −2 and watch the free coordinate drift downward instead.
-3. Set it to 0 (between both clusters) and see which way the free coordinate goes, if either.
-
-**What you should notice:** the locked coordinate is never influenced by the free one — only the reverse. Structural conditioning is a one-way constraint, not a negotiation between the fixed and free parts.
-
-## Where it appears in AI
-
-* **ControlNet-style conditioning lets a single pretrained text-to-image model accept an edge map, pose skeleton, or depth map as an additional, exact structural input**, without retraining the base model from scratch.
-* **It composes directly with [[Cross-Attention Conditioning for Generation|text conditioning]] and [[Classifier-Free Guidance|guidance]]**: a generated image can simultaneously follow an exact pose *and* a text prompt describing style and content.
-* **[[Inpainting and Outpainting|inpainting]] is a close relative**: a mask marks which pixels are "controlled" by the original image and which are free to be generated.
-
-## Common pitfalls
-
-* **Expecting the free part to influence the locked part.** The constraint only runs one way — the controlled coordinates are pinned regardless of what the free coordinates' gradients would otherwise suggest.
-* **Over-constraining a structure that conflicts with the content being asked for.** A control signal pulled from one kind of scene, paired with a text prompt for a totally different kind of scene, can produce an image where the two pull against each other.
-* **Assuming structural conditioning alone determines the output's style or content.** It only fixes the part of the output it directly controls; the rest is still shaped by whatever other conditioning (text, guidance) is present.
-
-## Quick check
-
-<details><summary>1. What's locked, and what's free, in structural conditioning?</summary>
-A subset of the output's coordinates (the structural control signal, like an edge map or pose) is pinned exactly and never changes; the remaining coordinates are generated normally by the denoising process.
-</details>
-
-<details><summary>2. In the worked example, why did locking x to 2 cause the free y-coordinate to drift toward positive values?</summary>
-Because the data cluster near x=2 is centered at y=1, so the denoising score at points near x=2 points the free y-coordinate upward, toward that cluster's own y-value.
-</details>
-
-<details><summary>3. Does the free coordinate's evolution ever affect the locked coordinate?</summary>
-No — the constraint is one-directional; the locked coordinate is reset to the control value at every step regardless of what's happening to the free coordinate.
+<details><summary>Why not simply fine-tune the whole model on edge–image pairs?</summary>
+With little data it can forget much of what it knew; the frozen original cannot.
 </details>
 
 ## Key terms
 
-* **Structural conditioning:** pinning part of a generated output to an exact control signal throughout generation, while the rest is generated normally.
-* **Control signal:** the structural input being enforced exactly — an edge map, depth map, or pose skeleton, for example.
-* **One-way constraint:** the locked part of the output influences the free part, but never the reverse.
-
-## Related
-
-[[Classifier Guidance]] · [[Inpainting and Outpainting]] · [[Cross-Attention Conditioning for Generation]]
+* **Control image:** a spatial guide such as edges, depth or pose.

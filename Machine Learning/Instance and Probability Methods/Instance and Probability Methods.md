@@ -7,3 +7,4 @@ Topics in this section:
 * [[Text Classification with Naive Bayes]]: word counts, smoothing and spam.
 * [[Generative vs Discriminative Models]]: modelling the classes or the boundary.
 * [[Kernel Methods]]: curved boundaries from straight cuts in a lifted space.
+* [[Gaussian Processes]]: a prediction with its own uncertainty, built from a kernel.

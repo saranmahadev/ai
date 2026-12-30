@@ -20,6 +20,10 @@ The best-known reply is that the person is only one part, and the whole system o
 
 **Human likeness is the wrong target.** Aeroplanes are not judged by whether birds mistake them for birds. A useful system may be far better than people at some things and worse at others, and the game punishes both.
 
+## What each objection attacks
+
+The three objections are different. ELIZA says the judge can be fooled. The Chinese room says that even a perfect performance might involve no understanding. The aeroplane point says that resembling a person was never the aim. A better test answers only the first.
+
 ## Tests built to be harder to fake
 
 Researchers looked for questions that cannot be dodged with small talk. A **Winograd schema** is a sentence pair where changing one word changes what a pronoun refers to:

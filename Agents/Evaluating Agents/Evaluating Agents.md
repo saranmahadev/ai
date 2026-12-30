@@ -7,3 +7,4 @@ Topics in this section:
 * [[Trajectory-Level Evaluation]]: scoring the whole sequence of actions an agent took, not just whether the final answer was right.
 * [[LLM-as-Judge for Agent Trajectories]]: using a model to read and score an agent's full run, not just its final output.
 * [[Cost and Reliability as Joint Metrics]]: why an agent's success rate alone doesn't say whether it's actually worth deploying.
+* [[Build a Task Suite]]: a small evaluation with fresh state, state checks and repeated trials.

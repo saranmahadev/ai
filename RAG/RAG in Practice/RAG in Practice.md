@@ -2,6 +2,7 @@ Everything in this subject so far has covered one piece of a RAG system at a tim
 
 Topics in this section:
 
+* [[Build a RAG System, Step by Step]]: a small, complete system you can run, test and extend.
 * [[Production RAG Pipeline Architecture]]: how the pieces in this subject fit into one running system.
 * [[Caching and Incremental Indexing]]: keeping an index current without rebuilding it from scratch.
 * [[Cost and Latency of RAG Systems]]: where a RAG request actually spends its time and money, beyond the model call itself.

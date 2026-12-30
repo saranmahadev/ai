@@ -2,11 +2,7 @@
 
 **You need:** [[Search]] and [[Logic and Knowledge Representation]].
 
-## The question it answers
-
-Search finds a path when moves are obvious steps on a map. What if the "moves" are things like *pick up the block*, *put it on the table* or *load the truck*, and each one is only allowed in certain situations?
-
-## Intuition: getting dressed
+## Getting dressed
 
 You cannot put shoes on before socks, and you cannot put a jacket on if your hands are full. Every action has conditions that must hold before you may do it, and it changes the world afterwards. Planning is figuring out the order.
 
@@ -51,13 +47,71 @@ fallback: Four blocks on a table. You can make legal moves yourself, or press Pl
 
 **What you should notice:** a state's legal moves depend on preconditions, and the planner finds the shortest plan by exploring arrangements, exactly like the maze searches but with arrangements as states.
 
+## Why the first idea fails
+
+It is tempting to put A on B at once, since the goal asks for it. But B must then still move onto C, which means taking A off again. A goal made of several parts cannot always be achieved one part at a time.
+
 ## The catch: arrangements multiply
 
 With four blocks there are only 73 possible arrangements, and the planner examined 63 of them to find its four-move plan. But the number grows quickly: ten blocks can be arranged in nearly 59 million ways. Real planning problems, such as scheduling a factory or routing a fleet, are far larger, so practical planners rely on **heuristics** (see [[Heuristics and A-star Search]]) and clever ways of ignoring irrelevant detail.
 
 ## Planning in a changing world
 
-A plan assumes the world will behave as expected. In a real, [[Kinds of Environments]] that is dynamic or partly hidden, things go wrong: a block slips, a road closes. The usual fix is to **replan**: run the perceive–decide–act loop again from the new situation. See [[PDA Loop]].
+A plan assumes the world will behave as expected. In a world that is dynamic or partly hidden (see [[Kinds of Environments]]), things go wrong: a block slips, a road closes. The usual fix is to **replan**: run the perceive–decide–act loop again from the new situation. See [[PDA Loop]].
+
+## A planner in code
+
+Each action lists what it needs, what it adds and what it removes, in the style of STRIPS. The planner is breadth-first [[Search]] where a state is a set of facts.
+
+```python
+from collections import deque
+from itertools import permutations
+
+BLOCKS = "ABCD"
+
+def actions():
+    for b, to in permutations(BLOCKS, 2):          # from the table onto a block
+        yield (f"move {b} from table onto {to}",
+               {("on", b, "table"), ("clear", b), ("clear", to)},
+               {("on", b, to)}, {("on", b, "table"), ("clear", to)})
+    for b, under in permutations(BLOCKS, 2):
+        yield (f"move {b} from {under} to table",   # off a block onto the table
+               {("on", b, under), ("clear", b)},
+               {("on", b, "table"), ("clear", under)}, {("on", b, under)})
+        for to in BLOCKS:
+            if to not in (b, under):
+                yield (f"move {b} from {under} onto {to}",
+                       {("on", b, under), ("clear", b), ("clear", to)},
+                       {("on", b, to), ("clear", under)}, {("on", b, under), ("clear", to)})
+
+def plan(start, goal):
+    frontier, seen = deque([(frozenset(start), [])]), {frozenset(start)}
+    while frontier:
+        state, steps = frontier.popleft()
+        if goal <= state:
+            return steps
+        for name, needs, adds, removes in actions():
+            if needs <= state:
+                after = frozenset((state - removes) | adds)
+                if after not in seen:
+                    seen.add(after)
+                    frontier.append((after, steps + [name]))
+
+start = {("on", "A", "table"), ("on", "B", "A"), ("on", "C", "table"), ("on", "D", "C"),
+         ("clear", "B"), ("clear", "D")}
+goal = {("on", "A", "B"), ("on", "B", "C"), ("on", "C", "D")}
+for number, step in enumerate(plan(start, goal), 1):
+    print(number, step)
+```
+
+```output
+1 move D from C to table
+2 move C from table onto D
+3 move B from A onto C
+4 move A from table onto B
+```
+
+Nothing in the planner knows about blocks. Change the actions and it plans deliveries or recipes. The idea of describing actions by preconditions and effects comes from Fikes and Nilsson's STRIPS (1971).
 
 ## Where it appears in AI
 

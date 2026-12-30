@@ -7,3 +7,5 @@ Topics in this section:
 * [[Sparse and Local (Windowed) Attention]]: letting each token attend to only a limited neighbourhood.
 * [[Linear Attention Approximations]]: reformulating attention to scale linearly instead of quadratically.
 * [[IO-Aware Attention Computation]]: computing exact attention faster by minimizing slow memory traffic, not by approximating it.
+* [[Speculative Decoding]]: a small model drafts, the large one checks, with the same output distribution.
+* [[Batching and Serving Engines]]: how many requests share one model efficiently.

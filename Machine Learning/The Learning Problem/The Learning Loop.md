@@ -1,89 +1,89 @@
-Training a model is a loop: **predict** with the current parameters, **measure** the loss, work out which way each parameter should move to lower it, **nudge** the parameters, and repeat. This loop, gradient descent, is how almost every model in this subject and the next ones learns.
+When a model has adjustable numbers and a smooth loss, it learns by a loop: **predict, measure, compute the gradient, nudge**, and repeat.
 
 **You need:** [[What Is Machine Learning]], [[Gradient Descent]] and [[Learning Rate]].
 
-## The question it answers
+![A cycle of four steps: predict, measure the loss, compute the gradient, update the parameters.](_figures/loop.svg)
 
-"How does a model actually improve?" Not by being told the answer, but by repeatedly noticing that a small change to a parameter makes its errors smaller or larger.
+## Walking downhill in fog
 
-## Intuition: walking downhill in fog
+You cannot see the whole landscape of the loss, only the slope under your feet. So take a small step downhill, look again, and repeat.
 
-The loss is a landscape whose height is the model's error and whose coordinates are the parameters. You cannot see the whole landscape, but you can feel the slope under your feet. Take a step downhill, feel again, repeat. The **learning rate** is the step size: too small and you crawl, too large and you overshoot the valley.
+## The loop in code
 
-## Definitions
+For a line fitted by mean squared error:
 
-For a line `ŷ = w·x + b` and mean squared error over `n` points:
-
-```text
-loss     L = (1/n) Σ (w·xᵢ + b − yᵢ)²
-gradient ∂L/∂w = (2/n) Σ (w·xᵢ + b − yᵢ)·xᵢ        ∂L/∂b = (2/n) Σ (w·xᵢ + b − yᵢ)
-update   w ← w − η·∂L/∂w         b ← b − η·∂L/∂b      (η is the learning rate)
+```python
+import numpy as np
+x = np.array([1.0, 2, 3])
+y = np.array([2.0, 3, 5])
+w = b = 0.0
+for step in range(4):
+    error = w * x + b - y                                   # predict
+    loss = np.mean(error ** 2)                              # measure
+    dw, db = 2 * np.mean(error * x), 2 * np.mean(error)     # gradient
+    print(f"step {step}  w {w:.3f}  b {b:.3f}  loss {loss:.3f}")
+    w, b = w - 0.1 * dw, b - 0.1 * db                       # nudge
 ```
 
-## A worked example
-
-Three points `(1, 2)`, `(2, 3)`, `(3, 5)`; start at `w = 0, b = 0`; learning rate `η = 0.1`.
-
-```text
-step 0:  w = 0.000  b = 0.000   loss 12.667   gradient (−15.333, −6.667)
-step 1:  w = 1.533  b = 0.667   loss  0.216   gradient ( 1.644,  0.800)
-step 2:  w = 1.369  b = 0.587   loss  0.067
-step 3:  w = 1.390  b = 0.588   loss  0.065
+```output
+step 0  w 0.000  b 0.000  loss 12.667
+step 1  w 1.533  b 0.667  loss 0.216
+step 2  w 1.369  b 0.587  loss 0.067
+step 3  w 1.390  b 0.588  loss 0.065
 ```
 
-The loss drops from 12.7 to 0.07 in two steps and then settles. The best possible line (found exactly by [[Least Squares]]) has `w = 1.5, b = 0.333`; gradient descent has come close and is still creeping toward it. With a very large learning rate the same loop would overshoot and grow without bound.
+## Batches and epochs
 
-## Bench
+With millions of examples, each step uses a small random **batch**. One pass through all the data is an **epoch**. Batch gradients are noisy but cheap.
+
+```python
+rng = np.random.default_rng(0)
+X = rng.uniform(0, 1, 1000)
+Y = 3 * X + 1 + rng.normal(0, 0.1, 1000)
+w = b = 0.0
+for epoch in range(1, 21):
+    for batch in np.array_split(rng.permutation(1000), 50):
+        error = w * X[batch] + b - Y[batch]
+        w -= 0.2 * 2 * np.mean(error * X[batch])
+        b -= 0.2 * 2 * np.mean(error)
+    if epoch in (1, 5, 20):
+        print(f"epoch {epoch:2}  w {w:.2f}  b {b:.2f}")
+```
+
+```output
+epoch  1  w 2.47  b 1.27
+epoch  5  w 2.99  b 0.98
+epoch 20  w 3.01  b 1.02
+```
 
 ```bench
 id: learning-loop
 title: The learning loop
-fallback: A line starts in a bad place over a cloud of points; you step the learning loop or play it, watching the line move and the loss curve fall, with a slider for the learning rate.
+fallback: Step or play the training loop on a line and change the learning rate.
 ```
 
 **Try this**
 
-1. Press **One step** several times and watch the line and loss.
-2. Reset and play at learning rate 0.05.
-3. Reset and raise the learning rate to 0.5.
-4. Find the largest learning rate that still settles smoothly.
+1. Step a few times and watch the loss.
+2. Raise the learning rate until it diverges.
 
-**What you should notice:** loss drops quickly at first and then slowly; too small a rate is slow, and too large a rate makes the loss bounce or explode.
+## Reading the steps
 
-## Where it appears in AI
+The loss falls from 12.667 to 0.216 in one step and then creeps to 0.065. The first step fixes the large error; later ones fine-tune. A loss that stops at 0.065 rather than zero means the data does not lie exactly on a line.
 
-* **Everything trained by gradients:** linear models, neural networks and transformers.
-* **Variants:** stochastic gradient descent on mini-batches and Adam (see [[Stochastic Gradient Descent]] and [[Momentum and Adam]]).
-* **Learning-rate schedules** shrink the step as training proceeds.
+## When to stop
 
-## Common pitfalls
+Stop when validation loss stops improving (**early stopping**), even if training loss is still falling.
 
-* **Learning rate too large,** so the loss diverges.
-* **Stopping too early** while the loss is still falling.
-* **Watching only training loss;** also watch validation loss.
-* **Assuming the loop finds the global best.** On bumpy landscapes it finds a nearby low point.
+Not every method uses this loop: decision trees and nearest neighbours learn differently.
 
-## Quick check
+## Practise
 
-<details><summary>1. What does the learning rate control?</summary>
-The size of each parameter update.
-</details>
-
-<details><summary>2. If the gradient of the loss with respect to w is positive, which way should w move?</summary>
-Down (decrease), because increasing w would increase the loss.
-</details>
-
-<details><summary>3. Why does the loss fall fast and then slowly?</summary>
-The gradient shrinks as you approach the bottom, so steps get smaller.
+<details><summary>1,000 examples in batches of 20: how many updates per epoch?</summary>
+50.
 </details>
 
 ## Key terms
 
-* **Gradient:** the direction of steepest increase of the loss.
-* **Learning rate:** the step size of each update.
-* **Epoch:** one pass through the training data.
-* **Convergence:** the loss settling near its minimum.
-
-## Related
-
-[[Gradient Descent]] · [[Learning Rate]] · [[Loss Functions]] · [[Least Squares]] · [[Stochastic Gradient Descent]]
+* **Batch:** the examples used for one update.
+* **Epoch:** one pass over the training data.

@@ -1,6 +1,6 @@
 Every modern transformer is built from one mechanism — the scaled dot-product attention already derived on [[Math]] and [[Deep Learning]] — wrapped in the same handful of engineering decisions, over and over, at every scale from a research prototype to a frontier model. This subject is those decisions: how raw text becomes tokens, how attention becomes a full block with residuals, normalization and a feed-forward sublayer, how that block is arranged into encoder-only, decoder-only and encoder-decoder families, how it's made cheaper to run at scale, and where the same block shows up outside text entirely. It needs [[Deep Learning]] (the perceptron, backpropagation, attention, autoencoders) and [[Math]] (linear algebra, probability); where a topic here builds directly on one of those, it says so under **You need**. Nothing here re-derives the attention formula itself — [[Attention as Dot Products]], [[Multi-Head Attention]] and [[Modern Hopfield Networks and Attention]] already cover it from three different angles.
 
-Each topic asks one question, explains it in plain language with a small worked example, lets you experiment in a **bench**, and ends with where the idea shows up in practice.
+Topics are as long as they need to be: the reasoning, worked examples and, where they help, runnable Python, diagrams or something to try.
 
 ## Topics
 

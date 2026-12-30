@@ -1,89 +1,133 @@
-Both the sinusoidal encoding and [[Learned Positional Embeddings|learned positional embeddings]] tell a token its *absolute* position — "you are token number 7." Rotary position embedding (RoPE) asks a different question: instead of encoding where a token is, what if positional information only ever showed up as *how far apart* two tokens are, built directly into the attention computation itself?
+What usually matters is **how far apart** two words are. **Rotary position embedding (RoPE)** rotates each query and key by an angle proportional to its position, so their dot product depends only on the difference.
 
-**You need:** [[Learned Positional Embeddings]], [[Multi-Head Attention]].
+**You need:** [[Learned Positional Embeddings]] and [[Multi-Head Attention]].
 
-## The question it answers
+![Two vectors are each turned by an angle proportional to position; only the difference of the angles affects their dot product.](_figures/rope.svg)
 
-"Can positional information be built into attention so that only the *relative* distance between two tokens matters, with no notion of absolute position anywhere?" RoPE's answer: rotate each query and key vector by an angle proportional to its position, before computing attention scores. Because rotating two vectors by different amounts and then taking their dot product depends only on the *difference* between the two rotation angles, the resulting attention score ends up depending only on how far apart the two tokens are — never on their absolute positions.
+## The clock picture
 
-## Intuition
+Give each token's query and key a hand on a clock face, turned further the later the token appears. How well two line up depends on the angle **between** them, which depends only on how many positions apart they are.
 
-Picture a query vector and a key vector as two hands on two separate clocks. Instead of writing a token's absolute position somewhere in the vector, RoPE spins each vector's clock hand by an angle proportional to its position. When two spun vectors are compared (via a dot product), the comparison naturally only "sees" how far apart the two clocks were spun relative to each other — spinning both clocks forward by the same extra amount changes nothing about how they compare to each other. That's exactly the relative-position property this topic is after.
+## Two numbers, turned by hand
 
-## Definition and notation
+With one pair of numbers and 30° of turn per position, the whole idea can be checked by eye. Query and key start identical.
 
-For a 2D pair of a vector's components `(x₁, x₂)` and position `pos`, RoPE applies a rotation by angle `pos × θ`:
+```python
+import numpy as np
 
-```text
-rotate(x₁, x₂, angle) = (x₁ cos(angle) − x₂ sin(angle),  x₁ sin(angle) + x₂ cos(angle))
+def turn(v, angle):
+    c, s = np.cos(angle), np.sin(angle)
+    return np.array([c * v[0] - s * v[1], s * v[0] + c * v[1]])
+
+query, key, theta = np.array([1.0, 0.0]), np.array([1.0, 0.0]), np.pi / 6      # 30 degrees a position
+for m, n in ((3, 1), (7, 5), (3, 3), (9, 3)):
+    a, b = turn(query, m * theta), turn(key, n * theta)
+    print(f"query at {m}: {np.round(a, 2)}   key at {n}: {np.round(b, 2)}   score {a @ b:+.2f}")
 ```
 
-A full query or key vector is split into pairs of dimensions, each pair rotated by a position-dependent angle (different pairs typically use different frequencies, the same idea as the sinusoidal encoding's varying frequencies). The key mathematical fact: for query position `m` and key position `n`, `dot(rotate(q, m), rotate(k, n))` depends only on `m − n`, never on `m` and `n` individually.
-
-## A worked example
-
-A single 2D query `q = [1, 0.5]` and key `k = [0.3, -0.8]`, rotated by position and then compared via dot product, at several different absolute positions but the same relative distance:
-
-```text
-positions (m=2, n=5),   relative distance −3:  dot = 0.233063
-positions (m=10, n=13), relative distance −3:  dot = 0.233063
-positions (m=0, n=3),   relative distance −3:  dot = 0.233063
-
-positions (m=5, n=5),     relative distance 0:  dot = −0.100000
-positions (m=100, n=100), relative distance 0:  dot = −0.100000
-raw dot(q, k), no rotation at all:              −0.100000
+```output
+query at 3: [0. 1.]   key at 1: [0.87 0.5 ]   score +0.50
+query at 7: [-0.87 -0.5 ]   key at 5: [-0.87  0.5 ]   score +0.50
+query at 3: [0. 1.]   key at 3: [0. 1.]   score +1.00
+query at 9: [-0. -1.]   key at 3: [0. 1.]   score -1.00
 ```
 
-Three completely different pairs of absolute positions, all three at a relative distance of `−3`, produce the *exact same* attention score. And a relative distance of `0` always recovers the original, unrotated dot product — whatever the shared absolute position actually is.
+Positions 3 and 1 score the same as 7 and 5, both two apart: the angle between the hands is 60°, and cos 60° = 0.5. At the same position the score is the full 1. Six apart the hands point in opposite directions and the score is −1. With one speed, twelve apart would look exactly like zero apart, which is the reason for using many speeds.
 
-## Bench
+## The rotation
+
+Take the numbers of a query or key in pairs. For position p, turn each pair by angle pθ:
+
+$$R(p\theta) = \begin{pmatrix} \cos p\theta & -\sin p\theta \\ \sin p\theta & \cos p\theta \end{pmatrix}$$
+
+## Why the result is relative
+
+Rotations preserve lengths and angles, and the transpose of a rotation is the opposite rotation:
+
+$$(R(m\theta)q)^\top (R(n\theta)k) = q^\top R(m\theta)^\top R(n\theta)\, k = q^\top R((n-m)\theta)\, k$$
+
+Only n − m is left.
+
+```python
+import numpy as np
+
+def rotate(v, position, base=10000.0):
+    d = len(v)
+    theta = position * base ** (-np.arange(0, d, 2) / d)       # one speed per pair of dimensions
+    out = np.empty(d)
+    out[0::2] = v[0::2] * np.cos(theta) - v[1::2] * np.sin(theta)
+    out[1::2] = v[0::2] * np.sin(theta) + v[1::2] * np.cos(theta)
+    return out
+
+rng = np.random.default_rng(0)
+q, k = rng.normal(size=8), rng.normal(size=8)
+for m, n in ((2, 5), (10, 13), (1000, 1003), (2, 9)):
+    print(f"positions {m:4} and {n:4}: score {rotate(q, m) @ rotate(k, n):.5f}")
+```
+
+```output
+positions    2 and    5: score -1.62843
+positions   10 and   13: score -1.62843
+positions 1000 and 1003: score -1.62843
+positions    2 and    9: score -1.35945
+```
+
+Same distance, same score, even far from where training happened.
 
 ```bench
 id: rope-relative
-title: Rotation that only sees relative distance
-fallback: Rotate a query and a key vector by two chosen positions and see that their dot product depends only on the distance between the two positions, not where they are absolutely.
+title: Rotate two vectors
+fallback: Move two positions together and see the score stay the same.
 ```
 
-**Try this**
+## Reading the scores
 
-1. Fix the relative distance between two positions and slide both positions together — watch the dot product stay fixed.
-2. Change only the relative distance and watch the dot product change.
-3. Set both positions equal (distance 0) and confirm the result matches the unrotated dot product.
+Positions (2, 5), (10, 13) and (1000, 1003) all differ by 3 and give exactly −1.62843. Positions (2, 9) differ by 7 and give another value. A single speed would repeat after one turn and confuse distant positions with near ones, which is why each pair of dimensions turns at its own rate.
 
-**What you should notice:** the dot product is a function of exactly one number — the relative distance — no matter how large or small the two absolute positions themselves are.
+## Both sides must turn
 
-## Where it appears in AI
+```python
+for m, n in ((2, 5), (10, 13)):
+    print(f"positions {m:2} and {n:2}: keys rotated too {rotate(q, m) @ rotate(k, n):+.3f}   queries only {rotate(q, m) @ k:+.3f}")
+```
 
-* **It is the positional scheme used by many modern large language models**, directly addressing [[Learned Positional Embeddings|the fixed-table problem]]: there's no table to run out of, since the rotation formula is defined for any position.
-* **It composes naturally with [[Multi-Head Attention]]**: the rotation is applied to queries and keys before the usual scaled dot-product computation, with nothing else about attention changed.
-* **[[ALiBi and Length Extrapolation|the next topic]] takes a different, even simpler route** to a related goal — generalizing well to sequences longer than anything seen during training.
+```output
+positions  2 and  5: keys rotated too -1.628   queries only -1.763
+positions 10 and 13: keys rotated too -1.628   queries only -1.125
+```
 
-## Common pitfalls
+Rotating both gives the same score for the same distance. Forget the keys and the score depends on where the query sits, which is absolute position again. Nothing crashes, so test this property directly. The same applies when generating with a cache: the cached keys must have been rotated by their own positions, and the new token by its position, not by zero.
 
-* **Assuming RoPE adds anything to the vectors.** Unlike the sinusoidal encoding or learned embeddings, nothing is added — RoPE only rotates the existing query and key vectors.
-* **Forgetting RoPE applies to queries and keys, not values.** The rotation specifically targets the vectors used to compute attention scores; the values being averaged together are untouched.
-* **Expecting the relative-distance property to hold for arbitrary transformations.** It specifically relies on rotation's particular mathematical structure (rotating by `m` then comparing to rotating by `n` depends only on `m − n`) — not every positional scheme has this property.
+## Many speeds
 
-## Quick check
+Early pairs turn quickly and distinguish neighbours; later pairs turn slowly and distinguish far-apart tokens, like the hands of a clock:
 
-<details><summary>1. What does RoPE do to a query or key vector, and what does it never do?</summary>
-It rotates the vector by an angle proportional to its position; it never adds anything to the vector, unlike the sinusoidal encoding or learned positional embeddings.
-</details>
+```python
+d = 8
+for i in range(0, d, 2):
+    theta = 10000 ** (-i / d)
+    print(f"pair {i // 2}: one full turn every {2 * np.pi / theta:8,.0f} positions")
+```
 
-<details><summary>2. In the worked example, why did three different position pairs all produce the exact same dot product?</summary>
-Because all three pairs shared the same relative distance (−3), and RoPE's rotation makes the dot product of two rotated vectors depend only on that relative distance, not on the absolute positions themselves.
-</details>
+```output
+pair 0: one full turn every        6 positions
+pair 1: one full turn every       63 positions
+pair 2: one full turn every      628 positions
+pair 3: one full turn every    6,283 positions
+```
 
-<details><summary>3. What happens to the dot product when two positions are equal (relative distance 0)?</summary>
-It equals the original, unrotated dot product of the two vectors — rotating both by the same angle doesn't change their relationship to each other.
+## In practice
+
+RoPE rotates **queries and keys only**, inside every attention layer, and adds no parameters. LLaMA, PaLM and many others use it. Running far beyond the trained length still degrades; rescaling positions ([position interpolation](https://arxiv.org/abs/2306.15595)) helps after some further training.
+
+Source: Su and others, [RoFormer](https://arxiv.org/abs/2104.09864) (2021).
+
+## Practise
+
+<details><summary>Why are the values not rotated?</summary>
+Position needs to affect which tokens attend to which, which is set by queries and keys.
 </details>
 
 ## Key terms
 
-* **Relative position:** positional information expressed as the distance between two tokens, rather than either token's absolute index.
-* **Rotation angle:** the position-proportional angle RoPE uses to rotate a vector's paired dimensions.
-* **Rotary position embedding (RoPE):** a positional scheme that rotates queries and keys so attention scores depend only on relative distance.
-
-## Related
-
-[[Learned Positional Embeddings]] · [[Multi-Head Attention]] · [[ALiBi and Length Extrapolation]]
+* **Relative position:** the distance between two tokens.

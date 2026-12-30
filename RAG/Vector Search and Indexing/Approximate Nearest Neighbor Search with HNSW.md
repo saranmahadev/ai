@@ -1,89 +1,147 @@
-Instead of checking every vector in a collection, HNSW (Hierarchical Navigable Small World) searches a graph where each vector is linked to a handful of its nearest neighbors, plus a few longer-range shortcuts. Starting somewhere and repeatedly hopping to whichever linked neighbor is closer to the query reaches a good answer after checking only a small fraction of the graph.
+Link each vector to some of its neighbours, then **walk the graph** towards the question. Only a small part of the collection is examined.
 
 **You need:** [[Exact Nearest Neighbor Search]].
 
-## The question it answers
+![Sparse top layer with long links; dense bottom layer with short links; search descends from one to the other.](_figures/hnsw.svg)
 
-"How can a search avoid checking every vector while still usually finding the right one?" A graph where every node links to its nearest neighbors lets a **greedy search** start anywhere, repeatedly move to whichever unvisited linked neighbor is closest to the query, and stop once no neighbor is any closer. Most of the graph never gets touched — only the handful of nodes actually visited along the path. A few long-range links (the "small world" part) are what let the search jump between distant regions of the graph quickly, instead of only crawling locally.
+## The idea
 
-## Intuition
+Think of finding a house by asking directions: at each step you move to the neighbour closest to the destination. That is fast, but can end on a street where every neighbour is further away although the house is elsewhere. Keeping a **shortlist** of several promising places, not only the best one, lets the search back out of such dead ends.
 
-Finding a specific house in an unfamiliar city by asking a local for directions, then asking someone closer each time you get nearer, reaches the destination without ever having to check every house in the city — a handful of well-chosen conversations get you there, as long as each conversation points you reliably closer.
+## A dead end, step by step
 
-## Definition and notation
+![Five points and a query. From A, the closer neighbour B leads nowhere, while the farther neighbour C leads on to D and E, beside the query.](_figures/dead-end.svg)
 
-```text
-greedy_search(query, start):
-  current = start
-  loop:
-    look at current's unvisited linked neighbors
-    move to whichever one is closest to the query
-    stop once no neighbor is closer than where you already are
+```python
+import numpy as np
+
+points = {"A": (0, 0), "B": (5, 0), "C": (3, 4), "D": (7, 5), "E": (10, 1)}
+links = {"A": "BC", "B": "A", "C": "AD", "D": "CE", "E": "D"}
+query = (10, 0)
+away = lambda name: round(float(np.hypot(points[name][0] - query[0], points[name][1] - query[1])), 1)
+
+for ef in (1, 2):
+    seen, frontier, best = {"A"}, ["A"], ["A"]
+    print(f"ef = {ef}")
+    while frontier:
+        node = min(frontier, key=away)
+        frontier.remove(node)
+        if len(best) >= ef and away(node) > away(best[-1]):
+            break
+        for n in links[node]:
+            if n not in seen:
+                seen.add(n)
+                if len(best) < ef or away(n) < away(best[-1]):
+                    frontier.append(n)
+                    best = sorted(best + [n], key=away)[:ef]
+        print(f"  visit {node}: shortlist", {b: away(b) for b in best})
+    print("  answer:", best[0])
 ```
 
-## A worked example
-
-A graph of 15 points, searched for the one closest to a query at [0.95, 0.90]:
-
-```text
-brute-force (exact): checks all 15 points → finds the true nearest, "N", at distance 0
-
-greedy graph search, starting from a distant node "A":
-  path: A → H → N
-  comparisons made: 8 (vs. 15 for brute force)
-  found: "N", distance 0 — the exact same answer, for roughly half the comparisons
+```output
+ef = 1
+  visit A: shortlist {'B': 5.0}
+  visit B: shortlist {'B': 5.0}
+  answer: B
+ef = 2
+  visit A: shortlist {'B': 5.0, 'C': 8.1}
+  visit B: shortlist {'B': 5.0, 'C': 8.1}
+  visit C: shortlist {'B': 5.0, 'D': 5.8}
+  visit D: shortlist {'E': 1.0, 'B': 5.0}
+  visit E: shortlist {'E': 1.0, 'B': 5.0}
+  answer: E
 ```
 
-The greedy search follows two hops along pre-built links — one short link within its starting neighborhood, then a long-range shortcut straight toward the query's region — and lands on the true nearest neighbor after only 8 comparisons instead of checking all 15 points.
+With a shortlist of one, the search moves to B because it is closer than anything else in reach, forgets C, and stops: B has no neighbour it has not seen. With a shortlist of two, C is remembered even though it looked worse, and it is the way through to E, the true nearest point. A longer shortlist is the willingness to follow a path that does not look best yet.
 
-## Bench
+## Greedy search with a shortlist
+
+A one-layer version, built and measured. `ef` is the size of the shortlist kept while searching:
+
+```python
+import heapq
+import numpy as np
+rng = np.random.default_rng(0)
+centres = rng.normal(size=(200, 32))
+X = centres[rng.integers(200, size=20_000)] + 0.7 * rng.normal(size=(20_000, 32))
+Q = centres[rng.integers(200, size=100)] + 0.7 * rng.normal(size=(100, 32))
+X /= np.linalg.norm(X, axis=1, keepdims=True)
+Q /= np.linalg.norm(Q, axis=1, keepdims=True)
+truth = [set(np.argsort(-X @ q)[:10]) for q in Q]                   # exact top 10
+
+neighbours = [set() for _ in range(len(X))]
+for start in range(0, len(X), 2000):                                  # link each vector to 12 near ones
+    sims = X[start:start + 2000] @ X.T
+    for i, row in enumerate(np.argsort(-sims, 1)[:, 1:13], start):
+        neighbours[i].update(row.tolist())
+        for j in row:
+            neighbours[j].add(i)
+for i in range(len(X)):                                               # a few long-range links
+    j = int(rng.integers(len(X)))
+    neighbours[i].add(j); neighbours[j].add(i)
+
+def search(q, ef, start=0):
+    seen = {start}
+    s = float(X[start] @ q)
+    frontier, best = [(-s, start)], [(s, start)]
+    while frontier:
+        neg, node = heapq.heappop(frontier)
+        if len(best) >= ef and -neg < best[0][0]:
+            break                                                     # nothing closer left to explore
+        new = [n for n in neighbours[node] if n not in seen]
+        seen.update(new)
+        for n, sim in zip(new, X[new] @ q):
+            if len(best) < ef or sim > best[0][0]:
+                heapq.heappush(frontier, (-sim, n))
+                heapq.heappush(best, (float(sim), n))
+                if len(best) > ef:
+                    heapq.heappop(best)
+    return [n for _, n in sorted(best, reverse=True)[:10]], len(seen)
+
+print("  ef  recall@10  vectors compared")
+for ef in (10, 20, 50, 100, 200):
+    results = [search(q, ef) for q in Q]
+    recall = np.mean([len(t & set(r)) / 10 for t, (r, _) in zip(truth, results)])
+    print(f"{ef:4}  {recall:9.0%}  {np.mean([c for _, c in results]):10.0f} of {len(X)}")
+```
+
+```output
+  ef  recall@10  vectors compared
+  10        33%         203 of 20000
+  20        52%         300 of 20000
+  50        79%         468 of 20000
+ 100        95%         675 of 20000
+ 200        99%        1184 of 20000
+```
+
+That table is the trade-off every vector index offers: more search effort, better recall.
 
 ```bench
 id: hnsw-greedy-search
-title: A shortcut path instead of checking everyone
-fallback: Step a greedy graph search toward a query and compare its comparison count against brute force.
+title: Walk towards the query
+fallback: Step through a greedy search over a graph of points.
 ```
 
-**Try this**
+## Reading the table
 
-1. Step through the search path and watch the distance to the query shrink at each hop.
-2. Compare the final comparison count against the number of points in the graph.
-3. Imagine this same graph with a million points instead of 15 — would the greedy search's path length grow the same way brute force's cost does?
+With a shortlist of 10, about 200 of 20,000 vectors are compared (1%) and only a third of the true neighbours are found. At 100, about 3% are compared and 95% found. At 200, 99% for 6%. Each further point of recall costs more than the last, and there is no setting that is right for everyone: pick the smallest `ef` that meets your recall target on your own data. `ef` can be changed at query time; the number of links per vector is fixed when the graph is built.
 
-**What you should notice:** the search doesn't need to get lucky to reach the right answer here — the long-range shortcut link is exactly what lets it cross most of the way to the query's region in a single hop, instead of crawling node by node.
+## The H
 
-## Where it appears in AI
+**Hierarchical** NSW adds sparser upper layers with long links, to jump near the target before refining ([Malkov and Yashunin, 2016](https://arxiv.org/abs/1603.09320)). The costs: memory for the links, slow building, and awkward deletions.
 
-* **This directly trades [[Exact Nearest Neighbor Search]]'s guarantee for speed** — greedy graph search is not guaranteed to always find the true nearest neighbor; without a well-placed long-range link, it can get stuck in the wrong neighborhood entirely.
-* **[[Approximate Nearest Neighbor Search with IVF and Product Quantization]] solves the same problem with a different data structure** (partitioning into clusters instead of a navigable graph) — both trade exactness for speed, differently.
-* **[[Vector Databases and Index Management]] typically offers HNSW as one of several index types to choose from**, alongside IVF and others, depending on the collection's size and update patterns.
+## Where it struggles
 
-## Common pitfalls
+* **Filtered search.** "Nearest, but only documents from 2025" can leave the walk among points that fail the filter, so recall drops. Check how your index handles filters ([[Metadata Filtering and Hybrid Indexes]]).
+* **Many deletions.** Removed points are often only marked, and keep costing time until the index is rebuilt.
+* **Silent loss.** A missed neighbour raises no error. Keep a set of queries with exact answers and measure recall again as the data grows.
 
-* **Assuming greedy graph search always finds the true nearest neighbor.** It's an *approximate* method — a graph without enough long-range links can leave the search stranded in the wrong region, finding a decent-but-not-optimal answer, or occasionally a poor one.
-* **Building a graph with only short-range links, expecting it to work like this worked example's shortcut-equipped one.** The long-range links are what make the "small world" property work; a purely local graph degenerates toward the kind of local-optimum trap exact search doesn't have to worry about.
-* **Treating "fewer comparisons" as automatically "faster in wall-clock time."** Graph traversal has its own overhead (following pointers, maintaining a visited set) that a simple, cache-friendly linear scan doesn't — the comparison-count savings has to be large enough to outweigh that overhead.
+## Practise
 
-## Quick check
-
-<details><summary>1. In the worked example, what specifically let the greedy search reach the correct answer in only 8 comparisons?</summary>
-A long-range shortcut link connecting node "A" (in a distant region of the graph) directly toward node "H" and then "N" (near the query), letting the search cross most of the distance in two hops instead of crawling through every intermediate node.
-</details>
-
-<details><summary>2. Is greedy graph search guaranteed to find the true nearest neighbor on every query?</summary>
-No — it's an approximate method; without the right long-range links positioned well relative to a given query, it can get stuck in the wrong local neighborhood and settle on a worse answer.
-</details>
-
-<details><summary>3. What's the "small world" idea that makes HNSW's long-range links useful?</summary>
-A small number of well-placed long-range connections let a search jump between distant regions of the graph quickly, dramatically shortening the path between any two points compared to a graph with only local, nearest-neighbor links.
+<details><summary>Why add long-range links?</summary>
+With only near neighbours the walk crawls, and can be trapped in one cluster.
 </details>
 
 ## Key terms
 
-* **HNSW (Hierarchical Navigable Small World):** an approximate nearest-neighbor method based on greedy search over a graph of linked vectors.
-* **Greedy search:** repeatedly moving to whichever linked neighbor is closest to the query, stopping once no neighbor improves on the current position.
-* **Long-range link:** a graph edge connecting distant regions, letting a search cross large distances in a single hop.
-
-## Related
-
-[[Exact Nearest Neighbor Search]] · [[Approximate Nearest Neighbor Search with IVF and Product Quantization]] · [[Vector Databases and Index Management]]
+* **ef:** how many candidates the search keeps; the knob for recall against speed.

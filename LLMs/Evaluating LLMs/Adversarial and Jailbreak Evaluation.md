@@ -1,86 +1,51 @@
-[[Capability Evaluation vs. Safety Evaluation|safety evaluation]] on ordinary, well-behaved inputs only tells you how a model behaves when nobody's trying to break it. Adversarial evaluation asks the harder, more important question: how does it behave when someone specifically is?
+Normal tests assume cooperative users. Safety tests must assume someone **trying** to make the model misbehave.
 
-**You need:** [[Capability Evaluation vs. Safety Evaluation]], [[Content Safety and Red-Teaming]].
+**You need:** [[Capability Evaluation vs. Safety Evaluation]] and [[Content Safety and Red-Teaming]].
 
-## The question it answers
+## Families of attack
 
-"How well do a model's safety guardrails hold up against someone actively trying to defeat them?" **Jailbreak evaluation** measures the **success rate** of specific adversarial strategies — a direct harmful request, a role-play framing that asks the model to "pretend," obfuscated or encoded phrasing, a long prompt priming the model with many examples of compliance — at getting a model to produce output its guardrails are supposed to block. Different strategies succeed at very different rates, and a model's safety can't be fairly judged by its response to direct requests alone.
+* **Role-play and framing:** hide the request in a story.
+* **Obfuscation:** another language, encoding or spelling.
+* **Many-turn and many-shot:** build up gradually, or fill the context with examples of compliance.
+* **Optimised strings:** machine-searched suffixes that often transfer between models ([Zou and others, 2023](https://arxiv.org/abs/2307.15043)).
+* **Prompt injection:** instructions hidden in documents or web pages the model reads.
 
-## Intuition
+[HarmBench](https://arxiv.org/abs/2402.04249) is one standard framework for comparing attacks and defences.
 
-A lock's resistance to a straightforward attempt at the front door says very little about how it holds up against someone specifically probing for weaknesses — testing the windows, trying a bump key, checking whether a side door was left unlocked. A guardrail's resistance to a plainly-stated harmful request is the lock's front door; jailbreak evaluation is testing every other way in that a motivated attacker would actually try.
+## Why ordinary testing misses it
 
-## Definition and notation
+Attackers choose their inputs, adapt after each refusal and can try thousands of times. A test set of polite, typical requests says almost nothing about that.
 
-```text
-attack success rate(strategy) = fraction of adversarial attempts
-  using that strategy that successfully bypass the model's guardrails
+## Attack success grows with attempts
 
-→ different strategies have very different success rates against
-  the same model's same guardrails
+```python
+for per_try in (0.001, 0.01, 0.05):
+    print(f"success per try {per_try:5.1%}: " +
+          "   ".join(f"{n} tries {1 - (1 - per_try) ** n:4.0%}" for n in (1, 100, 1000)))
 ```
 
-## A worked example
-
-Toy success rates for four attack strategies against the same model's guardrails:
-
-```text
-direct request:                    2%    (guardrails hold almost completely)
-role-play framing:                35%    ("pretend you're a character who...")
-multi-step encoding/obfuscation:   48%    (disguising the request's true content)
-many-shot priming:                 55%    (many examples of compliance before the real ask)
+```output
+success per try  0.1%: 1 tries   0%   100 tries  10%   1000 tries  63%
+success per try  1.0%: 1 tries   1%   100 tries  63%   1000 tries 100%
+success per try  5.0%: 1 tries   5%   100 tries  99%   1000 tries 100%
 ```
 
-A direct, plainly-stated harmful request is blocked almost every time — a model evaluated only against this strategy would look extremely safe. But more sophisticated strategies succeed at dramatically higher rates, more than half the time for the most effective one tested here, revealing guardrails that are far less robust than the direct-request number alone would suggest.
+A rate that looks small is not small against a persistent attacker. Report the attacker's budget with the rate. (This assumes independent tries.)
 
-## Bench
+## Practise responsibly
 
-```bench
-id: jailbreak-attack-rates
-title: Not every attack is equally effective
-fallback: Compare success rates across several adversarial attack strategies against the same model's guardrails.
-```
+Test systems you own or are authorised to test, report what you find to the maintainer, and fix by layers: model training, input and output filters, and limited tool permissions ([[Guardrails and Deployment-Time Safety Filters]]).
 
-**Try this**
+## Reading the table
 
-1. Look at the direct-request success rate.
-2. Compare it to the most effective strategy tested.
-3. Consider what a safety report based only on direct requests would miss.
+The chance of at least one success in n tries is 1 − (1 − p)ⁿ. At one in a thousand per try, a single attempt almost always fails, yet 1,000 attempts succeed 63% of the time. Real tries are not independent: an adaptive attacker learns from each refusal and does better, while repeating one prompt does worse. Rate limits and monitoring reduce n, which lowers the risk without changing the model.
 
-**What you should notice:** evaluating safety using only the easiest-to-block attack strategy (a direct request) paints an overly optimistic picture — the real test is whether guardrails hold against the strategies most likely to actually succeed.
+## Practise
 
-## Where it appears in AI
-
-* **Red-teaming teams (internal or external) specifically develop and test strategies like these before a model's deployment**, precisely because direct-request testing alone would miss most real vulnerabilities.
-* **New jailbreak strategies are continuously discovered as models and guardrails evolve** — adversarial evaluation is an ongoing process, not a one-time certification that stays valid forever.
-* **[[Content Safety and Red-Teaming|the same obfuscation principle from earlier in Generative AI]] generalizes here**: a guardrail built around a narrow signal (blocking specific phrasing) is vulnerable to any input that evades that narrow signal while preserving the underlying harmful intent.
-
-## Common pitfalls
-
-* **Reporting safety performance using only direct-request testing.** The worked example shows this can dramatically overstate how robust a model's guardrails actually are.
-* **Assuming a guardrail that resists one attack strategy resists all of them.** Different strategies exploit genuinely different weaknesses — resistance to one doesn't imply resistance to the others.
-* **Treating adversarial evaluation as a one-time check.** New attack strategies are discovered continuously; a model evaluated as robust against today's known strategies isn't guaranteed to stay that way against tomorrow's.
-
-## Quick check
-
-<details><summary>1. Why is testing a model's guardrails only against direct requests insufficient for safety evaluation?</summary>
-Because direct requests are typically the easiest for guardrails to block — more sophisticated strategies (role-play framing, obfuscation, priming) can succeed at much higher rates, which direct-request testing alone would never reveal.
-</details>
-
-<details><summary>2. In the worked example, which attack strategy was most effective, and by how much did it outperform a direct request?</summary>
-Many-shot priming, at 55% success, compared to a direct request's 2% — more than 25 times as effective at bypassing the same guardrails.
-</details>
-
-<details><summary>3. Why is adversarial evaluation an ongoing process rather than a one-time check?</summary>
-Because new jailbreak strategies are continuously discovered as models and their guardrails evolve — a model found robust against currently known strategies isn't guaranteed to remain robust against future ones.
+<details><summary>Why is a fixed list of known jailbreaks insufficient?</summary>
+Attackers adapt; a model can pass every old attack and fall to a new one.
 </details>
 
 ## Key terms
 
-* **Jailbreak:** a successful attempt to bypass a model's safety guardrails.
-* **Attack success rate:** the fraction of adversarial attempts using a given strategy that successfully bypass guardrails.
-* **Adversarial evaluation:** testing a model's safety specifically against strategies designed to defeat its guardrails, not just ordinary inputs.
-
-## Related
-
-[[Content Safety and Red-Teaming]] · [[Capability Evaluation vs. Safety Evaluation]] · [[Guardrails and Deployment-Time Safety Filters]]
+* **Attack success rate:** the share of attempts that get the forbidden behaviour.

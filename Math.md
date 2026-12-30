@@ -1,6 +1,6 @@
 Every AI model is, underneath, arithmetic done at enormous scale. This subject teaches the mathematics you need to see exactly what a model is doing, starting from ordinary numbers and ending with the ideas behind training, probability and attention. You do not need any earlier maths: each topic says what it needs, and only ever needs topics that come before it.
 
-Each topic asks one question, explains it in plain language with a small worked example, lets you play with it in a **bench**, and ends with where the idea shows up in AI.
+Topics are as long as they need to be: the reasoning, worked examples and, where they help, runnable Python, diagrams or something to try.
 
 ## Topics
 

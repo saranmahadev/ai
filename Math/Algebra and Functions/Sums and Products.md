@@ -1,104 +1,76 @@
-**Summation** (`Σ`) and **product** (`Π`) notation write a long repeated addition or multiplication in one short line. They are literally a loop: "for each i from a to b, add (or multiply) this in". Almost every loss and score in machine learning is a `Σ`.
+**∑** (sum) and **∏** (product) write a long addition or multiplication in one line. They are loops in symbols, and nearly every loss and score in machine learning is a ∑.
 
 **You need:** [[Reading Math Notation]] and [[Sequences and Series]].
 
-## The question it answers
+## Reading them
 
-"How do I write 'add up all of these' compactly and unambiguously?" Averaging a model's error over a million examples needs a notation that scales.
+∑ over i from 1 to 4 of i² means: for each i from 1 to 4, compute i², and add. That is 1 + 4 + 9 + 16 = 30. ∏ does the same with multiplication; ∏ of i from 1 to 4 is 24, written 4! ("four factorial").
 
-## Intuition: a for-loop in symbols
+## Read it as a loop
 
-```text
-     4
-     Σ  i²   =  1² + 2² + 3² + 4²  =  1 + 4 + 9 + 16  =  30
-    i=1
-```
-
-Read it as: "start with `i = 1`, compute `i²`, add it to the total, increase `i` by 1, and stop after `i = 4`." The letter `i` is the **index**, and the numbers below and above are where it starts and stops. In code:
-
-```text
-total = 0
-for i in 1..4: total = total + i²
-```
-
-`Π` works the same way with multiplication: `Π i (i = 1 to 4) = 1 × 2 × 3 × 4 = 24`. This is 4 **factorial**, written `4!`.
+The letter under the symbol is the loop variable, the numbers below and above its start and end, and what follows is the loop body. When a formula puzzles you, write out the first three terms by hand.
 
 ## Rules
 
-```text
-Σ (a·xᵢ)     = a · Σ xᵢ              constants factor out
-Σ (xᵢ + yᵢ)  = Σ xᵢ + Σ yᵢ           sums split
-Σ 1 (i = 1..n) = n
-Σ i  (i = 1..n) = n(n + 1) / 2
-log Π xᵢ     = Σ log xᵢ              a product of numbers becomes a sum of logs
+| Rule | Why |
+| --- | --- |
+| ∑ c·xᵢ = c ∑ xᵢ | factor out the constant |
+| ∑ (xᵢ + yᵢ) = ∑ xᵢ + ∑ yᵢ | reorder the additions |
+| ∑ over i = 1…n of 1 = n | n ones |
+| ∑ over i = 1…n of i = n(n + 1)/2 | pair first with last |
+| log ∏ xᵢ = ∑ log xᵢ | logs turn products into sums |
+
+What you may **not** do: ∑ xᵢyᵢ is not (∑ xᵢ)(∑ yᵢ).
+
+```python
+import math
+x, y = [1, 2, 3], [4, 5, 6]
+print(sum(i for i in range(1, 101)), 100 * 101 // 2)
+print(sum(a * b for a, b in zip(x, y)), sum(x) * sum(y))
+print(math.prod(range(1, 5)), math.factorial(4))
 ```
 
-The last rule (see [[Logarithms]]) is why log-likelihoods are sums.
-
-## A worked example
-
-Gauss's trick: add 1 to 100. Pair them: `1 + 100 = 101`, `2 + 99 = 101`, and so on, giving 50 pairs.
-
-```text
-Σ i (i = 1 to 100) = 100 × 101 / 2 = 5,050
+```output
+5050 5050
+32 90
+24 24
 ```
 
-Averages use sums: the mean of `x₁ … xₙ` is `(1/n) Σ xᵢ`. For the values 4, 8, 6: `(4 + 8 + 6) / 3 = 6`.
+## Double sums
 
-A weighted sum: `ŷ = Σ wᵢ xᵢ + b` with `w = (2, 1, 0.5)`, `x = (4, 3, 2)`, `b = 1` gives `8 + 3 + 1 + 1 = 13`.
+A sum inside a sum is a loop inside a loop, one over rows and one over columns. For a finite table you can add in either order.
 
-## Bench
-
-```bench
-id: sum-loop
-title: Sum as a loop
-fallback: Choose a term (i, i squared or 2 to the i), a range, and Σ or Π, then step through the loop watching the running total build.
+```python
+table = [[1, 2, 3], [4, 5, 6]]
+print(sum(sum(row) for row in table), sum(sum(column) for column in zip(*table)))
 ```
 
-**Try this**
+```output
+21 21
+```
 
-1. Step through `Σ i` for n = 5, and compare with `n(n + 1)/2`.
-2. Switch the term to `i²`.
-3. Switch to `Π` and watch the running product.
-4. Move the upper limit and see how quickly each grows.
+## The sums you will meet most
 
-**What you should notice:** a sum is a loop with a running total, and a product grows much faster than a sum of the same terms.
+| Name | Formula |
+| --- | --- |
+| Mean | (1/n) ∑ xᵢ |
+| Mean squared error | (1/n) ∑ (yᵢ − ŷᵢ)² |
+| Dot product | ∑ aᵢbᵢ (see [[Dot Product]]) |
+| Cross-entropy | −∑ pᵢ log qᵢ |
 
-## Where it appears in AI
+A small fact worth proving once: deviations from the mean add to zero, because ∑ (xᵢ − x̄) = ∑ xᵢ − n x̄ = 0.
 
-* **Mean squared error:** `(1/n) Σ (ŷᵢ − yᵢ)²`.
-* **Dot products:** `Σ aᵢ bᵢ` (see [[Dot Product]]).
-* **Likelihood:** a product of probabilities, turned into a sum with logs.
-* **Softmax** divides by `Σ eˣʲ`.
+## Practise
 
-## Common pitfalls
-
-* **Wrong limits.** `i` from 0 to n has n + 1 terms.
-* **Pulling non-constants out of a sum.** Only constants factor out.
-* **Confusing Σ of a product with a product of Σs.** `Σ aᵢbᵢ ≠ (Σ aᵢ)(Σ bᵢ)`.
-* **Forgetting that the index is a dummy name.** `Σ i` and `Σ j` are the same sum.
-
-## Quick check
-
-<details><summary>1. Compute Σ i for i = 1 to 6.</summary>
-21 (6 × 7 / 2).
+<details><summary>Evaluate ∑ (2i + 1) for i from 1 to 5.</summary>
+2 × 15 + 5 = 35.
 </details>
 
-<details><summary>2. Compute Π i for i = 1 to 5.</summary>
-120 (that is 5!).
-</details>
-
-<details><summary>3. Write the mean of x₁ … xₙ using Σ.</summary>
-(1/n) Σ xᵢ.
+<details><summary>How many multiplications does a double sum over an m × n table of products use?</summary>
+m × n. Counting this is how the cost of a matrix operation is estimated.
 </details>
 
 ## Key terms
 
-* **Summation (Σ):** the sum of a list of terms.
-* **Product (Π):** the product of a list of terms.
-* **Index:** the counter running from the lower to the upper limit.
-* **Factorial (n!):** the product 1 × 2 × … × n.
-
-## Related
-
-[[Sequences and Series]] · [[Reading Math Notation]] · [[Logarithms]] · [[Dot Product]] · [[Expectation]]
+* **Index:** the counter in a sum or product.
+* **Factorial:** n! = 1 × 2 × … × n.

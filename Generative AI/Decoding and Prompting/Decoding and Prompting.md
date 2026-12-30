@@ -9,3 +9,5 @@ Topics in this section:
 * [[Self-Consistency and Best-of-N Sampling]]: generating several candidate answers and picking (or combining) the best one.
 * [[Prompting and In-Context Learning]]: steering a model's behavior entirely through the input, with no retraining.
 * [[Few-Shot and Zero-Shot Generation]]: how many examples a prompt needs before a model performs a new task well.
+* [[Prompt Design in Practice]]: writing a clear brief, and keeping data apart from instructions.
+* [[Evaluating Prompts]]: telling whether a change to a prompt really helped.

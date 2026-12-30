@@ -1,93 +1,108 @@
-[[Attention as Dot Products]] computes one weighted average per query — one way of deciding what to focus on. **Multi-head attention** runs several such attention computations in parallel, each looking at the input through its own learned projection, then concatenates all of their outputs — so the model can attend to several different kinds of relationship at once, not just one.
+One attention computation gives one way of looking. **Multi-head attention** runs several in parallel on smaller projections and combines the results.
 
-**You need:** [[Attention as Dot Products]] and [[Sequence-to-Sequence Models]].
+**You need:** [[Self-Attention from Scratch]] and [[Matrix Multiplication]].
 
-## The question it answers
+## Why more than one
 
-"A sentence can have several relevant relationships at once — grammatical agreement, which pronoun refers to what, topical similarity — can one attention computation really capture all of them simultaneously?" Not well on its own; give the model several independent attention "heads" instead, each free to specialise in a different kind of relationship.
+A word may need its subject, its adjective and the previous word at the same time. One set of weights must blend these into one average. Several heads can each look somewhere different, and W_O combines what they found.
 
-## Intuition: several readers, each with their own highlighter colour
+## Split, attend, join
 
-Imagine several readers going through the same sentence together, each one highlighting whatever they personally find relevant — one highlights grammatical subjects and verbs, another highlights pronouns and what they refer to, a third highlights topically related words. No single highlighter colour could capture everything useful; multiple independent passes, each looking for something different, can.
+With model width d and h heads, each head works in d/h dimensions. Their outputs are concatenated and mixed by one more matrix W_O.
 
-## Definitions
+```python
+import numpy as np
+rng = np.random.default_rng(0)
 
-```text
-for head i:  Qᵢ = Wᵢ^Q x,   Kᵢ = Wᵢ^K x,   Vᵢ = Wᵢ^V x    (each head has its own projection matrices)
-headᵢ_output = attention(Qᵢ, Kᵢ, Vᵢ)                      (ordinary dot-product attention, within that head)
+def softmax(z):
+    e = np.exp(z - z.max(axis=-1, keepdims=True))
+    return e / e.sum(axis=-1, keepdims=True)
 
-multi-head output = concat(head₁_output, head₂_output, …, head_h_output)
+def multi_head(X, Wq, Wk, Wv, Wo, heads):
+    n, d = X.shape
+    split = lambda M: M.reshape(n, heads, d // heads).swapaxes(0, 1)     # (heads, n, d/heads)
+    Q, K, V = split(X @ Wq), split(X @ Wk), split(X @ Wv)
+    A = softmax(Q @ K.swapaxes(1, 2) / np.sqrt(d // heads))
+    joined = (A @ V).swapaxes(0, 1).reshape(n, d)
+    return joined @ Wo, A
+
+n, d = 5, 64
+X = rng.normal(size=(n, d))
+W = [rng.normal(0, d ** -0.5, (d, d)) for _ in range(4)]
+out, A = multi_head(X, *W, heads=8)
+print("output", out.shape, " attention", A.shape)
+for heads in (1, 8, 64):
+    print(f"{heads:2} heads: {4 * d * d} parameters, {heads} attention maps")
 ```
 
-Each head operates in a smaller subspace (if the full embedding is dimension `d` and there are `h` heads, each head typically works in dimension `d/h`), so running several heads costs roughly the same total compute as one full-size attention computation — the capacity is spent on *diversity* of attention patterns, not extra total size.
-
-## A worked example
-
-Three token embeddings (4 dimensions each), with two heads: head A's projections look only at the first two dimensions, head B's look only at the last two:
-
-```text
-x₁ = (1, 0, 1, 0),   x₂ = (0, 1, 0, 1),   x₃ = (1, 1, 0, 0)
+```output
+output (5, 64)  attention (8, 5, 5)
+ 1 heads: 16384 parameters, 1 attention maps
+ 8 heads: 16384 parameters, 8 attention maps
+64 heads: 16384 parameters, 64 attention maps
 ```
 
-Using `x₁` as the query, each head computes its own attention weights over all three tokens:
+The number of heads does not change the parameter count: the same width is divided differently.
 
-```text
-head A weights:  (0.401, 0.198, 0.401)    →  output ≈ (0.802, 0.599)
-head B weights:  (0.503, 0.248, 0.248)    →  output ≈ (0.503, 0.248)
+## Two heads, followed by hand
 
-concatenated:    (0.802, 0.599, 0.503, 0.248)
+Take three words with four numbers each. To keep every step visible, the projections are left out: head 1 simply sees the first two numbers and head 2 the last two. A real model learns projections that decide what each head sees.
+
+```python
+import numpy as np
+
+words = ["it", "dog", "ran"]
+X = np.array([[1., 0., 1., 0.],      # one row per word, width 4
+              [0., 2., 1., 1.],
+              [1., 1., 0., 2.]])
+
+def softmax(z):
+    e = np.exp(z - z.max(axis=-1, keepdims=True))
+    return e / e.sum(axis=-1, keepdims=True)
+
+heads = {"head 1": X[:, :2], "head 2": X[:, 2:]}       # each head sees 2 of the 4 numbers
+outputs = []
+for name, part in heads.items():
+    A = softmax(part @ part.T / np.sqrt(2))
+    outputs.append(A @ part)
+    print(name, "weights for 'it':", np.round(A[0], 2).tolist())
+
+joined = np.concatenate(outputs, axis=1)
+print("joined vector for 'it':", np.round(joined[0], 2).tolist())
+
+one = softmax(X @ X.T / np.sqrt(4))
+print("one wide head instead:  ", np.round(one[0], 2).tolist())
 ```
 
-Because the two heads look at different dimensions of the input, they produce genuinely different attention patterns over the *same* three tokens from the *same* query — exactly the point of running more than one head.
-
-## Bench
-
-```bench
-id: multihead-compare
-title: Two heads, two attention patterns
-fallback: Three toy tokens and two attention heads, each looking at a different part of the embedding. Pick a query token and compare the two heads' attention weights and outputs side by side.
+```output
+head 1 weights for 'it': [0.4, 0.2, 0.4]
+head 2 weights for 'it': [0.4, 0.4, 0.2]
+joined vector for 'it': [0.8, 0.8, 0.8, 0.8]
+one wide head instead:   [0.45, 0.27, 0.27]
 ```
 
-**Try this**
+Head 1 and head 2 disagree about where "it" should look, which is the point: head 1 gives "ran" twice the weight of "dog", head 2 does the reverse, and the joined vector keeps both findings side by side. A single head over all four numbers produces one set of weights, so it must settle on one compromise. In a trained model the output matrix W_O then mixes the two halves.
 
-1. Compare the two heads' weight distributions for the default query and see how differently they weigh the same three tokens.
-2. Switch the query token and see both heads' weights shift.
-3. Imagine adding a third head looking at yet another part of the embedding — would it necessarily agree with either of the first two?
+## When heads do not help
 
-**What you should notice:** nothing forces the two heads to agree on which tokens matter most — each is free to specialise, constrained only by the part of the embedding it was set up (or, in a trained model, learns) to look at.
+* Splitting too finely leaves each head with very few numbers, and its dot products can carry little.
+* Nothing forces heads to differ. Two heads may learn nearly the same thing, which is why many can be pruned.
+* Reading one head's weights tells you about that head only. The model's behaviour comes from all of them and from the layers around them.
 
-## Where it appears in AI
+## What heads learn
 
-* **Every transformer block** (see [[Encoder-Decoder Architectures with Attention]]) uses multi-head attention as its core building block, typically with 8 to 96 or more heads depending on the model's size.
-* **Different heads in trained transformers have been observed specialising** in specific patterns — some track syntactic structure, others track long-range topical relationships — though which head does what emerges from training, not from design.
-* **The final concatenated output is usually passed through one more linear layer** (not shown here) to mix information across heads before moving to the next part of the network.
+Studies of trained models find heads that follow grammatical links, attend to the previous token, or copy a pattern seen earlier (**induction heads**, [Olsson and others, 2022](https://arxiv.org/abs/2209.11895)). Many heads are redundant and can be removed with little loss ([Voita and others, 2019](https://arxiv.org/abs/1905.09418)). An attention map is not by itself an explanation of a model's decision.
 
-## Common pitfalls
+## Choosing h
 
-* **Assuming more heads always helps.** Splitting the same total dimension across more heads gives each one less room to work with; there is a practical trade-off, not a free upgrade.
-* **Expecting heads to specialise in humanly interpretable ways by design.** Any such specialisation is a trained, emergent property, not something multi-head attention guarantees on its own.
-* **Forgetting each head has its own, separately learned projection matrices.** They are not the same attention computation run multiple times — each one can learn to look at the input completely differently.
+Typical widths per head are 64 or 128: a 512-wide model with 8 heads, a 4096-wide one with 32. Cheaper variants that share keys and values are covered in [[Transformers]].
 
-## Quick check
+## Practise
 
-<details><summary>1. What does each attention head have that is uniquely its own?</summary>
-Its own query, key and value projection matrices, letting it attend to the input in its own way.
-</details>
-
-<details><summary>2. In the worked example, why do the two heads produce different attention weights for the same query token?</summary>
-Each head's projections look at a different part of the token embeddings (the first two dimensions versus the last two), so they are effectively comparing different information even though the input tokens are the same.
-</details>
-
-<details><summary>3. How are the heads' outputs combined into one final output?</summary>
-By concatenating each head's output vector into one longer vector (often followed by a linear mixing layer).
+<details><summary>d = 768 with 12 heads: width per head?</summary>
+64.
 </details>
 
 ## Key terms
 
-* **Attention head:** one independent attention computation with its own query, key and value projections.
-* **Multi-head attention:** running several attention heads in parallel and concatenating their outputs.
-* **Head dimension:** the (usually reduced) dimensionality each head's projections operate in.
-
-## Related
-
-[[Attention as Dot Products]] · [[Sequence-to-Sequence Models]] · [[Positional Encoding]] · [[Encoder-Decoder Architectures with Attention]]
+* **Head:** one attention computation with its own projections.

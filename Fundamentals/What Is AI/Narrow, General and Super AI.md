@@ -15,6 +15,10 @@ Claims about AI often slide from "it does this task well" to "it is intelligent"
 
 The bottom-left cell matters. A chess program far stronger than any person is still **narrow**: it cannot book a train ticket. Being superhuman at something is not the same as being superintelligent.
 
+## The calculator trap
+
+A pocket calculator beats every person at long division, yet nobody calls it intelligent. Skill on one task, however high, tells you nothing about the next task. That is why breadth needs its own measurement.
+
 ## Where today's large models sit
 
 Large language models broke the old picture of narrow systems. One model can draft a letter, explain a theorem, translate and write code. That is real breadth.

@@ -1,96 +1,69 @@
-The **expectation** (or mean) of a random variable is its long-run average: each value weighted by its probability. It is the balance point of the distribution, and it turns a whole uncertain outcome into one representative number.
+The **expectation** E[X] is the average of a random variable, each value weighted by its probability. It is the long-run average and the balance point of the distribution.
 
 **You need:** [[Random Variables]] and [[Sums and Products]].
 
-## The question it answers
+## The definition
 
-"If I repeat this many times, what do I get on average?" A casino, an insurer and a model trainer all care about averages over many repetitions.
+$$E[X] = \sum_x x\,P(X = x)$$
 
-## Intuition: a balance point
+with an integral of x f(x) for a continuous variable. A die: (1 + 2 + … + 6)/6 = 3.5, a value it never shows.
 
-Put weights on a ruler at each possible value, with weight equal to its probability. The point where the ruler balances is the expectation.
+The expectation of a function needs no new distribution: E[g(X)] = Σ g(x) P(X = x).
 
-```text
-E[X] = Σ x · P(X = x)
+## The long-run average
+
+Play a game many times and divide your total winnings by the number of plays. That settles towards the expectation, even though no single play need pay exactly that.
+
+## Linearity, the most useful rule
+
+$$E[aX + bY + c] = a\,E[X] + b\,E[Y] + c$$
+
+For the proof, split the sum over joint outcomes: Σ (x + y) P(x, y) = Σ x P(x, y) + Σ y P(x, y). Summing P(x, y) over y gives P(x), so the first part is E[X]. **Independence is never used.**
+
+## Indicators plus linearity
+
+n people put their hats in a box and draw at random. How many get their own back, on average? Each has chance 1/n, and there are n of them: the answer is 1, for any n, although the events are dependent.
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+for n in (3, 10, 100):
+    matches = [np.sum(rng.permutation(n) == np.arange(n)) for _ in range(20_000)]
+    print(n, round(float(np.mean(matches)), 3))
 ```
 
-A fair die: `E[X] = (1 + 2 + 3 + 4 + 5 + 6)/6 = 3.5`. You can never roll a 3.5, but over many rolls the average approaches it.
-
-## Rules
-
-Expectation is **linear**, which makes it easy to work with:
-
-```text
-E[a·X + b] = a·E[X] + b
-E[X + Y]   = E[X] + E[Y]          (always, even if X and Y are dependent)
+```output
+3 0.995
+10 0.999
+100 1.001
 ```
 
-For a function of `X`: `E[g(X)] = Σ g(x) · P(X = x)`.
+## What it does not say
 
-## A worked example
+E[g(X)] is usually not g(E[X]). For a convex g it is at least as large (**Jensen's inequality**).
 
-A game pays 10 dollars with probability 0.1 and costs 1 dollar otherwise. The expected gain per play:
-
-```text
-E = 0.1 × 10 + 0.9 × (−1) = 1 − 0.9 = +0.10 dollars
+```python
+x = np.array([1.0, 2, 3, 4, 5, 6])
+print(round(float(np.mean(x ** 2)), 4), float(np.mean(x) ** 2))
 ```
 
-Average of many plays approaches +0.10. Two dice: `E[X₁ + X₂] = 3.5 + 3.5 = 7` (which is also the middle of the distribution in [[Random Variables]]).
-
-For a mean-squared-error loss, the quantity being minimised is the expectation of the squared error over the data distribution. A good prediction that minimises squared error is the conditional expectation: the **mean**.
-
-## Bench
-
-```bench
-id: balance-point
-title: Where does the distribution balance?
-fallback: Sliders set the weights of five values on a ruler; the bench shows the probabilities and the balance point, the expectation, and compares it with the most likely value.
+```output
+15.1667 12.25
 ```
 
-**Try this**
+And an average can hide what matters: a small chance of a huge loss may leave the expectation looking fine. Some distributions have no expectation at all ([[Law of Large Numbers]]).
 
-1. Start with equal weights and find the balance point.
-2. Move weight to the right end and watch the balance point follow.
-3. Make one value very likely and compare with the mean.
-4. Try a two-humped setting: the balance point can lie where nothing happens.
+## In AI
 
-**What you should notice:** the expectation is the weighted average, and it can differ from the most likely value or even fall on a value that never occurs.
+A loss is an expectation over data, which we can only estimate by averaging a sample. In reinforcement learning, a value is an expected total reward.
 
-## Where it appears in AI
+## Practise
 
-* **Loss functions** are expectations of a per-example loss.
-* **Reinforcement learning** maximises expected reward.
-* **Predictions:** the mean minimises squared error.
-* **Monte Carlo** estimates expectations by averaging samples.
-
-## Common pitfalls
-
-* **Treating the mean as the most likely value.**
-* **Forgetting to weight by probability.**
-* **Assuming `E[X²] = (E[X])²`.** They differ by the variance.
-* **Ignoring heavy tails,** where the mean is dominated by rare huge values.
-
-## Quick check
-
-<details><summary>1. What is E[X] for X = 0 or 10, each with probability 0.5?</summary>
-5.
-</details>
-
-<details><summary>2. If E[X] = 4, what is E[3X + 2]?</summary>
-14.
-</details>
-
-<details><summary>3. What is the expected value of one roll of a fair die?</summary>
-3.5.
+<details><summary>A ticket costs 2 and wins 100 with probability 0.01. What is the expected gain?</summary>
+0.01 × 100 − 2 = −1.
 </details>
 
 ## Key terms
 
-* **Expectation (mean):** the probability-weighted average.
-* **Linearity of expectation:** `E[aX + bY] = aE[X] + bE[Y]`.
-* **Expected value:** another name for the expectation.
-* **Monte Carlo:** estimating an expectation by averaging samples.
-
-## Related
-
-[[Random Variables]] · [[Sums and Products]] · [[Variance and Standard Deviation]] · [[Law of Large Numbers]] · [[Loss Functions]]
+* **Expectation:** the probability-weighted average.
+* **Linearity:** expectations of sums add.

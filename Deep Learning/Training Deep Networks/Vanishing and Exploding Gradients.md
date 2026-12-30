@@ -1,84 +1,135 @@
-Training a network means pushing a gradient signal backward through every layer by the chain rule. In a deep network that gradient is a product of many per-layer factors — and a product of many numbers each a little below 1 shrinks toward zero, while a product of many numbers each a little above 1 grows without bound. These are **vanishing** and **exploding** gradients.
+The gradient reaching an early layer is a **product** of one factor per later layer. Products of small numbers vanish; products of large ones explode.
 
-**You need:** [[Backpropagation by Hand]] and [[The Artificial Neuron and Activation Functions]].
+**You need:** [[Backpropagation in General]] and [[Weight Initialization]].
 
-## The question it answers
+## Where the product comes from
 
-"Why does a very deep network sometimes just... stop learning, with early layers barely changing at all?" Because the gradient reaching those early layers has been multiplied by one small factor per layer on the way back, and small numbers multiplied together shrink fast.
+The backward recursion multiplies by the weights and by the activation's slope at every layer:
 
-## Intuition: the same compounding, run backward
+$$\delta^{(l-1)} = \big(\delta^{(l)}W^{(l)\top}\big)\odot f'(z^{(l-1)})$$
 
-[[Weight Initialization]] showed a *forward* signal compounding layer by layer. The gradient flowing *backward* during training compounds the same way, through the chain rule: the gradient reaching layer 1 is (roughly) the gradient at the output times one factor per layer in between, multiplied together. If every factor is comfortably below 1, by the tenth or twentieth layer that product is indistinguishable from zero — the earliest layers get essentially no training signal.
+A sigmoid's slope is at most 0.25, so ten layers shrink by up to 0.25¹⁰ ≈ 10⁻⁶ before the weights are counted.
 
-## Definitions
+## The arithmetic of a long product
 
-```text
-∂Loss/∂(layer 1)  ≈  ∂Loss/∂(output)  ×  factor_L × factor_(L−1) × ⋯ × factor_1
+Strip the network down to one number per layer, so that the gradient is simply multiplied by the same factor again and again.
 
-each factor ≈ (that layer's weight scale) × (that layer's activation derivative)
+```python
+for factor in (0.25, 0.9, 1.0, 1.1, 1.5):
+    print(f"factor {factor:4}:  after 10 layers {factor ** 10:9.2e}   after 50 layers {factor ** 50:9.2e}")
 ```
 
-A sigmoid unit's derivative `σ(z)(1 − σ(z))` is at most 0.25, reached only at `z = 0`; everywhere else it is smaller. A ReLU unit's derivative is exactly 1 wherever the unit is active, and exactly 0 where it is not.
-
-## A worked example
-
-Even in the *best possible case* — every sigmoid unit sitting exactly at its peak derivative of 0.25, and every weight scaled to exactly cancel its own contribution — the activation alone shrinks the gradient by a factor of 0.25 per layer:
-
-```text
-layers (L)        1       5            10              20
-0.25ᴸ           0.25   0.000977   0.00000095     0.0000000000009
+```output
+factor 0.25:  after 10 layers  9.54e-07   after 50 layers  7.89e-31
+factor  0.9:  after 10 layers  3.49e-01   after 50 layers  5.15e-03
+factor  1.0:  after 10 layers  1.00e+00   after 50 layers  1.00e+00
+factor  1.1:  after 10 layers  2.59e+00   after 50 layers  1.17e+02
+factor  1.5:  after 10 layers  5.77e+01   after 50 layers  6.38e+08
 ```
 
-By 10 layers, the best-case sigmoid gradient has shrunk to about one millionth of its starting size; by 20 layers it is effectively zero in ordinary floating point. A ReLU unit's derivative of exactly 1 contributes no shrinkage at all from the activation itself — which is one reason ReLU replaced sigmoid as the default for hidden layers in deep networks.
+A factor only a little below 1 fades slowly, and one only a little above 1 grows without limit. Depth turns small differences into huge ones, so keeping the typical factor near 1 is the aim of good initialisation and normalisation.
 
-## Bench
+## Why early layers suffer
 
-```bench
-id: gradient-chain
-title: A gradient's size after L layers
-fallback: A per-layer factor slider and a depth slider. The chart shows the factor raised to the depth, on a log scale, with reference marks at the sigmoid's best-case factor of 0.25 and ReLU's factor of 1.
+The last layer's gradient passes through nothing. The first layer's has been multiplied by a factor for every layer above it, so any systematic shrinking or growth accumulates there.
+
+## Measure it
+
+Gradient size at each layer of a 12-layer network:
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+X = rng.normal(size=(64, 100)); target = rng.normal(size=(64, 100))
+
+def gradient_norms(f, df, scale, depth=12):
+    W = [rng.normal(size=(100, 100)) * scale for _ in range(depth)]
+    hs, zs = [X], []
+    for w in W:
+        zs.append(hs[-1] @ w)
+        hs.append(f(zs[-1]))
+    d = (hs[-1] - target) / len(X) * df(zs[-1])
+    norms = []
+    for i in range(depth - 1, -1, -1):
+        norms.append(np.linalg.norm(hs[i].T @ d))
+        if i:
+            d = (d @ W[i].T) * df(zs[i - 1])
+    return norms[::-1]
+
+sig = lambda z: 1 / (1 + np.exp(-z))
+relu = (lambda z: np.maximum(z, 0), lambda z: (z > 0).astype(float))
+for name, args in (("sigmoid", (sig, lambda z: sig(z) * (1 - sig(z)), 0.1)),
+                   ("ReLU, He", (*relu, np.sqrt(2 / 100))),
+                   ("ReLU, too large", (*relu, 3 * np.sqrt(2 / 100)))):
+    n = gradient_norms(*args)
+    print(f"{name:16} layer 1: {n[0]:9.2e}   layer 6: {n[5]:9.2e}   layer 12: {n[-1]:9.2e}")
 ```
 
-**Try this**
+```output
+sigmoid          layer 1:  3.30e-07   layer 6:  9.31e-04   layer 12:  6.43e+00
+ReLU, He         layer 1:  1.05e+02   layer 6:  4.05e+02   layer 12:  2.15e+02
+ReLU, too large  layer 1:  2.29e+12   layer 6:  6.14e+12   layer 12:  3.89e+12
+```
 
-1. Set the factor to 0.25 (sigmoid's best case) and increase depth from 1 to 20. Watch the gradient size collapse.
-2. Set the factor to 1 (ReLU, best case) and increase depth. Nothing shrinks or grows.
-3. Push the factor just above 1 (say 1.1) and increase depth — watch the gradient explode instead.
+With sigmoid, the first layer receives almost nothing: it barely learns while the last layers do. With weights too large, everything is enormous.
 
-**What you should notice:** the surviving gradient depends almost entirely on whether the factor is below, at, or above exactly 1 — and the effect is exponential in depth, so even a tiny deviation from 1 becomes dramatic after enough layers.
+## Why skip connections help
 
-## Where it appears in AI
+Give the sigmoid network a path that carries the signal past each layer: the output is the input plus what the layer computes.
 
-* **Why ReLU became the default hidden-layer activation** in deep networks — see [[The Artificial Neuron and Activation Functions]].
-* **Why recurrent networks (see [[Recurrent Neural Networks]]) are especially prone to this** — a sequence of length `T` is, for gradients, exactly as deep as `T` layers.
-* **Why [[Residual and Skip Connections]] and [[Batch Normalization]] exist** — both are specifically designed to keep per-layer factors close to 1.
+```python
+def skip_norms(scale, depth=12):              # each layer ADDS to its input: h = h + sigmoid(h @ w)
+    rng = np.random.default_rng(0)
+    W = [rng.normal(size=(100, 100)) * scale for _ in range(depth)]
+    hs, zs = [X], []
+    for w in W:
+        zs.append(hs[-1] @ w)
+        hs.append(hs[-1] + sig(zs[-1]))
+    d = (hs[-1] - target) / len(X)              # gradient at the last layer's output
+    norms = []
+    for i in range(depth - 1, -1, -1):
+        local = d * sig(zs[i]) * (1 - sig(zs[i]))
+        norms.append(np.linalg.norm(hs[i].T @ local))
+        d = d + local @ W[i].T                  # the "d +" is the skip path
+    return norms[::-1]
 
-## Common pitfalls
+n = skip_norms(0.1)
+print(f"sigmoid with skips   layer 1: {n[0]:9.2e}   layer 6: {n[5]:9.2e}   layer 12: {n[-1]:9.2e}")
+```
 
-* **Treating vanishing and exploding gradients as opposite problems needing opposite fixes.** Both come from the same compounding product; keeping factors near 1 fixes both at once.
-* **Blaming only the activation function.** Weight scale (see [[Weight Initialization]]) multiplies into the same factor and can vanish or explode gradients on its own.
-* **Assuming a loss that is decreasing means every layer is learning.** A network with vanishing gradients in its early layers can still improve slowly using only its later layers.
+```output
+sigmoid with skips   layer 1:  1.96e+01   layer 6:  2.27e+02   layer 12:  3.29e+02
+```
 
-## Quick check
+In the backward pass the line `d = d + ...` keeps the gradient from the layer above and only adds to it, so it is never forced through a chain of small slopes. The first layer now learns on a footing comparable with the last. This is the idea behind [[Residual and Skip Connections]].
 
-<details><summary>1. Why is 0.25 the best case, not a typical case, for a sigmoid-activated layer's gradient factor?</summary>
-0.25 is the maximum of the sigmoid derivative, reached only when the unit's input is exactly 0; away from that point the factor is even smaller.
-</details>
+## When the measurement misleads
 
-<details><summary>2. Why doesn't ReLU have this shrinkage problem from its activation?</summary>
-Its derivative is exactly 1 for any active unit, so it neither shrinks nor grows the gradient passing through, by itself.
-</details>
+A healthy average can hide a few layers or units that receive nothing, such as ReLU units stuck at zero. Look at gradients layer by layer, and compare each with the size of the weights it updates: a small gradient on small weights may be fine.
 
-<details><summary>3. What single property of the per-layer factor decides whether a deep network's gradient vanishes or explodes?</summary>
-Whether it is below, at, or above exactly 1 — multiplied over many layers, that small difference becomes an exponential effect.
+## Symptoms
+
+| | Vanishing | Exploding |
+| --- | --- | --- |
+| loss | stalls early | jumps, then `nan` |
+| gradients | tiny in early layers | huge |
+
+## Reading the three networks
+
+In the sigmoid network layer 1 receives 3.3e-07 against 6.43 at layer 12, twenty million times less. With ReLU and He initialisation the layers are within a small factor of each other. With weights too large all are around 10¹². Printing the gradient size per layer is a cheap check when a deep model will not train.
+
+## Remedies
+
+ReLU-like activations, good initialisation, [[Residual and Skip Connections]], normalisation layers, gating in recurrent networks, and [[Gradient Clipping]] for spikes.
+
+Source: Pascanu, Mikolov and Bengio, [On the difficulty of training recurrent neural networks](https://arxiv.org/abs/1211.5063) (2013).
+
+## Practise
+
+<details><summary>Why are recurrent networks especially exposed?</summary>
+They multiply by the same weights once per time step, over many steps.
 </details>
 
 ## Key terms
 
-* **Vanishing gradient:** a gradient that shrinks toward zero as it propagates back through many layers.
-* **Exploding gradient:** a gradient that grows without bound as it propagates back through many layers.
-* **Chain rule compounding:** the multiplication of many per-layer factors that produces both effects.
-
-## Related
-
-[[Backpropagation by Hand]] · [[Weight Initialization]] · [[The Artificial Neuron and Activation Functions]] · [[Gradient Clipping]] · [[Batch Normalization]]
+* **Vanishing gradient:** a signal too small to teach early layers.

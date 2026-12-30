@@ -12,6 +12,10 @@ The four terms are often used as if they meant the same thing. They do not: thre
 
 **Deep learning** is machine learning with neural networks of many layers. Its distinctive strength is that it learns its own **features**, the intermediate descriptions of the input, instead of relying on a person to design them.
 
+## Recognising a cat, three ways
+
+A rule writer lists what a cat looks like. A machine learning engineer measures ear shape and whisker length and lets training weigh them. A deep network receives raw pixels and works out for itself which shapes matter.
+
 ## The fourth term
 
 **Generative AI** produces new content: text, images, sound, code. It is named after the output, not the method. A program from decades ago that strung words together using counts of which word follows which was generative, and neither deep nor impressive. Today's generative systems are nearly all deep learning, which is why the two get confused.

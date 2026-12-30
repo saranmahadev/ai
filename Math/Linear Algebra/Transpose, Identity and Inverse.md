@@ -1,114 +1,77 @@
-Three special matrix ideas come up constantly: the **transpose** (flip rows and columns), the **identity** (the matrix that does nothing) and the **inverse** (the matrix that undoes another). Together they let you rearrange and solve matrix equations.
+The **transpose** flips a matrix over its diagonal, the **identity** is the matrix that changes nothing, and the **inverse** undoes another matrix. Not every matrix has one.
 
 **You need:** [[Matrix Multiplication]].
 
-## The question it answers
-
-"How do I flip a matrix, and how do I undo a transformation?" To recover an input from an output, you apply the inverse.
-
 ## Transpose
 
-The **transpose** `Aᵀ` swaps rows and columns: entry `(i, j)` moves to `(j, i)`. A `(2 × 3)` matrix becomes `(3 × 2)`.
+Rows become columns: (Aᵀ)ᵢⱼ = Aⱼᵢ. A matrix equal to its own transpose is **symmetric**. The order reverses under transposing: (AB)ᵀ = BᵀAᵀ.
 
-```text
-A = [1 2 3]      Aᵀ = [1 4]
-    [4 5 6]           [2 5]
-                      [3 6]
+The dot product can be written aᵀb, and AᵀA collects the dot products of all pairs of columns.
+
+```python
+import numpy as np
+A = np.array([[1, 2], [3, 4], [5, 6]])
+print(A.T)
+print(A.T @ A)
 ```
 
-Useful rules: `(Aᵀ)ᵀ = A`, `(AB)ᵀ = BᵀAᵀ` (order reverses). A matrix equal to its transpose is **symmetric**.
-
-## Identity
-
-The **identity** matrix `I` has 1s on the diagonal and 0s elsewhere. Multiplying by it changes nothing: `A I = I A = A`, like multiplying a number by 1.
-
-```text
-I = [1 0]
-    [0 1]
+```output
+[[1 3 5]
+ [2 4 6]]
+[[35 44]
+ [44 56]]
 ```
 
-## Inverse
+AᵀA is always symmetric, whatever A is.
 
-The **inverse** `A⁻¹` undoes `A`: `A A⁻¹ = A⁻¹ A = I`. Not every matrix has one. For a 2 × 2 matrix:
+## Identity and inverse
 
-```text
-A = [a b]      A⁻¹ = 1/(ad − bc) · [ d −b]
-    [c d]                          [−c  a]
+I has ones on the diagonal and zeros elsewhere, and AI = IA = A. The inverse A⁻¹ satisfies A⁻¹A = I. For a 2 × 2 matrix:
+
+the inverse of [[a, b], [c, d]] is [[d, −b], [−c, a]] divided by ad − bc.
+
+If ad − bc = 0 there is none: the matrix squashes the plane, and squashing cannot be undone.
+
+```python
+M = np.array([[2, 1], [1, 1]])
+M_inv = np.linalg.inv(M)
+print(M_inv, "\n", M_inv @ M)
+try:
+    np.linalg.inv(np.array([[1, 2], [2, 4]]))
+except np.linalg.LinAlgError as error:
+    print("no inverse:", error)
 ```
 
-The number `ad − bc` is the **determinant** (see [[Determinant]]). If it is zero, the matrix has no inverse: it is **singular**, and the transformation squashes space so information is lost.
-
-Rule: `(AB)⁻¹ = B⁻¹A⁻¹`. Undo in reverse order, like taking shoes off before socks.
-
-## A worked example
-
-```text
-A = [2 1]        determinant = 2·1 − 1·1 = 1
-    [1 1]
-
-A⁻¹ = 1/1 · [ 1 −1] = [ 1 −1]
-            [−1  2]   [−1  2]
-
-check: A A⁻¹ = [2·1 + 1·(−1)   2·(−1) + 1·2]   [1 0]
-               [1·1 + 1·(−1)   1·(−1) + 1·2] = [0 1] = I ✓
+```output
+[[ 1. -1.]
+ [-1.  2.]]
+ [[1. 0.]
+ [0. 1.]]
+no inverse: Singular matrix
 ```
 
-Use it: to solve `A x = (3, 2)`, compute `x = A⁻¹ (3, 2) = (1·3 − 1·2, −1·3 + 2·2) = (1, 1)`. Check: `A (1, 1) = (2 + 1, 1 + 1) = (3, 2)` ✓.
+Undoing two steps reverses their order: (AB)⁻¹ = B⁻¹A⁻¹.
 
-In practice, software solves `A x = b` directly rather than forming `A⁻¹`, which is faster and more accurate (see [[Conditioning]]).
+## Orthogonal matrices
 
-## Bench
+If the columns are unit vectors at right angles to each other, then QᵀQ = I, so the inverse is simply the transpose. These are rotations and reflections, which keep all lengths and angles.
 
-```bench
-id: undo-transform
-title: Undo a transformation
-fallback: A 2 by 2 matrix set by sliders transforms a shape; a button applies its inverse to bring the shape back, and the bench reports the determinant and says when no inverse exists.
-```
+## Undo, when it can be undone
 
-**Try this**
+A rotation can be undone by rotating back. Flattening the plane onto a line cannot, since many different points landed on the same spot and nothing records which was which.
 
-1. Apply a matrix, then apply its inverse. Does the shape return?
-2. Move the sliders until the determinant reaches 0. What happens to the inverse?
-3. Transpose the matrix and compare the shapes.
-4. Try the identity.
+## In practice, do not invert
 
-**What you should notice:** a transformation that keeps the shape a proper 2D shape can be undone, and one that flattens it to a line cannot.
+To solve Ax = b, use a solver. It does less work and loses less accuracy than forming A⁻¹ ([[Solving Linear Systems]]).
 
-## Where it appears in AI
+## Practise
 
-* **Normal equations** in regression use `(XᵀX)⁻¹` (see [[Least Squares]]).
-* **Backpropagation** multiplies by transposed weight matrices.
-* **Covariance matrices** are symmetric.
-* **Whitening** and decorrelation use matrix inverses.
-
-## Common pitfalls
-
-* **Assuming every matrix has an inverse.** A zero determinant means none.
-* **Reversing the wrong order:** `(AB)⁻¹ = B⁻¹A⁻¹`.
-* **Forming an inverse when a direct solve is better.**
-* **Confusing `A⁻¹` with `1/A` entry by entry.**
-
-## Quick check
-
-<details><summary>1. What is the transpose of [[1, 2], [3, 4]]?</summary>
-[[1, 3], [2, 4]].
-</details>
-
-<details><summary>2. Does [[1, 2], [2, 4]] have an inverse?</summary>
-No: its determinant is 4 − 4 = 0.
-</details>
-
-<details><summary>3. What is (AB)ᵀ?</summary>
-BᵀAᵀ.
+<details><summary>If A is 3 × 5, what shape is Aᵀ A?</summary>
+5 × 5.
 </details>
 
 ## Key terms
 
-* **Transpose:** swapping rows and columns.
-* **Identity matrix:** the matrix that leaves vectors unchanged.
-* **Inverse:** the matrix that undoes another.
-* **Singular:** having no inverse (determinant zero).
-
-## Related
-
-[[Matrix Multiplication]] · [[Determinant]] · [[Solving Linear Systems]] · [[Least Squares]] · [[Conditioning]]
+* **Symmetric:** equal to its transpose.
+* **Singular:** having no inverse.
+* **Orthogonal matrix:** one whose inverse is its transpose.

@@ -5,6 +5,8 @@ Topics in this section:
 * [[Accuracy and the Confusion Matrix]]: four outcomes and the rare-class trap.
 * [[Precision, Recall and F1]]: the threshold trade-off.
 * [[ROC and AUC]]: ranking quality at every threshold.
+* [[Probability Calibration]]: whether 70% means 70%.
 * [[Regression Metrics]]: MAE, RMSE and R².
 * [[Cross-Validation]]: rotating the validation fold.
 * [[Hyperparameter Tuning]]: choosing settings within a budget.
+* [[Comparing Models Honestly]]: telling a real difference from luck.

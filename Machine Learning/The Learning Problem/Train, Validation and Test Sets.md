@@ -1,94 +1,88 @@
-To know whether a model works you must measure it on data it has not learned from. So the data is split three ways: a **training set** to fit parameters, a **validation set** to choose between models and settings, and a **test set**, locked away until the end, for one honest final score.
+A model must be judged on data it did not learn from. So data is split: **training** to fit, **validation** to choose, and **test**, used once, to report.
 
 **You need:** [[What Is Machine Learning]], [[Generalization]] and [[Overfitting in Statistics]].
 
-## The question it answers
+![A dataset divided into training, validation and test parts, each with its job.](_figures/split.svg)
 
-"How well will this model do on data it has never seen?" Error on the training data flatters the model: a model can memorise its examples. Only fresh data shows whether it learned something general.
+## The exam picture
 
-## Intuition: practice exam, mock exam, real exam
+Training examples are the homework, validation the practice exam you use to decide how to study, and test the real exam. A practice exam taken twenty times stops measuring what you know.
 
-* **Training set** = the practice questions you study from.
-* **Validation set** = a mock exam you use to decide how to study (which model, how complex).
-* **Test set** = the real exam, taken once. If you peek at the real exam to adjust your studying, the score no longer means anything.
+## Why three
 
-## Definitions
+Training error rewards memorising. Validation error is used to pick settings, and by picking the best you fit them to the validation set a little. The test set stays untouched so that one number is still honest.
 
-```text
-typical split          60% train / 20% validation / 20% test   (or 80 / 10 / 10 for big data)
-train error            error on data used to fit
-validation error       error on data used to pick settings
-test error             error on data used once, at the end
-k-fold cross-validation  split into k parts; train on k−1, validate on the 1 left out; rotate; average
+```python
+import numpy as np
+rng = np.random.default_rng(1)
+def data(n):
+    x = rng.uniform(-1, 1, n)
+    return x, np.sin(3 * x) + rng.normal(0, 0.3, n)
+
+(x_tr, y_tr), (x_va, y_va), (x_te, y_te) = data(30), data(30), data(1000)
+rmse = lambda f, x, y: float(np.sqrt(np.mean((f(x) - y) ** 2)))
+models = {}
+for degree in (1, 3, 5, 9, 15):
+    models[degree] = np.polynomial.Polynomial.fit(x_tr, y_tr, degree)
+    print(f"degree {degree:2}  train {rmse(models[degree], x_tr, y_tr):.2f}  validation {rmse(models[degree], x_va, y_va):.2f}")
+best = min(models, key=lambda d: rmse(models[d], x_va, y_va))
+print("chosen:", best, " test error:", round(rmse(models[best], x_te, y_te), 2))
 ```
 
-Random splits are usual, but if the future differs from the past (forecasting), split by time: train on earlier data, test on later.
-
-## A worked example
-
-Fit polynomials of increasing degree to 30 noisy points, choosing the degree using 15 validation points. Errors (root mean squared) from the bench's data:
-
-```text
-degree    train    validation
-   1       1.23       1.03
-   3       0.70       0.72      ← chosen: best validation, simple
-   6       0.64       0.70
-  10       0.61       1.34
+```output
+degree  1  train 0.46  validation 0.60
+degree  3  train 0.25  validation 0.25
+degree  5  train 0.24  validation 0.31
+degree  9  train 0.23  validation 0.28
+degree 15  train 0.19  validation 15.34
+chosen: 3  test error: 0.32
 ```
 
-Training error keeps falling with degree, so it cannot pick the winner. Validation error falls, then rises as the curve chases noise (degree 10). Pick degree 3 and only then look at 15 test points: error 0.39. That number is a fair estimate of future error (it is noisy with only 15 points). Had you tried degrees, looked at test error each time, and kept the best, the test set would have become a second validation set and its number would be too optimistic.
-
-## Bench
+Training error only falls with more flexibility. Validation error turns back up.
 
 ```bench
 id: split-shuffler
 title: Train, validate, test
-fallback: A slider sets the degree of a polynomial fitted to training points; the bench shows training and validation error, and a button reveals the test error while counting how many times you looked.
+fallback: Choose a polynomial degree using validation error, and count how often you look at the test error.
 ```
 
-**Try this**
+## Peeking has a price
 
-1. Raise the degree from 0 to 12 and watch training and validation error.
-2. Choose the degree with the lowest validation error.
-3. Press **Look at the test error** once.
-4. Press it again after trying other degrees and note how the counter grows.
+Here every "model" is a coin flip, so none is better than 50%. Pick the best of many on 100 validation examples.
 
-**What you should notice:** training error only falls, validation error turns back up, and every look at the test set makes its score less trustworthy.
+```python
+truth = rng.integers(0, 2, 100)
+for tries in (1, 10, 1000):
+    scores = [np.mean(rng.integers(0, 2, 100) == truth) for _ in range(tries)]
+    print(f"best of {tries:4} useless models: {max(scores):.2f}")
+```
 
-## Where it appears in AI
+```output
+best of    1 useless models: 0.44
+best of   10 useless models: 0.59
+best of 1000 useless models: 0.66
+```
 
-* **Every model comparison:** hyperparameters are chosen on validation data.
-* **Leaderboards:** repeated submissions gradually overfit the hidden test set.
-* **Time series and recommenders:** splits must respect time or users to avoid leakage.
+Pure luck looks like skill. This is why the final number comes from data that played no part in choosing.
 
-## Common pitfalls
+## Reading the coin flips
 
-* **Tuning on the test set,** which turns it into training data.
-* **Leakage across the split:** duplicates or the same person appearing in both parts.
-* **Random splits of time-ordered data,** which lets the model peek at the future.
-* **Tiny validation sets,** whose scores are noisy (see [[Confidence Intervals]]).
+Every candidate is truly 50% right. The best of 1000 scores 66% on 100 examples purely by luck. The more options you try, the more the winning validation score flatters you, which is why the test set must play no part in choosing.
 
-## Quick check
+## Split the way you will be used
 
-<details><summary>1. Which set do you use to choose between two models?</summary>
-The validation set.
-</details>
+* **Forecasting:** train on the past, test on the future.
+* **Repeated entities** (patients, users): keep each entirely on one side.
+* **Duplicates:** remove them before splitting.
+* **Little data:** use [[Cross-Validation]].
 
-<details><summary>2. Why can't training error pick the best degree?</summary>
-It keeps falling as complexity grows, even when the model is only memorising noise.
-</details>
+## Practise
 
-<details><summary>3. In 5-fold cross-validation, how many models are trained?</summary>
-Five, each validated on a different fifth of the data.
+<details><summary>You tuned until the test score improved. What is that score now?</summary>
+A validation score: optimistic, and no longer an estimate of new performance.
 </details>
 
 ## Key terms
 
-* **Training set:** data used to fit parameters.
-* **Validation set:** data used to choose models and settings.
-* **Test set:** data used once for a final estimate.
-* **Cross-validation:** rotating validation over k parts of the data.
-
-## Related
-
-[[Generalization]] · [[Overfitting in Statistics]] · [[Common Test Mistakes]] · [[The Learning Loop]] · [[Measuring Performance]]
+* **Validation set:** data used to choose between models.
+* **Test set:** data used once for the final estimate.
