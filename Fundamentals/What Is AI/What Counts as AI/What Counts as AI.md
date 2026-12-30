@@ -1,6 +1,6 @@
 **Artificial intelligence** has no single agreed definition, so whether something "counts" depends on which question you are asking. This topic lays out the main definitions, shows what each one includes and excludes, and settles on a working one.
 
-**You need:** [[The Big Picture]].
+**You need:** nothing. Start here.
 
 ## Why the word is slippery
 

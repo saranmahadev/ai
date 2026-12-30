@@ -1051,5 +1051,4 @@ It also needs at least two practice questions. Lessons that cannot fit this in o
 - [ ] AI, ML, DL and Generative AI
 - [ ] Narrow, General and Super AI
 - [ ] Learning a Spam Filter in Python
-- [ ] The Big Picture
 - [ ] The Turing Test and Its Critics

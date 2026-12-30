@@ -2,7 +2,6 @@
 
 Read the topics in order:
 
-* [[The Big Picture]]: the loop behind most AI today, and how the big terms differ.
 * [[What Counts as AI]]: competing definitions, and the long argument about how to test a machine.
 * [[AI, ML, DL and Generative AI]]: how the big terms overlap, using one problem solved at every level.
 * [[Rules vs Learning]]: the shift from writing behaviour to learning it, which you will run yourself.
