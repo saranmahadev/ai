@@ -1,90 +1,128 @@
-[[Feature Visualization|Saliency maps]] are a first, useful attempt at attribution — but a single gradient at a single point can be noisy and can miss the bigger picture. **Integrated gradients** and **Grad-CAM** are two more deliberately-designed attribution methods, built specifically for deep networks, that address different weaknesses in that simple approach.
+**Attribution** assigns an output to the inputs that produced it. **Integrated gradients** does so with a useful guarantee.
 
 **You need:** [[Feature Visualization]] and [[Interpreting Models]].
 
-## The question it answers
+## The problem with one gradient
 
-"A plain saliency map is a start, but can attribution be made more reliable, or more human-readable?" Yes, in two different directions: **integrated gradients** make attribution mathematically more principled (summing attributions recovers the exact change in output), and **Grad-CAM** makes it visually more readable by operating on coarser, more meaningful regions instead of individual pixels.
+A gradient describes only the immediate neighbourhood; where the output has saturated it can be near zero for features that mattered.
 
-## Intuition: averaging the whole journey, not just the last step
+## Integrated gradients
 
-A single-point gradient (plain saliency) only reports the slope exactly where the input currently sits — if the function's slope changes sharply nearby, that one snapshot can be misleading. **Integrated gradients** instead walks a straight path from a neutral **baseline** input (often all zeros) to the actual input, averaging the gradient *along the whole journey*, not just at the destination. This single change buys a precise mathematical guarantee: the sum of all the attributions exactly equals the difference between the model's output at the real input and at the baseline — nothing is left unaccounted for.
+Average the gradient along a straight path from a **baseline** x₀ (say a black image) to the input:
 
-## Definitions
+$$a_i = (x_i - x_{0,i})\int_0^1 \frac{\partial f(x_0 + t(x - x_0))}{\partial x_i}\,dt$$
 
-```text
-integrated gradients (1D, for intuition):
-
-IG(x) = (x − x₀) · ∫₀¹ f'(x₀ + t(x − x₀)) dt        (x₀ = baseline, x = actual input)
-
-completeness property:  IG(x) = f(x) − f(x₀)          exactly, for the true integral
-```
-
-Grad-CAM instead weights a late convolutional layer's feature-map channels by how much each one's average gradient contributed to the prediction, then combines those weighted channels into one coarse heatmap over the image — coarser than per-pixel saliency, but usually far more interpretable to a human.
-
-## A worked example
-
-A toy "model" `f(x) = x²`, baseline `x₀ = 0`, actual input `x = 2`:
-
-```text
-exact integrated-gradients attribution:  (2 − 0) · ∫₀¹ f'(2t) dt = (2 − 0) · ∫₀¹ 4t dt = 2 × 2 = 4
-
-check against completeness:  f(2) − f(0) = 4 − 0 = 4      ✓ exact match
-
-approximated with a Riemann sum of m steps (how it's actually computed for real models, where no closed form exists):
-m=1:   8.000     m=5:   4.800     m=10:  4.400     m=50:  4.080
-```
-
-The approximation converges toward the exact value of 4 as the number of steps grows — with only one step, the approximation is noticeably off (matching the "single gradient snapshot" weakness integrated gradients is built to fix); by fifty steps, it is already quite close.
-
-## Bench
+The attributions add up to f(x) − f(x₀) (**completeness**).
 
 ```bench
 id: integrated-gradients
-title: Walking the path from a baseline to the input
-fallback: A toy function, a baseline and an input. See the integrated-gradients attribution approximated with more or fewer path steps, converging toward the exact change in output.
+title: Walk from the baseline
+fallback: Change the number of steps and see the attributions approach the exact difference in output.
 ```
 
-**Try this**
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+digits = load_digits()
+X, y = digits.data / 16.0, digits.target
+rng = np.random.default_rng(0)
+order = rng.permutation(len(y))
+tr, te = order[:1200], order[1200:]
 
-1. Set the number of path steps to 1 and compare the (poor) approximation to the exact value.
-2. Increase the number of steps and watch the approximation converge.
-3. Change the baseline and see how the attribution (and the exact completeness check) changes.
+class Net:
+    """A small ReLU network trained with Adam. `linear` lists hidden layers that skip the ReLU."""
+    def __init__(self, sizes, seed=0, linear=()):
+        r = np.random.default_rng(seed)
+        self.W = [r.normal(0, np.sqrt(2 / a), (a, b)) for a, b in zip(sizes, sizes[1:])]
+        self.B = [np.zeros(b) for b in sizes[1:]]
+        self.linear, self.state, self.t = set(linear) | {len(self.W) - 1}, {}, 0
 
-**What you should notice:** more steps along the path always get closer to the exact value — the same way a Riemann sum converges to a true integral — which is why real implementations use enough steps (often 20–300) to approximate the integral well.
+    def forward(self, x):
+        self.hs = [x]
+        for i, (W, B) in enumerate(zip(self.W, self.B)):
+            z = self.hs[-1] @ W + B
+            self.hs.append(z if i in self.linear else np.maximum(z, 0))
+        return self.hs[-1]
 
-## Where it appears in AI
+    def step(self, d, lr=0.003, frozen=0):               # d is the loss gradient at the output
+        self.t += 1
+        for i in range(len(self.W) - 1, -1, -1):
+            grads = (self.hs[i].T @ d, d.sum(0))
+            if i:
+                d = d @ self.W[i].T
+                if i - 1 not in self.linear:
+                    d = d * (self.hs[i] > 0)
+            if i < frozen:
+                continue
+            for j, (p, g) in enumerate(zip((self.W[i], self.B[i]), grads)):
+                m, v = self.state.get((i, j), (0, 0))
+                m, v = 0.9 * m + 0.1 * g, 0.999 * v + 0.001 * g * g
+                self.state[i, j] = (m, v)
+                p -= lr * (m / (1 - 0.9 ** self.t)) / (np.sqrt(v / (1 - 0.999 ** self.t)) + 1e-8)
 
-* **Debugging a model's predictions**, beyond just visualizing what it generally looks for, often uses exactly these attribution methods to explain one specific decision.
-* **Grad-CAM-style heatmaps** are common in medical imaging and other high-stakes vision applications, where a human needs to check *where* a model focused, not just what it predicted.
-* **Regulatory and trust requirements** in some domains increasingly expect some form of attribution or explanation alongside a model's prediction, not the prediction alone.
+def softmax(z):
+    e = np.exp(z - z.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
 
-## Common pitfalls
+def fit_classifier(net, x, t, steps, lr=0.003, frozen=0):
+    for _ in range(steps):
+        rows = rng.integers(0, len(t), 32)
+        p = softmax(net.forward(x[rows]))
+        p[np.arange(32), t[rows]] -= 1
+        net.step(p / 32, lr, frozen)
 
-* **Choosing a baseline that isn't actually neutral for the task.** An all-zero baseline may not represent "no information" for every kind of input, and a poorly chosen baseline can produce misleading attributions.
-* **Using too few path steps in integrated gradients.** As the worked example shows, very few steps can produce an attribution noticeably different from the true value.
-* **Treating any attribution method's output as a complete causal explanation.** These methods describe sensitivity and contribution under specific mathematical definitions, not necessarily the full story of "why" a model decided what it did.
+model = Net([64, 64, 10])
+fit_classifier(model, X[tr], y[tr], 2000)
+accuracy = lambda a, t: np.mean(model.forward(a).argmax(1) == t)
 
-## Quick check
+def input_gradient(x, labels, of="loss"):
+    """Gradient of the loss (or of the true class score) with respect to the pixels."""
+    p = softmax(model.forward(x))
+    d = p - np.eye(10)[labels] if of == "loss" else np.eye(10)[labels]
+    for i in range(len(model.W) - 1, -1, -1):
+        d = d @ model.W[i].T
+        if i:
+            d = d * (model.hs[i] > 0)
+    return d
 
-<details><summary>1. What mathematical guarantee does integrated gradients provide that a plain saliency map does not?</summary>
-Completeness: the sum of all attributions exactly equals the difference between the model's output at the actual input and at the baseline.
-</details>
+x = X[te][:1]
+label = y[te][:1]
+score = lambda a: model.forward(a)[0, label[0]]
 
-<details><summary>2. In the worked example, why did using only 1 path step give such a poor approximation?</summary>
-A single step only evaluates the gradient at one point along the path (at t=1, the far end), missing how the gradient changes elsewhere along the journey from the baseline.
-</details>
+print(f"output change from a blank image: {score(x) - score(x * 0):.3f}")
+for steps in (1, 5, 50):
+    path = np.concatenate([x * (i + 0.5) / steps for i in range(steps)])
+    grads = input_gradient(path, np.repeat(label, steps), of="score")
+    attribution = x[0] * grads.mean(0)
+    print(f"{steps:2} steps: attributions sum to {attribution.sum():.3f}")
+plain = x[0] * input_gradient(x, label, of="score")[0]
+print(f"gradient × input only:    sums to {plain.sum():.3f}")
+```
 
-<details><summary>3. How does Grad-CAM differ from per-pixel saliency, in what it highlights?</summary>
-It operates on a late convolutional layer's coarser feature-map regions rather than individual pixels, typically producing a more human-readable heatmap at the cost of spatial precision.
+```output
+output change from a blank image: 12.422
+ 1 steps: attributions sum to 12.085
+ 5 steps: attributions sum to 12.512
+50 steps: attributions sum to 12.411
+gradient × input only:    sums to 12.021
+```
+
+In this small ReLU network even rough estimates come close; the gap grows where functions saturate.
+
+Source: [Sundararajan and others, 2017](https://arxiv.org/abs/1703.01365).
+
+## Read with care
+
+* The choice of baseline changes the answer.
+* [SHAP](https://arxiv.org/abs/1705.07874) and [Grad-CAM](https://arxiv.org/abs/1610.02391) are other views; they can disagree.
+* Attribution says **which inputs**, not **what computation**: see [[Mechanistic Interpretability]].
+
+## Practise
+
+<details><summary>What does completeness guarantee?</summary>
+That the attributions sum to the change in output from the baseline, not that they are the "true reasons".
 </details>
 
 ## Key terms
 
-* **Integrated gradients:** an attribution method that averages the gradient along a path from a baseline input to the actual input.
-* **Baseline:** the neutral reference input (often all zeros) integrated gradients measures attribution relative to.
-* **Completeness:** the property that attributions sum exactly to the change in output between the input and the baseline.
-
-## Related
-
-[[Feature Visualization]] · [[Interpreting Models]] · [[Adversarial Examples and Robustness]] · [[Ethics and Safety of Deep Systems]]
+* **Baseline:** the reference input that attributions are measured from.

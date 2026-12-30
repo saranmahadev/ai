@@ -53,7 +53,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Graphs, Structure and Beyond Grids
 - [x] Efficiency and Deployment
 - [x] Training at Scale
-- [ ] Deep Learning in Practice
+- [x] Deep Learning in Practice
 
 ## Neural Networks
 
