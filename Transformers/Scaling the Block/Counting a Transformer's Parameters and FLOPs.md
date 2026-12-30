@@ -1,94 +1,84 @@
-Every number quoted for a transformer's size — "110 million parameters," "175 billion parameters" — comes from literally adding up the matrices covered earlier in this subject. This topic does that addition explicitly, and checks the result against a real, published model.
+A model's size and cost follow from a few shapes. Counting them by hand lets you check any published number.
 
-**You need:** [[Assembling One Transformer Block]], [[Weight Tying]], [[The Feed-Forward Sublayer]].
+**You need:** [[Assembling One Transformer Block]], [[Weight Tying]] and [[The Feed-Forward Sublayer]].
 
-## The question it answers
+## BERT-base, completely
 
-"Where does a transformer's parameter count actually come from, and can it be computed by hand from first principles?" Yes — almost entirely from two things repeated at every layer: the four attention projection matrices (query, key, value, output) and the two feed-forward matrices, plus one embedding table shared (if tied) between input and output. Everything else — normalization scale and shift parameters, biases — is small enough to be a rounding error at any realistic model size.
+Width 768, 12 layers, 12 heads, feed-forward 3,072, vocabulary 30,522, 512 positions:
 
-## Intuition
+```python
+d, ff, layers, vocab, positions = 768, 3072, 12, 30522, 512
 
-A transformer's size is mostly just "how many of these matrices, how big." Each layer repeats the identical structure: four `d_model × d_model` attention matrices, two feed-forward matrices sized by `d_model` and `d_ff`. Multiply by the number of layers, add one embedding table, and that single sum accounts for the overwhelming majority of a transformer's parameters — there's no hidden complexity, just arithmetic applied consistently at every layer.
+embeddings = (vocab + positions + 2) * d + 2 * d            # tokens, positions, segments, one LayerNorm
+attention = 4 * (d * d + d)                                 # Q, K, V and output, with biases
+feed = (d * ff + ff) + (ff * d + d)
+layer = attention + feed + 2 * (2 * d)                      # two LayerNorms
+pooler = d * d + d
 
-## Definition and notation
-
-```text
-per-layer attention parameters: 4 × d_model²                     (Wq, Wk, Wv, Wo)
-per-layer feed-forward parameters: 2 × d_model × d_ff
-per-layer total: 4·d_model² + 2·d_model·d_ff
-
-with the common convention d_ff = 4·d_model:
-  per-layer total = 4·d_model² + 8·d_model² = 12·d_model²
-
-total (non-embedding) parameters ≈ 12 × num_layers × d_model²
-plus one embedding table (tied): vocabulary_size × d_model
+total = embeddings + layers * layer + pooler
+print(f"embeddings {embeddings:12,}")
+print(f"per layer  {layer:12,}")
+print(f"pooler     {pooler:12,}")
+print(f"total      {total:12,}")
 ```
 
-## A worked example
-
-BERT-base's published configuration: `d_model = 768`, `num_layers = 12`, `d_ff = 3072` (exactly `4 × 768`), vocabulary `30,522`:
-
-```text
-attention params per layer:  4 × 768² = 2,359,296
-feed-forward params per layer: 2 × 768 × 3072 = 4,718,592
-total per layer: 7,077,888  — exactly matching 12 × 768² = 7,077,888
-
-total across 12 layers: 7,077,888 × 12 = 84,934,656
-embedding table (tied, from Weight Tying): 30,522 × 768 = 23,440,896
-
-grand total: 84,934,656 + 23,440,896 = 108,375,552 ≈ 108.4 million
+```output
+embeddings   23,837,184
+per layer     7,087,872
+pooler          590,592
+total       109,482,240
 ```
 
-This lands within a few percent of BERT-base's commonly cited **~110 million parameters** — the small remaining gap is normalization scale/shift parameters and biases, each tiny compared to the matrices counted here.
-
-## Bench
+About 110 million, the published figure.
 
 ```bench
 id: param-counter
-title: Add up the matrices, layer by layer
-fallback: Set a model's width, depth, feed-forward size and vocabulary, and see its total parameter count build up from the attention and feed-forward matrices at each layer.
+title: Shape to size
+fallback: Change width, layers and vocabulary and see the parameter count.
 ```
 
-**Try this**
+## Work per token
 
-1. Match the worked example's configuration and confirm the total lands near 108 million.
-2. Change `d_ff` away from `4 × d_model` and watch the convenient `12·d_model²` shortcut stop applying.
-2. Scale up `d_model` and `num_layers` together and watch the total grow much faster than either alone.
+A matrix multiply costs about 2 floating-point operations per parameter. So:
 
-**What you should notice:** the total is overwhelmingly dominated by the `num_layers × d_model²` term — doubling the width roughly quadruples the per-layer cost, while doubling the depth only doubles it, a genuinely different kind of scaling.
+* **inference:** about 2 × parameters per generated token (with a KV cache), plus attention over the context;
+* **training:** about 6 × parameters per token (forward plus backward).
 
-## Where it appears in AI
+```python
+def training_flops(parameters, tokens):
+    return 6 * parameters * tokens
 
-* **It is the basis for every "model size" number quoted about a transformer** — not a separate measurement, but this exact arithmetic applied to that model's specific configuration.
-* **[[Mixture-of-Experts Transformer Blocks|MoE blocks]] break the simple relationship between total and active parameters** covered here — the formula above still applies to counting *total* capacity, but a separate, smaller count is needed for compute actually spent per token.
-* **A rough FLOPs-per-token estimate follows directly from the parameter count**: roughly `2 × parameters` floating-point operations per token for a forward pass, a widely-used approximation in scaling-law analysis.
+gpt3 = training_flops(175e9, 300e9)
+print(f"GPT-3's scale: about {gpt3:.1e} operations")
+print(f"at 1e15 operations per second (one petaflop): {gpt3 / 1e15 / 86400 / 365:.0f} years")
+```
 
-## Common pitfalls
+```output
+GPT-3's scale: about 3.2e+23 operations
+at 1e15 operations per second (one petaflop): 10 years
+```
 
-* **Forgetting the `12·d_model²` shortcut only holds when `d_ff = 4·d_model`.** It's an extremely common convention, but not a law — a different `d_ff` ratio needs the full `4·d_model² + 2·d_model·d_ff` formula.
-* **Double-counting the embedding table.** With weight tying (see [[Weight Tying]]), it's one matrix, not two — counting it twice overstates the total noticeably at smaller model sizes.
-* **Assuming parameter count alone determines compute cost.** It's closely related but not identical — see [[Mixture-of-Experts Transformer Blocks]] for a case where they genuinely diverge.
+## Memory
 
-## Quick check
+```python
+for bits, name in ((32, "float32"), (16, "float16"), (4, "4-bit")):
+    print(f"7 billion parameters in {name:8}: {7e9 * bits / 8 / 1e9:5.1f} GB")
+```
 
-<details><summary>1. What two matrix groups, repeated at every layer, account for almost all of a transformer's parameters?</summary>
-The four attention projection matrices (query, key, value, output) and the two feed-forward matrices.
-</details>
+```output
+7 billion parameters in float32 :  28.0 GB
+7 billion parameters in float16 :  14.0 GB
+7 billion parameters in 4-bit   :   3.5 GB
+```
 
-<details><summary>2. In the worked example, why did 12 × d_model² exactly match the sum of the attention and feed-forward terms?</summary>
-Because d_ff was exactly 4 × d_model (3072 = 4 × 768), the common convention under which 4·d_model² (attention) + 8·d_model² (feed-forward, since 2 × d_model × 4·d_model = 8·d_model²) simplifies to 12·d_model².
-</details>
+Training needs several times more: gradients, optimiser state and activations.
 
-<details><summary>3. What accounts for the small gap between the worked example's 108.4 million and BERT-base's commonly cited ~110 million?</summary>
-Normalization scale/shift parameters and biases, which this worked example's formula omits since they are small compared to the matrices it counts.
+## Practise
+
+<details><summary>Which grows parameters faster, doubling the width or doubling the depth?</summary>
+Width: the matrices grow with its square. Depth grows the count in proportion.
 </details>
 
 ## Key terms
 
-* **d_ff:** the feed-forward sublayer's hidden width, conventionally 4 times d_model.
-* **Non-embedding parameters:** a model's parameters excluding the embedding table, often reported separately in scaling-law analysis.
-* **FLOPs (floating-point operations):** a measure of computational work, roughly proportional to parameter count for one forward pass through a token.
-
-## Related
-
-[[Assembling One Transformer Block]] · [[Weight Tying]] · [[Mixture-of-Experts Transformer Blocks]] · [[Splitting a Transformer Across Devices]]
+* **FLOP:** one floating-point operation.

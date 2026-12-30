@@ -1,6 +1,6 @@
 Not every neural network learns by backpropagation, and not every useful idea about neurons came from deep learning. This subject covers the other lineage: networks that settle into stored memories instead of computing a forward pass, learning rules inspired directly by real synapses, maps that organise themselves with no labels at all, neurons that communicate in discrete spikes, and a handful of architectures training moved past. Several of these ideas turn out to echo straight back into the deep learning you already know. It needs [[Deep Learning]] (the perceptron, backpropagation, autoencoders, attention) and [[Math]] (vectors, probability); where a topic here builds directly on one of those, it says so under **You need**.
 
-Each topic asks one question, explains it in plain language with a small worked example, lets you experiment in a **bench**, and ends with where the idea shows up in practice.
+Topics are as long as they need to be: the reasoning, worked examples and, where they help, runnable Python, diagrams or something to try.
 
 ## Topics
 

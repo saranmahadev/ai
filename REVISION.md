@@ -73,9 +73,9 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Positional Information Beyond Sinusoids
 - [x] Architectural Families
 - [x] Efficient and Scaled Attention
-- [ ] Scaling the Block
-- [ ] Transformers Beyond Text
-- [ ] Transformers in Practice
+- [x] Scaling the Block
+- [x] Transformers Beyond Text
+- [x] Transformers in Practice
 
 ## Generative AI
 

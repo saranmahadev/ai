@@ -1,6 +1,6 @@
 Every generative model so far — the GANs, VAEs, normalizing flows and diffusion models of [[Deep Learning]], the decoder-only transformers of [[Transformers]] — already learned how to represent and produce data. This subject is what happens *after* that: how a trained model is actually turned into text, an image, a sound or a video at generation time, how that generation is steered, how the result is judged, and what can go wrong when the output is trusted too far. It needs [[Deep Learning]] (GANs, VAEs, diffusion, autoencoders) and [[Transformers]] (decoder-only architectures, cross-attention, KV-caching); where a topic here builds directly on one of those, it says so under **You need**. Nothing here re-derives how a GAN, VAE or diffusion model is trained — this subject is generation-time behavior, conditioning, modality-specific pipelines, evaluation and responsible use, not the training mechanics themselves.
 
-Each topic asks one question, explains it in plain language with a small worked example, lets you experiment in a **bench**, and ends with where the idea shows up in practice.
+Topics are as long as they need to be: the reasoning, worked examples and, where they help, runnable Python, diagrams or something to try.
 
 ## Topics
 

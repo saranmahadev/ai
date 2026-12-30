@@ -1,6 +1,6 @@
 Machine learning is the craft of building programs from examples. Instead of writing the rules, you show a model data, tell it what "good" means, and let it find the rules itself. This subject covers the whole classic toolkit: how a learning problem is framed, how data is prepared, the workhorse algorithms, and how to judge whether a model can be trusted. It needs the Math subject (vectors, gradients, probability) and [[AI Fundamentals]], and it leads on to [[Neural Networks]].
 
-Each topic asks one question, explains it with a small worked example, lets you experiment in a **bench**, and ends with where the idea shows up in practice.
+Topics are as long as they need to be: the reasoning, worked examples and, where they help, runnable Python, diagrams or something to try.
 
 ## Topics
 
