@@ -85,9 +85,9 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Audio and Speech Generation
 - [x] Video, 3D and Code Generation
 - [x] Multimodal Generation
-- [ ] Evaluating Generative Models
-- [ ] Risks and Responsible Generation
-- [ ] Generative AI in Practice
+- [x] Evaluating Generative Models
+- [x] Risks and Responsible Generation
+- [x] Generative AI in Practice
 
 ## LLMs
 

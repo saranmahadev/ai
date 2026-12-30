@@ -1,85 +1,125 @@
-This capstone traces one prompt through the two mechanisms this subject opened with — conditioning and guidance — and closes the loop by decoding the result back into a named concept, checking that the pieces this subject built compose into one working pipeline, exactly as the Transformers subject's own capstone did.
+Text condition in, image out: a model that draws the digit you ask for, trained from scratch, steered with guidance and **evaluated**.
 
-**You need:** [[Classifier-Free Guidance]], [[Text-to-Image Pipelines]], [[Any-to-Any Generative Models]].
+**You need:** [[Classifier-Free Guidance]], [[Text-to-Image Pipelines]] and [[Diversity and Mode Collapse in Generation]].
 
-## The question it answers
+## The pieces
 
-"Do conditioning, guidance and cross-modal decoding actually compose into one working generator?" This capstone builds the pipeline directly: take a text prompt naming a concept, run several classifier-free-guidance-steered denoising steps toward that concept's cluster (the exact mechanism from [[Classifier-Free Guidance]] and [[Text-to-Image Pipelines]]), and decode the resulting latent by finding its nearest concept in a small shared space (the exact idea from [[Any-to-Any Generative Models]]) — then check whether the decoded concept actually matches the prompt that was given.
+| Piece | In this program |
+| --- | --- |
+| condition | a digit label, with a "none" label |
+| training | [[Flow Matching]]: predict the direction from data to noise |
+| guidance | classifier-free, from dropping the label 10% of the time |
+| sampling | 50 small steps from noise |
+| evaluation | a separately trained classifier, and variety across samples |
 
-## The pipeline
+## The program
+
+```python no-run
+import numpy as np
+import torch
+from torch import nn
+from sklearn.datasets import load_digits
+from sklearn.linear_model import LogisticRegression
+
+torch.manual_seed(0)
+digits = load_digits()
+X = torch.tensor(digits.data / 8 - 1, dtype=torch.float32)           # pixels in [-1, 1]
+y = torch.tensor(digits.target)
+NONE = 10                                                             # the "no condition" label
+
+class Denoiser(nn.Module):
+    """Predicts the noise in an image, given the noise level and (maybe) the digit."""
+    def __init__(self):
+        super().__init__()
+        self.label = nn.Embedding(11, 64)
+        self.time = nn.Sequential(nn.Linear(1, 64), nn.SiLU(), nn.Linear(64, 64))
+        self.net = nn.Sequential(nn.Linear(64 + 128, 256), nn.SiLU(), nn.Linear(256, 256), nn.SiLU(), nn.Linear(256, 64))
+
+    def forward(self, x, t, c):
+        return self.net(torch.cat([x, self.time(t), self.label(c)], 1))
+
+def mix(x0, noise, t):                                                # straight path from data to noise
+    return (1 - t) * x0 + t * noise
+
+model = Denoiser()
+opt = torch.optim.AdamW(model.parameters(), lr=2e-3)
+for step in range(1, 6001):
+    i = torch.randint(0, len(X), (128,))
+    noise, t = torch.randn(128, 64), torch.rand(128, 1)
+    c = y[i].clone()
+    c[torch.rand(128) < 0.1] = NONE                                   # drop the condition sometimes
+    loss = ((model(mix(X[i], noise, t), t, c) - (noise - X[i])) ** 2).mean()   # flow matching
+    opt.zero_grad(); loss.backward(); opt.step()
+    if step in (1, 1000, 6000):
+        print(f"step {step:4}  loss {loss.item():.3f}")
+
+@torch.no_grad()
+def generate(digit, guidance, n=200, steps=50, seed=1):
+    g = torch.Generator().manual_seed(seed)
+    x = torch.randn(n, 64, generator=g)
+    c, none = torch.full((n,), digit), torch.full((n,), NONE)
+    for k in range(steps, 0, -1):
+        t = torch.full((n, 1), k / steps)
+        v_free, v_cond = model(x, t, none), model(x, t, c)
+        v = v_free + guidance * (v_cond - v_free)                     # classifier-free guidance
+        x = x - v / steps
+    return x.clamp(-1, 1)
+
+judge = LogisticRegression(max_iter=5000).fit(X.numpy(), y.numpy())
+print("guidance  judged correct  variety")
+for guidance in (0.0, 1.0, 2.0, 5.0):
+    correct, variety = [], []
+    for digit in range(10):
+        out = generate(digit, guidance, n=100, seed=digit).numpy()
+        correct.append((judge.predict(out) == digit).mean())
+        variety.append(out.std(0).mean())
+    print(f"{guidance:8}  {np.mean(correct):14.0%}  {np.mean(variety):.3f}")
+
+art = lambda img: "\n".join("".join(" .:#"[min(3, int((v + 1) * 2))] for v in row) for row in img.reshape(8, 8))
+print("a generated 3:")
+print(art(generate(3, 2.0, n=1)[0].numpy()))
+```
 
 ```text
-1. Prompt: a concept name ("cat", "dog", or "bird")
-2. Conditioning target: that concept's position in a toy 2D latent space
-   (Text-to-Image Pipelines)
-3. CFG-guided denoising: combine the unconditional score across all
-   concepts with the conditional score toward the target, extrapolated
-   past plain conditioning by a guidance scale
-   (Classifier-Free Guidance)
-4. Decode: find the nearest concept to the final latent position
-   (Any-to-Any Generative Models)
+step    1  loss 1.749
+step 1000  loss 0.561
+step 6000  loss 0.484
+guidance  judged correct  variety
+     0.0              9%  0.374
+     1.0             97%  0.290
+     2.0            100%  0.274
+     5.0            100%  0.311
+a generated 3:
+  :##:  
+ .:.:#  
+    ##  
+    #.  
+    ##  
+    .:: 
+   .##. 
+  ###.  
 ```
 
-## A worked walkthrough
+## Reading the result
 
-Starting every prompt from the same neutral point `(0, 0)` and running 6 CFG-guided steps (guidance scale 3) toward each prompt's own target concept:
+* With **no guidance** the label is ignored, and the digit asked for appears about one time in ten.
+* With guidance it appears almost always.
+* Variety is reported separately, because a model drawing one perfect 3 every time would pass the first test.
 
-```text
-prompt "cat":   target (-2, 2)    →   final latent (-1.970, 2.012)   →   decoded "cat"   (distance 0.033)
-prompt "dog":   target (2, 2)     →   final latent (1.970, 2.012)    →   decoded "dog"   (distance 0.033)
-prompt "bird":  target (0, -2.5)  →   final latent (0.000, -2.412)   →   decoded "bird"  (distance 0.088)
-```
+The judge is a simple classifier, so "correct" means "looks correct to it".
 
-Every prompt decodes back to exactly the concept it named, each landing within a small fraction of a unit from its true target — confirming that conditioning, guidance and decoding, built and verified separately across this subject, genuinely compose into one working pipeline from a text prompt to a correctly recovered concept.
+## Extend it
 
-## Bench
+1. Condition on two properties, such as digit and thickness.
+2. Measure a Fréchet distance between generated and real digits.
+3. Fine-tune with a small adapter on a new "style" of digits.
 
-```bench
-id: ga-capstone-generator
-title: One prompt, traced end to end
-fallback: Pick a prompt and trace it through conditioning, guided denoising, and decoding back to a recovered concept.
-```
+## Practise
 
-**Try this**
-
-1. Step through each of the three prompts and confirm each one decodes back to itself.
-2. Compare the final distance-to-target across the three prompts.
-3. Consider what a much larger distance would have suggested about the pipeline.
-
-**What you should notice:** every stage's output here is exactly the same function, called with exactly the same code, as when each stage was introduced on its own earlier in this subject — nothing here is special-cased for this capstone.
-
-## Where it appears in AI
-
-* **This is, structurally, exactly what a real text-to-image or text-to-anything pipeline does**: encode a condition, run guided generation, and interpret the result — at a scale of millions of parameters and a far richer shared space than this toy example's three concepts.
-* **It demonstrates this subject's central claim**: generation-time behavior (decoding, conditioning, guidance), modality-specific pipelines, and evaluation are each independently understandable pieces that combine into one system, not one monolithic mechanism.
-* **From here, [[LLMs|training and scaling the models these mechanisms condition and guide]], grounding generation in retrieved documents, and building agents that call on generation as one tool among several are the next subjects' jobs** — this subject's job was generation-time behavior itself.
-
-## Common pitfalls
-
-* **Expecting a toy pipeline's exact distances to mean anything beyond this capstone.** The point is that every prompt recovered its own concept correctly, not the specific numeric distances, which depend on this toy setup's particular parameters (step size, guidance scale, step count).
-* **Assuming a real generative pipeline differs structurally from this capstone.** It doesn't — far more dimensions, a far richer shared space, and trained (rather than fixed) conditioning are scale differences, not architectural ones.
-* **Forgetting decoding depends on the shared space actually being meaningful.** This capstone's decode step works because the toy shared space was built so that each concept's position is distinct and well-separated — a poorly structured shared space would make decoding unreliable even with perfect conditioning and guidance.
-
-## Quick check
-
-<details><summary>1. What are the three stages this capstone traces a prompt through, in order?</summary>
-Setting a conditioning target from the prompt, running classifier-free-guidance-steered denoising steps toward that target, and decoding the final latent position to the nearest concept in a shared space.
-</details>
-
-<details><summary>2. Why was the prompt "cat" specifically chosen as one of the worked example's three cases?</summary>
-It's one of three concepts whose positions were fixed in the toy setup, letting the pipeline's result be checked directly against a known correct answer — the same verification approach used for every worked example in this subject.
-</details>
-
-<details><summary>3. What does this capstone's result demonstrate about the subject's topics as a whole?</summary>
-That conditioning, guidance and cross-modal decoding — each verified independently earlier in this subject — genuinely compose into one working pipeline, taking a text prompt all the way to a correctly recovered concept.
+<details><summary>Why evaluate with a model that did not generate the images?</summary>
+A system judging itself cannot reveal its own blind spots.
 </details>
 
 ## Key terms
 
-* **Pipeline:** the ordered sequence of stages — conditioning, guided denoising, decoding — that turns a prompt into a generated, interpretable result.
-* **End-to-end:** covering every stage from raw prompt to final decoded output, with no stage skipped or special-cased.
-* **Recovered concept:** the concept a generated latent decodes to, checked against the concept originally named by the prompt.
-
-## Related
-
-[[Classifier-Free Guidance]] · [[Text-to-Image Pipelines]] · [[Any-to-Any Generative Models]]
+* **Conditional generation:** producing samples that match a given input.
