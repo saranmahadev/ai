@@ -1,89 +1,72 @@
-Every feature you add is a new dimension, and high-dimensional space behaves strangely: it is enormous, data points end up far from everything, and "nearest" stops meaning much. Meanwhile the amount of data needed to cover the space grows exponentially. This is the **curse of dimensionality**.
+Each feature adds a dimension. Space grows so fast that data becomes sparse, and distances lose their contrast.
 
 **You need:** [[Feature Engineering]], [[Geometry in Many Dimensions]] and [[Norms and Distance]].
 
-## The question it answers
+## Cells
 
-"Why does adding more features sometimes make a model worse?" Because each extra feature spreads the same number of examples over a far larger space, so the model has less evidence for every region.
+Split each axis into 10. In d dimensions there are 10ᵈ cells: 100 in 2D, ten billion in 10D. Data cannot fill them.
 
-## Intuition: filling a room
+## Distances bunch
 
-Divide each axis into 10 intervals. In one dimension there are 10 cells; 200 points fill them well. In two dimensions there are 100 cells, still fine. In ten dimensions there are `10¹⁰` cells: ten billion. Two hundred points occupy a vanishing fraction, and most cells contain nothing to learn from. Data does not fill the space; it floats in it, sparse.
-
-## Definitions
-
-```text
-cells with b bins per axis and d dimensions:   b^d
-distance concentration:  as d grows, (farthest − nearest) / nearest → 0
-                         every point is roughly equally far from every other
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+for d in (2, 10, 100, 1000):
+    points, query = rng.random((500, d)), rng.random(d)
+    dist = np.linalg.norm(points - query, axis=1)
+    print(f"d={d:4}  (farthest − nearest) / nearest = {(dist.max() - dist.min()) / dist.min():6.2f}")
 ```
 
-Two consequences: methods that rely on distance to a neighbour lose their signal, and models with many features can fit noise easily. The usual remedies are fewer, better features ([[Feature Engineering]]), **dimensionality reduction** such as [[SVD and PCA]], regularisation, and more data.
-
-## A worked example
-
-Take 200 random points in the unit cube and one query point (the bench's fixed seed). Compare the farthest and nearest distances:
-
-```text
-dimensions     (farthest − nearest) ÷ nearest
-    2                  43
-   10                   2.3
-   50                   0.56
-  200                   0.22
+```output
+d=   2  (farthest − nearest) / nearest =  40.73
+d=  10  (farthest − nearest) / nearest =   4.65
+d= 100  (farthest − nearest) / nearest =   0.36
+d=1000  (farthest − nearest) / nearest =   0.11
 ```
-
-In two dimensions the farthest point is 44 times as far as the nearest, so "nearest" is meaningful. In 200 dimensions the farthest is only 1.2 times as far as the nearest: everything is about equally distant, and a nearest-neighbour vote is close to random. The cell count tells the same story: `10²` cells in 2D against `10²⁰⁰` in 200D.
-
-## Bench
 
 ```bench
 id: sparse-space
-title: Distances in many dimensions
-fallback: A slider sets the number of dimensions of 200 random points; the bench draws the histogram of distances from one point to the rest and shows the nearest-to-farthest spread and the number of grid cells per data point.
+title: Far from everything
+fallback: Raise the number of dimensions and watch nearest and farthest distances converge.
 ```
 
-**Try this**
+## Noise features hurt neighbours
 
-1. Start at 2 dimensions and note the spread of distances.
-2. Slide to 10, then 50, then 200.
-3. Watch the cells-per-data-point readout.
+One informative feature, then irrelevant ones added to it.
 
-**What you should notice:** the distance histogram narrows into a spike as dimensions grow, and the count of empty cells explodes.
+```python
+def knn_accuracy(extra, n=200):
+    def data(m):
+        y = rng.integers(0, 2, m)
+        signal = rng.normal(2 * y, 1)
+        return np.column_stack([signal, rng.normal(0, 1, (m, extra))]), y
+    (X, y), (T, t) = data(n), data(1000)
+    d = ((T[:, None] - X[None]) ** 2).sum(axis=2)
+    votes = y[np.argsort(d, axis=1)[:, :5]].mean(axis=1) > 0.5
+    return np.mean(votes == t)
 
-## Where it appears in AI
+for extra in (0, 5, 50, 500):
+    print(f"{extra:3} noise features: {knn_accuracy(extra):.2f}")
+```
 
-* **Nearest-neighbour search** degrades in raw high dimensions, so it works on compressed embeddings.
-* **Feature selection and PCA** exist to reduce dimensions.
-* **Deep learning** works despite huge input dimensions because real data lies on much lower-dimensional shapes.
+```output
+  0 noise features: 0.81
+  5 noise features: 0.79
+ 50 noise features: 0.69
+500 noise features: 0.56
+```
 
-## Common pitfalls
+## Why learning still works
 
-* **Adding every available feature** "just in case".
-* **Trusting distance-based methods** on hundreds of raw features.
-* **Assuming more data always cures it;** the needed amount grows exponentially.
-* **Believing all high-dimensional data is hopeless;** structure in the data saves us.
+Real data is not spread evenly. Images of faces occupy a thin, curved part of pixel space, of much lower dimension (the **manifold hypothesis**). Methods that find that structure, or reduce dimensions ([[Principal Component Analysis]]), escape much of the curse.
 
-## Quick check
+## Practise
 
-<details><summary>1. How many cells does a grid with 10 bins per axis have in 6 dimensions?</summary>
-10⁶ = 1,000,000.
-</details>
-
-<details><summary>2. What happens to the nearest and farthest distances as dimensions grow?</summary>
-They become almost equal.
-</details>
-
-<details><summary>3. Name one remedy.</summary>
-Dimensionality reduction (PCA), feature selection, regularisation or more data.
+<details><summary>Which suffers more: nearest neighbours or a linear model with few relevant inputs?</summary>
+Nearest neighbours.
 </details>
 
 ## Key terms
 
-* **Curse of dimensionality:** the troubles of sparse, distance-blind high-dimensional data.
-* **Sparsity:** most of the space containing no data.
-* **Distance concentration:** distances becoming nearly equal.
-* **Dimensionality reduction:** compressing to fewer, informative dimensions.
-
-## Related
-
-[[Geometry in Many Dimensions]] · [[SVD and PCA]] · [[Feature Engineering]] · [[k-Nearest Neighbours]] · [[Ridge and Lasso]]
+* **Sparsity:** points far apart relative to the space.
+* **Manifold:** a low-dimensional surface the data lies near.
