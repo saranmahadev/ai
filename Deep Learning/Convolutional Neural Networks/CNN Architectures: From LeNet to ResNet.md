@@ -1,86 +1,73 @@
-Convolutional architectures did not arrive all at once. **LeNet** (1998) showed a few convolution-and-pooling layers could read handwritten digits; **AlexNet** (2012) showed the same idea, made much deeper and trained on a GPU, could beat every prior approach on natural images by a wide margin; **VGGNet** (2014) showed you could go deeper still by stacking many small, uniform filters; **ResNet** (2015) showed how to keep going past the point where adding more layers had started making things worse.
+Image networks grew from a few layers to hundreds. Each landmark contributed an idea that is still in use.
 
 **You need:** [[Padding, Stride and Pooling]] and [[Filters, Feature Maps and Channels]].
 
-## The question it answers
+| Network | Year | Idea |
+| --- | --- | --- |
+| [LeNet-5](http://yann.lecun.com/exdb/publis/pdf/lecun-01a.pdf) | 1998 | convolution and pooling, trained end to end, reading digits |
+| AlexNet | 2012 | depth, ReLU, dropout, GPUs; a large jump on ImageNet |
+| [VGG](https://arxiv.org/abs/1409.1556) | 2014 | only small 3×3 filters, stacked |
+| [GoogLeNet](https://arxiv.org/abs/1409.4842) | 2014 | several filter sizes in parallel, 1×1 to save compute |
+| [ResNet](https://arxiv.org/abs/1512.03385) | 2015 | skip connections; 152 layers |
+| [MobileNet](https://arxiv.org/abs/1704.04861) | 2017 | separable convolutions for phones |
+| [EfficientNet](https://arxiv.org/abs/1905.11946) | 2019 | scale depth, width and resolution together |
+| [ConvNeXt](https://arxiv.org/abs/2201.03545) | 2022 | modern training and design, competitive with vision Transformers |
 
-"How did convolutional networks go from reading digits to recognising a thousand kinds of real-world object?" Mostly by getting deeper — and by each generation solving the specific problem that stopped the previous one from getting deeper still.
+## Two small filters beat one large one
 
-## Intuition: four generations, four lessons
+Two 3×3 layers see a 5×5 region, with fewer weights and an extra non-linearity.
 
-* **LeNet** (Yann LeCun, 1998): a handful of convolution and pooling layers, proving the basic recipe — convolve, pool, repeat, then classify — works at all.
-* **AlexNet** (Krizhevsky, Sutskever and Hinton, 2012): the same recipe, much deeper, trained on GPUs, using ReLU instead of saturating activations and dropout for regularisation — and it beat the previous best approach on ImageNet by a wide margin, igniting the deep learning boom in computer vision.
-* **VGGNet** (Simonyan and Zisserman, 2014): replaced AlexNet's larger filters with a uniform stack of small 3×3 filters, going deeper (16–19 layers) while keeping the design simple and regular.
-* **ResNet** (He et al., 2015): discovered that simply stacking more layers eventually made networks *worse*, not better — and fixed it with the idea in [[Residual and Skip Connections]], reaching over a hundred layers.
-
-## Definitions
-
-```text
-LeNet    (1998)   a few conv+pool layers, for digit recognition
-AlexNet  (2012)   deeper, ReLU, dropout, GPU-trained; ImageNet breakthrough
-VGGNet   (2014)   16-19 layers, uniform small (3×3) filters throughout
-ResNet   (2015)   adds skip connections; scales past 100 layers
+```python
+C = 64
+print("one 5×5:", 5 * 5 * C * C, "   two 3×3:", 2 * 3 * 3 * C * C)
 ```
 
-## A worked example
-
-VGG's "small filters, more layers" idea, counted in weights: a single 5×5 filter versus two stacked 3×3 filters, both covering the same 5×5 patch of the input (per input–output channel pair):
-
-```text
-one 5×5 filter:       5 × 5 = 25 weights
-two stacked 3×3s:      9 + 9 = 18 weights, plus a non-linearity between them
+```output
+one 5×5: 102400    two 3×3: 73728
 ```
 
-Two small filters cover exactly the same input area (stacking two 3×3 convolutions grows the receptive field by `(3−1)+(3−1) = 4`, matching a single 5×5's reach) using *fewer* weights, and add an extra non-linear kink in between — strictly more expressive for less cost, which is exactly the trade VGG made throughout its design.
+## Where VGG-16 keeps its weights
 
-## Bench
-
-```bench
-id: architecture-timeline
-title: Four generations of CNN design
-fallback: A timeline of LeNet, AlexNet, VGGNet and ResNet. Pick one to see its year, rough depth, and the one design idea it introduced, and compare the weight cost of a 5×5 filter against two stacked 3×3 filters.
+```python
+layers = [64, 64, "pool", 128, 128, "pool", 256, 256, 256, "pool", 512, 512, 512, "pool", 512, 512, 512, "pool"]
+conv, c, size = 0, 3, 224
+for l in layers:
+    if l == "pool":
+        size //= 2
+    else:
+        conv += (9 * c + 1) * l
+        c = l
+dense = sum((a + 1) * b for a, b in ((c * size * size, 4096), (4096, 4096), (4096, 1000)))
+print(f"convolutions {conv:,}\ndense layers {dense:,}\ntotal        {conv + dense:,}")
 ```
 
-**Try this**
+```output
+convolutions 14,714,688
+dense layers 123,642,856
+total        138,357,544
+```
 
-1. Step through the four architectures in order and read what each one added over the last.
-2. Compare AlexNet's depth to VGGNet's — both solved different bottlenecks of their time.
-3. Toggle the filter-size comparison and see the weight-count difference for yourself.
+Nearly 90% sits in the dense layers. Later designs replaced them with global average pooling.
 
-**What you should notice:** each generation's one headline idea exists to remove whatever was stopping the previous generation from going deeper or wider.
+## Separable convolutions
 
-## Where it appears in AI
+Filter each channel on its own, then mix with 1×1:
 
-* **"Backbones" built on these ideas** (or ResNet directly) remain common starting points for vision tasks even now, often reused via [[Transfer Learning and Fine-Tuning]] rather than retrained from scratch.
-* **ImageNet**, the benchmark these architectures competed on, was itself a major driver of the deep learning boom in computer vision.
-* **VGG's "small filters, more layers" principle** generalised well beyond VGG itself and influenced most architectures that followed.
+```python
+k, cin, cout = 3, 128, 256
+print("standard:", k * k * cin * cout, "  separable:", k * k * cin + cin * cout)
+```
 
-## Common pitfalls
+```output
+standard: 294912   separable: 33920
+```
 
-* **Assuming newer always means strictly better for every use case.** VGGNet is simple and still used as a feature extractor; ResNet's extra machinery (skip connections) is only needed once depth is large enough for degradation to bite.
-* **Forgetting AlexNet's breakthrough was partly about engineering, not only architecture** — GPU training made training a network of that depth practical at all.
-* **Treating these as the only four CNN designs that matter.** They are the four that marked a clear jump in what became possible; many refinements followed each one.
+## Practise
 
-## Quick check
-
-<details><summary>1. What was LeNet's main contribution?</summary>
-It demonstrated the basic convolution-and-pooling recipe could successfully read handwritten digits, establishing the pattern later architectures built on.
-</details>
-
-<details><summary>2. What two choices, beyond depth, did AlexNet make that are now near-universal in deep networks?</summary>
-Using ReLU instead of saturating activations, and using dropout for regularisation.
-</details>
-
-<details><summary>3. Why does VGGNet's "two 3×3 filters instead of one 5×5" trade make sense, by the numbers?</summary>
-Both cover the same receptive field, but two 3×3 filters use fewer total weights (18 versus 25) and add an extra non-linearity in between.
+<details><summary>Why did ResNet matter beyond images?</summary>
+Skip connections are now used in very deep networks of all kinds, including Transformers.
 </details>
 
 ## Key terms
 
-* **LeNet, AlexNet, VGGNet, ResNet:** four landmark CNN architectures, each solving a bottleneck of the one before it.
-* **ImageNet:** the large-scale image classification benchmark these architectures competed on.
-* **Backbone:** a pretrained architecture (often one of these) reused as the starting point for another vision task.
-
-## Related
-
-[[Padding, Stride and Pooling]] · [[Filters, Feature Maps and Channels]] · [[Residual and Skip Connections]] · [[Transfer Learning and Fine-Tuning]]
+* **Depthwise separable convolution:** per-channel filtering followed by 1×1 mixing.

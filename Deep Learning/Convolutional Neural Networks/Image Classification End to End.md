@@ -1,97 +1,126 @@
-Every idea in this section — convolution, channels, padding and pooling, depth, residual connections, receptive fields — exists to serve one standard pipeline: **convolve, pool, repeat, flatten, classify.** This topic runs that whole pipeline by hand on one tiny image.
+Put the pieces together: convolution, activation, pooling and a classifier, trained on real images of handwritten digits (8×8 pixels, bundled with scikit-learn).
 
 **You need:** [[CNN Architectures: From LeNet to ResNet]] and [[Padding, Stride and Pooling]].
 
-## The question it answers
+## The data
 
-"I understand each piece — convolution, pooling, depth — separately. How do they actually combine into one working classifier?" By chaining them in a fixed order, then flattening whatever feature map is left into a vector a plain [[The Multilayer Feedforward Network|dense layer]] can classify.
+```python
+import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
+from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
 
-## Intuition: from a grid of pixels to a grid of probabilities
+digits = load_digits()
+Xtr, Xte, ytr, yte = train_test_split(digits.images / 16.0, digits.target, test_size=0.3, random_state=0)
+print("training images:", Xtr.shape, " test images:", Xte.shape)
+```
 
-A classification CNN is a funnel: it starts wide and flat (a 2D image) and gradually turns into a short list of numbers (one score per class). Convolutional and pooling layers do the "seeing" — finding and summarising patterns while the data is still shaped like an image. Once the spatial structure has done its job, **flattening** reshapes whatever is left into a plain vector, and an ordinary dense layer turns that vector into class scores.
+```output
+training images: (1257, 8, 8)  test images: (540, 8, 8)
+```
 
-## Definitions
+## A CNN by hand
+
+16 filters of 3×3, ReLU, 2×2 max pooling, then a linear layer onto 10 classes.
+
+```python
+def forward(W, X):
+    windows = sliding_window_view(np.pad(X, ((0, 0), (1, 1), (1, 1))), (3, 3), axis=(1, 2))
+    z = np.einsum("nhwij,kij->nkhw", windows, W[0]) + W[1][:, None, None]
+    a = np.maximum(z, 0)
+    n, k = a.shape[:2]
+    blocks = a.reshape(n, k, 4, 2, 4, 2).transpose(0, 1, 2, 4, 3, 5).reshape(n, k, 4, 4, 4)
+    pooled = blocks.max(axis=4)
+    flat = pooled.reshape(n, -1)
+    return flat @ W[2] + W[3], (windows, z, blocks, pooled, flat)
+
+def train(seed=0, epochs=15, lr=0.2):
+    r = np.random.default_rng(seed)
+    W = [r.normal(0, 0.3, (16, 3, 3)), np.zeros(16), r.normal(0, 0.05, (256, 10)), np.zeros(10)]
+    for _ in range(epochs):
+        for rows in np.array_split(r.permutation(len(ytr)), len(ytr) // 32):
+            scores, (windows, z, blocks, pooled, flat) = forward(W, Xtr[rows])
+            P = np.exp(scores - scores.max(1, keepdims=True)); P /= P.sum(1, keepdims=True)
+            d = (P - np.eye(10)[ytr[rows]]) / len(rows)
+            dflat = d @ W[2].T
+            gW2, gb2 = flat.T @ d, d.sum(0)
+            n = len(rows)
+            winners = blocks == pooled[..., None]                       # the pixel each max came from
+            dblocks = dflat.reshape(n, 16, 4, 4, 1) * winners
+            dz = dblocks.reshape(n, 16, 4, 4, 2, 2).transpose(0, 1, 2, 4, 3, 5).reshape(n, 16, 8, 8) * (z > 0)
+            gW0 = np.einsum("nkhw,nhwij->kij", dz, windows)
+            gb0 = dz.sum((0, 2, 3))
+            for i, g in enumerate((gW0, gb0, gW2, gb2)):
+                W[i] -= lr * g
+    return W
+
+W = train()
+accuracy = lambda X, y: np.mean(forward(W, X)[0].argmax(1) == y)
+print(f"train {accuracy(Xtr, ytr):.3f}   test {accuracy(Xte, yte):.3f}")
+print("parameters:", sum(w.size for w in W))
+```
+
+```output
+train 0.989   test 0.969
+parameters: 2730
+```
+
+## Look at the mistakes
+
+```python
+pred = forward(W, Xte)[0].argmax(1)
+wrong = np.flatnonzero(pred != yte)
+print(len(wrong), "errors; first few (truth → guess):", [(int(yte[i]), int(pred[i])) for i in wrong[:5]])
+```
+
+```output
+17 errors; first few (truth → guess): [(3, 5), (7, 4), (8, 4), (7, 4), (6, 1)]
+```
+
+## The same in PyTorch
+
+```python no-run
+import torch
+from torch import nn
+from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
+
+torch.manual_seed(0)
+d = load_digits()
+X = torch.tensor(d.images / 16.0, dtype=torch.float32).unsqueeze(1)      # (N, channels, height, width)
+y = torch.tensor(d.target)
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=0)
+
+model = nn.Sequential(
+    nn.Conv2d(1, 16, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
+    nn.Conv2d(16, 32, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
+    nn.Flatten(), nn.Linear(32 * 2 * 2, 10))
+optimiser = torch.optim.AdamW(model.parameters(), lr=0.01)
+
+for epoch in range(20):
+    for rows in torch.randperm(len(ytr)).split(32):
+        loss = nn.functional.cross_entropy(model(Xtr[rows]), ytr[rows])
+        optimiser.zero_grad(); loss.backward(); optimiser.step()
+
+model.eval()
+with torch.no_grad():
+    print(f"test accuracy {(model(Xte).argmax(1) == yte).float().mean():.3f}")
+```
 
 ```text
-pipeline:   image → conv → activation → pool → (repeat) → flatten → dense → softmax
-
-flatten:    reshape a feature map (height × width × channels) into one long vector,
-            with no computation — purely bookkeeping
+test accuracy 0.978
 ```
 
-## A worked example
+## Beyond digits
 
-A 4×4 toy "corner" image, through one convolution, a ReLU, flattening, and a 2-class output layer:
+For real photographs one rarely trains from scratch: start from a pretrained network and adapt it ([[Transfer Learning and Fine-Tuning]]).
 
-```text
-image                     kernel [-1, 0, 1]     conv (valid, 2×2)
-0 0 0 0                   (per row)              1  1
-0 0 0 0                                          2  2
-0 0 1 1
-0 0 1 1
-```
+## Practise
 
-ReLU leaves this unchanged (already all positive): flattened to `(1, 1, 2, 2)`.
-
-```text
-dense layer:  W = [[0.5, −0.3, 0.2, 0.1], [−0.4, 0.6, 0.1, −0.2]]    b = (0.1, −0.1)
-
-logits = (0.5·1 − 0.3·1 + 0.2·2 + 0.1·2 + 0.1,  −0.4·1 + 0.6·1 + 0.1·2 − 0.2·2 − 0.1)
-       = (0.9, −0.1)
-
-softmax(0.9, −0.1) ≈ (0.731, 0.269)
-```
-
-The network ends up about 73% confident in the first class — a single convolution, a ReLU, and a dense layer were all it took to turn a grid of pixels into a probability for each class.
-
-## Bench
-
-```bench
-id: cnn-pipeline
-title: One tiny image, all the way to a prediction
-fallback: Step through convolution, ReLU, flattening and the final dense-plus-softmax layer on a toy image, watching the data's shape and values change at every stage.
-```
-
-**Try this**
-
-1. Step through all four stages in order and watch the shape change: 4×4 grid → 2×2 grid → length-4 vector → 2 class probabilities.
-2. Switch to a different toy image and see how the final probabilities change while the pipeline's shape stays identical.
-3. Edit the dense layer's weights and see how much they can shift the final prediction, even with the same convolution output.
-
-**What you should notice:** every stage either extracts features from spatial structure (convolution) or discards structure on purpose (flattening) — nothing in between does both at once.
-
-## Where it appears in AI
-
-* **Real image classifiers** are this exact pipeline, just with many more convolutional layers, larger images, far more classes, and architectures from [[CNN Architectures: From LeNet to ResNet]] handling the "convolve, pool, repeat" part.
-* **Transfer learning** (see [[Transfer Learning and Fine-Tuning]]) usually reuses everything up to flattening from a pretrained network, retraining only the final dense layer for a new task.
-* **The same funnel shape** — spatial processing, then flatten, then dense — appears in object detection and segmentation too, just with different output layers in place of plain classification.
-
-## Common pitfalls
-
-* **Forgetting flattening discards spatial information.** Once flattened, the dense layer has no notion of "this value was top-left" versus "this value was bottom-right" — only its position in the vector.
-* **Mismatched shapes between the last convolutional layer and the dense layer.** The flattened vector's length must exactly match the dense layer's expected input size — a frequent source of implementation errors.
-* **Assuming the pipeline must end in softmax.** Binary classification often uses a single sigmoid output instead; the "convolve, pool, flatten" part is unaffected either way.
-
-## Quick check
-
-<details><summary>1. What does "flattening" actually compute?</summary>
-Nothing — it is pure reshaping, turning a multi-dimensional feature map into a single vector with no arithmetic involved.
-</details>
-
-<details><summary>2. In the worked example, what shape is the data right before the dense layer?</summary>
-A length-4 vector (1, 1, 2, 2), flattened from the 2×2 feature map that followed the convolution and ReLU.
-</details>
-
-<details><summary>3. Why might a classifier use softmax at the end rather than stopping at the raw logits?</summary>
-Softmax turns arbitrary real-valued logits into a probability distribution — positive numbers that sum to 1 — which is both easier to interpret and what cross-entropy loss expects during training.
+<details><summary>Why does max pooling need to remember which pixel won?</summary>
+The gradient flows back only to that pixel.
 </details>
 
 ## Key terms
 
-* **Flatten:** reshaping a feature map into a single vector, with no computation.
-* **Pipeline (convolve, pool, repeat, flatten, classify):** the standard structure of a CNN image classifier.
-* **Logits:** the raw, pre-softmax scores produced by the final dense layer.
-
-## Related
-
-[[CNN Architectures: From LeNet to ResNet]] · [[Padding, Stride and Pooling]] · [[Transfer Learning and Fine-Tuning]] · [[Softmax and Cross-Entropy in Practice]]
+* **Classification head:** the final layers mapping features to classes.
