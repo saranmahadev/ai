@@ -1,97 +1,114 @@
-**Momentum** lets a walker keep some of its previous velocity, so it speeds up along steady slopes and smooths out zig-zags. **Adam** goes further: it also gives each parameter its own step size, based on how large its recent gradients have been. Together they are why modern networks train faster and more reliably than with plain gradient descent.
+Plain gradient descent forgets each gradient after using it. **Momentum** accumulates them into a velocity. **Adam** also gives every parameter its own step size.
 
 **You need:** [[Gradient Descent]], [[Learning Rate]] and [[Stochastic Gradient Descent]].
 
-## The question it answers
+## Momentum
 
-"How do I move faster along shallow directions without bouncing across steep ones?" In a long narrow valley, plain gradient descent zig-zags across the walls and creeps along the floor.
+$$v \leftarrow \beta v + g, \qquad w \leftarrow w - \eta v$$
 
-## Intuition: a heavy ball
+v is a decaying sum of past gradients. Where gradients agree it grows, up to g/(1 − β): ten times the plain step for β = 0.9. Where they alternate in sign, they cancel. That is what a narrow valley needs. (Polyak's "heavy ball", 1964.) **Nesterov** momentum evaluates the gradient slightly ahead.
 
-Momentum treats the parameters as a heavy ball rolling downhill. It builds up speed in the direction it keeps going, and side-to-side pushes that alternate in sign cancel out.
-
-```text
-velocity:   v ← β · v + g                 β ≈ 0.9 keeps 90% of the old velocity
-update:     w ← w − η · v
+```python
+v = 0.0
+for t in range(1, 41):
+    v = 0.9 * v + 1.0
+    if t in (1, 5, 10, 40):
+        print(t, round(v, 3))
 ```
 
-If the gradient stays `g = 1` step after step, the velocity climbs `1, 1.9, 2.71, 3.44, …` towards `1 / (1 − β) = 10`: ten times faster than plain descent. If it alternates `+1, −1, +1, …` the velocity stays small.
-
-## Adam: momentum plus per-parameter step sizes
-
-Adam tracks two running averages of the gradient `g`: its mean `m` (the direction) and its mean square `v` (the typical size), with bias correction for the first steps.
-
-```text
-m ← β₁ m + (1 − β₁) g          v ← β₂ v + (1 − β₂) g²        (β₁ ≈ 0.9, β₂ ≈ 0.999)
-m̂ = m / (1 − β₁ᵗ)              v̂ = v / (1 − β₂ᵗ)
-w ← w − η · m̂ / (√v̂ + ε)                                     ε ≈ 10⁻⁸ avoids dividing by zero
+```output
+1 1.0
+5 4.095
+10 6.513
+40 9.852
 ```
 
-Dividing by `√v̂` normalises each parameter's step: parameters with big, noisy gradients take smaller steps, and those with small steady gradients take relatively larger ones.
+## Building Adam
 
-## A worked example
+**1. Average the gradient** and **2. its square**, both with decaying memory:
 
-First Adam step with `g = 0.5`, `β₁ = 0.9`, `β₂ = 0.999`, starting from `m = v = 0`:
+$$m \leftarrow \beta_1 m + (1-\beta_1) g, \qquad s \leftarrow \beta_2 s + (1-\beta_2) g^2$$
 
-```text
-m = 0.1 · 0.5 = 0.05          v = 0.001 · 0.25 = 0.00025
-m̂ = 0.05 / 0.1 = 0.5          v̂ = 0.00025 / 0.001 = 0.25       √v̂ = 0.5
-step = η · 0.5 / 0.5 = η
+**3. Correct the start.** Both begin at zero. After t steps of a constant gradient, m = (1 − β₁ᵗ) g, too small by exactly that factor. So divide:
+
+$$\hat m = m/(1-\beta_1^t), \qquad \hat s = s/(1-\beta_2^t)$$
+
+**4. Step:**
+
+$$w \leftarrow w - \eta\, \hat m / (\sqrt{\hat s} + \epsilon)$$
+
+Dividing by √ŝ scales each parameter's step by its own gradient size, so a rarely or weakly pushed weight still moves. Defaults from the paper: β₁ = 0.9, β₂ = 0.999, ε = 1e-8.
+
+## Compare them
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+X = rng.normal(size=(200, 2)) * np.array([3.0, 0.5])     # two features on very different scales
+y = X @ np.array([1.0, -2.0]) + rng.normal(0, 0.1, 200)
+
+def loss(w): return float(np.mean((X @ w - y) ** 2))
+def grad(w, idx=slice(None)): return 2 * X[idx].T @ (X[idx] @ w - y[idx]) / len(y[idx])
+
+def train(method, rate, beta=0.9, steps=100):
+    w, v, m, s = np.zeros(2), 0, 0, 0
+    history = []
+    for t in range(1, steps + 1):
+        history.append(loss(w))
+        g = grad(w)
+        if method == "gd":
+            step = g
+        elif method == "momentum":
+            v = beta * v + g
+            step = v
+        else:
+            m, s = 0.9 * m + 0.1 * g, 0.999 * s + 0.001 * g ** 2
+            step = (m / (1 - 0.9 ** t)) / (np.sqrt(s / (1 - 0.999 ** t)) + 1e-8)
+        w = w - rate * step
+    return history
+
+# gd and momentum use the best settings known for a quadratic with this curvature
+for method, rate, beta in (("gd", 0.111, 0), ("momentum", 0.167, 0.5), ("adam", 0.2, 0.9)):
+    h = train(method, rate, beta)
+    print(f"{method:9} loss at step 10: {h[9]:8.4f}   30: {h[29]:8.4f}   100: {h[99]:8.4f}")
 ```
 
-So the first Adam step is about `η` in size whatever the gradient's scale: it is close to `η · sign(g)`. That scale-invariance makes Adam forgiving about how gradients are scaled, and it is why many people start with Adam at `η = 0.001`.
+```output
+gd        loss at step 10:   2.8885   30:   0.2204   100:   0.0099
+momentum  loss at step 10:   4.0215   30:   0.0098   100:   0.0098
+adam      loss at step 10:   1.2317   30:   0.0458   100:   0.0100
+```
 
-## Bench
+![Loss against step on a log scale for gradient descent, momentum and Adam.](_figures/curves.svg)
+
+Here momentum with well-chosen settings finishes first. For a quadratic with condition number κ, the best plain descent shrinks the error by (κ − 1)/(κ + 1) per step, and the best momentum by (√κ − 1)/(√κ + 1): with κ = 34.5 that is 0.94 against 0.71. Adam, untuned, ripples. A different rate or problem can change the order.
 
 ```bench
 id: optimizer-race
 title: Race the optimisers
-fallback: Plain gradient descent, momentum and Adam start from the same point on a narrow valley; sliders set the learning rates and the momentum, and a step slider shows how far each has travelled, with paths drawn on a contour map.
+fallback: Run plain gradient descent, momentum and Adam on the same surface and compare their paths.
 ```
 
-**Try this**
+## AdamW
 
-1. Advance 30 steps and compare the three paths.
-2. Raise the momentum and watch it overshoot, then settle.
-3. Change the terrain to a round bowl and compare.
-4. Change Adam's learning rate.
+Adding λ‖w‖² to the loss puts the penalty through Adam's rescaling, which weakens it for some weights. **AdamW** instead shrinks the weights directly, beside the Adam step. It is the usual choice for transformers.
 
-**What you should notice:** plain descent zig-zags in the valley, momentum builds speed along it, and Adam takes steps of a steady size.
+## Caveats
 
-## Where it appears in AI
+Adam is not guaranteed to converge (Reddi and others showed a counterexample in 2018), and well-tuned SGD with momentum sometimes generalises better.
 
-* **Adam and AdamW** are the default optimisers for most deep-learning models, including Transformers.
-* **SGD with momentum** remains common in computer vision.
-* **Learning-rate schedules** are usually combined with these optimisers.
+## Sources
 
-## Common pitfalls
+* Diederik Kingma and Jimmy Ba, [Adam: a method for stochastic optimization](https://arxiv.org/abs/1412.6980), 2014.
+* Ilya Loshchilov and Frank Hutter, [Decoupled weight decay regularization](https://arxiv.org/abs/1711.05101), 2017.
 
-* **Momentum too high** overshoots and oscillates.
-* **Assuming Adam removes the need to tune η.** It is more forgiving, not free.
-* **Forgetting the bias correction** in a hand-written version.
-* **Dividing by a tiny `√v̂`** without `ε`.
+## Practise
 
-## Quick check
-
-<details><summary>1. With β = 0.9 and constant gradient 2, what velocity does momentum approach?</summary>
-2 / (1 − 0.9) = 20.
-</details>
-
-<details><summary>2. What does Adam divide the step by?</summary>
-√v̂, the typical size of recent gradients.
-</details>
-
-<details><summary>3. What does momentum do to alternating +1, −1 gradients?</summary>
-Largely cancels them, so the velocity stays small.
+<details><summary>What is Adam's very first step, in size?</summary>
+About η in every coordinate, whatever the gradient's size, since m̂ / √ŝ is ±1.
 </details>
 
 ## Key terms
 
-* **Momentum:** keeping a running velocity of past gradients.
-* **Adam:** an optimiser with momentum and per-parameter step sizes.
-* **Bias correction:** rescaling early running averages.
-* **Adaptive learning rate:** a step size adjusted per parameter.
-
-## Related
-
-[[Gradient Descent]] · [[Learning Rate]] · [[Stochastic Gradient Descent]] · [[Sequences and Series]] · [[Backpropagation by Hand]]
+* **Momentum:** a decaying sum of past gradients.
+* **Bias correction:** undoing the pull of the zero start.

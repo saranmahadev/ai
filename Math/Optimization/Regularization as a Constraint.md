@@ -1,92 +1,74 @@
-**Regularization** keeps a model from fitting noise by discouraging large weights: add a penalty such as `λ‖w‖²` to the loss. Equivalently, you can require the weights to stay inside a small region, and the *shape* of that region (round for L2, diamond for L1) decides whether the answer has small weights or exactly zero weights.
+**Regularisation** discourages large weights, either by adding a penalty or by limiting the weights to a region. The two are the same thing seen twice.
 
 **You need:** [[Norms and Distance]], [[Constraints and Lagrange Multipliers]] and [[Loss Functions]].
 
-## The question it answers
+## Two forms
 
-"How do I stop a flexible model from memorising the training data?" A model with huge weights can bend to hit every noisy point. Limiting the weights limits how wiggly it can get.
+Minimise L(w) + λR(w), or minimise L(w) subject to R(w) ≤ t. λ is the multiplier for the limit t: a larger λ means a smaller region.
 
-## Intuition: two views of the same idea
+## Why L1 gives zeros
 
-**Penalty view:** minimise `loss(w) + λ · size(w)`. A larger `λ` charges more for big weights.
+![Loss contours meeting a circular region at a point with both weights non-zero, and a diamond region at a corner where one weight is zero.](_figures/l1-l2.svg)
 
-**Constraint view:** minimise `loss(w)` but only over weights with `size(w) ≤ r`. A smaller `r` is a tighter leash.
-
-The two are linked by a Lagrange multiplier ([[Constraints and Lagrange Multipliers]]): each penalty strength `λ` corresponds to some radius `r`.
-
-```text
-L2 (ridge):   size(w) = ‖w‖₂² = w₁² + w₂² + …      the allowed region is a ball (a circle)
-L1 (lasso):   size(w) = ‖w‖₁  = |w₁| + |w₂| + …    the allowed region is a diamond
-```
-
-The best allowed point is where the loss contours first touch the region. The **circle** has no corners, so it touches anywhere and simply shrinks the weights. The **diamond** has corners on the axes, and contours tend to touch at a corner, where one weight is **exactly zero**: L1 gives sparse models that select features.
-
-## A worked example
-
-The unconstrained best weights are `(3, 1)` (loss `(w₁ − 3)² + (w₂ − 1)²`).
-
-```text
-L2 penalty λ = 0.5 (ridge):   w = (3, 1) / (1 + λ) = (2, 0.667)      both shrink
-L2 constraint ‖w‖ ≤ 2:       w = 2 · (3, 1) / √10 = (1.897, 0.632)   loss 1.351
-L1 constraint |w₁| + |w₂| ≤ 2: w = (2, 0)                            loss 2.0; w₂ is exactly 0
-```
-
-The last case lands on the corner of the diamond, zeroing the second weight. That is why L1 regularisation (lasso) performs feature selection, while L2 (ridge, "weight decay") just shrinks every weight a little.
-
-The price of regularisation is a small increase in training loss (here 1.351 or 2.0 instead of 0); the hope is a larger drop in error on new data (see [[Overfitting in Statistics]]).
-
-## Bench
+A diamond has corners on the axes, and growing contours often hit a corner first. A circle has none.
 
 ```bench
 id: penalty-circle
 title: The leash on the weights
-fallback: A contour map of a loss centred on the best unconstrained weights; choose an L1 diamond or an L2 circle, set its radius, and the bench marks the best allowed point, reports the weights and the loss, and shows when a weight becomes exactly zero.
+fallback: Change the penalty strength and watch the solution move for round and diamond-shaped limits.
 ```
 
-**Try this**
+## In one dimension
 
-1. Start with L2 and shrink the radius. How do both weights move?
-2. Switch to L1 and shrink the radius. What happens to the second weight?
-3. Move the unconstrained optimum and watch the solution follow.
-4. Make the radius larger than the optimum: what changes?
+For (w − a)² plus a penalty, set the derivative to zero.
 
-**What you should notice:** L2 shrinks both weights smoothly, while L1 pushes one to exactly zero once the region is small enough.
+* **L2** (λw²): w = a/(1 + λ). Shrinks in proportion, never to zero.
+* **L1** (λ\|w\|): w = sign(a)·max(\|a\| − λ/2, 0). Subtracts a fixed amount and stops at zero (**soft thresholding**).
 
-## Where it appears in AI
+```python
+import numpy as np
+a = np.array([3.0, 1.0, 0.4, -0.2])
+lam = 1.0
+print("L2", a / (1 + lam))
+print("L1", np.sign(a) * np.maximum(np.abs(a) - lam / 2, 0) + 0.0)
+```
 
-* **Weight decay** (L2) is standard in training networks.
-* **Lasso** (L1) selects features in linear models.
-* **Dropout, early stopping and data augmentation** are related ways to limit complexity.
-* **Bayesian view:** an L2 penalty corresponds to a Gaussian prior on the weights.
+```output
+L2 [ 1.5  0.5  0.2 -0.1]
+L1 [2.5 0.5 0.  0. ]
+```
 
-## Common pitfalls
+## On data
 
-* **Setting λ too large,** underfitting.
-* **Penalising the bias term** without thought.
-* **Forgetting to scale features,** since the penalty depends on weight size.
-* **Assuming L1 and L2 solutions look alike.**
+Two nearly identical features let the weights run to large opposite values. A small penalty prevents it.
 
-## Quick check
+```python
+rng = np.random.default_rng(0)
+x1 = rng.normal(size=30)
+X = np.column_stack([x1, x1 + rng.normal(0, 0.01, 30)])
+y = x1 + rng.normal(0, 0.3, 30)
+for lam in (0.0, 0.1, 10.0):
+    w = np.linalg.solve(X.T @ X + lam * np.eye(2), X.T @ y)
+    print(lam, np.round(w, 2))
+```
 
-<details><summary>1. Which regularisation can give exactly zero weights?</summary>
-L1.
-</details>
+```output
+0.0 [-6.53  7.59]
+0.1 [0.43 0.6 ]
+10.0 [0.41 0.41]
+```
 
-<details><summary>2. Ridge with λ = 1 and unconstrained best weights (4, 2): what are the new weights?</summary>
-(4, 2) / (1 + 1) = (2, 1).
-</details>
+## Practicalities
 
-<details><summary>3. What shape is the L1 constraint region in 2D?</summary>
-A diamond.
+Scale features first, or the penalty falls unevenly. Usually leave the intercept out. Choose λ on held-out data. L2 is **ridge** (and weight decay); L1 is the **lasso** (Tibshirani, 1996).
+
+## Practise
+
+<details><summary>Which would you use to select a few features from thousands?</summary>
+L1, or a mix of the two (elastic net).
 </details>
 
 ## Key terms
 
-* **Regularization:** limiting model complexity to reduce overfitting.
-* **L2 / ridge / weight decay:** penalising squared weights.
-* **L1 / lasso:** penalising absolute weights.
-* **Sparse:** having many exactly-zero entries.
-
-## Related
-
-[[Norms and Distance]] · [[Constraints and Lagrange Multipliers]] · [[Loss Functions]] · [[Overfitting in Statistics]] · [[Bias, Variance and the Whole Picture]]
+* **Ridge:** L2-penalised least squares.
+* **Lasso:** L1-penalised least squares.
