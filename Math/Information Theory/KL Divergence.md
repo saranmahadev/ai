@@ -1,90 +1,78 @@
-The **KL divergence** `D(p ‖ q) = Σ p log(p / q)` measures how much extra surprise you incur by believing distribution `q` when the truth is `p`. It is zero only when the two agree, positive otherwise, and **not symmetric**: the divergence from `p` to `q` differs from the divergence from `q` to `p`.
+The **Kullback–Leibler divergence** D(p‖q) is the extra surprise you pay for believing q when the truth is p. It is what remains of cross-entropy after removing what cannot be avoided.
 
 **You need:** [[Cross-Entropy]] and [[Entropy]].
 
-## The question it answers
+## The decomposition
 
-"How different are two distributions?" It is the standard way to say how far a model's predictions are from the truth, or how far a learned distribution has moved from a prior.
+$$D(p\,\|\,q) = \sum p \log\frac{p}{q} = \underbrace{-\sum p\log q}_{H(p,q)} - \underbrace{\left(-\sum p\log p\right)}_{H(p)}$$
 
-## Intuition: the price of a wrong belief
+so **cross-entropy = entropy + KL**. In training, H(p) depends only on the data, so minimising cross-entropy **is** minimising KL.
 
-Cross-entropy is the surprise you actually experience; entropy is the least it could be. Their gap is the KL divergence:
-
-```text
-D(p ‖ q) = Σ p(x) · log₂( p(x) / q(x) ) = H(p, q) − H(p)
-D(p ‖ q) ≥ 0,   and  D(p ‖ q) = 0  ⇔  p = q
+```python
+import numpy as np
+p, q = np.array([0.7, 0.2, 0.1]), np.array([0.5, 0.3, 0.2])
+H, CE = -(p * np.log2(p)).sum(), -(p * np.log2(q)).sum()
+KL = (p * np.log2(p / q)).sum()
+print(round(float(H), 4), "+", round(float(KL), 4), "=", round(float(CE), 4))
 ```
 
-Because training a model with cross-entropy changes only `q`, and `H(p)` is a constant of the data, **minimising cross-entropy is the same as minimising KL divergence** from the data distribution to the model.
+```output
+1.1568 + 0.1228 = 1.2796
+```
+
+## Never negative
+
+For x > 0, ln x ≤ x − 1. Apply it to x = q/p:
+
+$$-D(p\|q) = \sum p \ln\frac{q}{p} \le \sum p\left(\frac{q}{p} - 1\right) = \sum q - \sum p = 0$$
+
+with equality only when q = p.
 
 ## Not a distance
 
-KL divergence is asymmetric: `D(p ‖ q) ≠ D(q ‖ p)`, and it does not satisfy the triangle inequality, so it is a *divergence*, not a distance. It blows up if `q(x) = 0` where `p(x) > 0`: believing something impossible that happens costs infinite surprise.
+D(p‖q) and D(q‖p) differ. If q gives zero probability to something p can produce, D(p‖q) is infinite.
 
-## A worked example
-
-`p = (0.5, 0.5)` (truth) and `q = (0.9, 0.1)` (belief):
-
-```text
-D(p ‖ q) = 0.5·log₂(0.5/0.9) + 0.5·log₂(0.5/0.1)
-         = 0.5 × (−0.848) + 0.5 × 2.322 = 0.737 bits
-D(q ‖ p) = 0.9·log₂(0.9/0.5) + 0.1·log₂(0.1/0.5)
-         = 0.9 × 0.848 + 0.1 × (−2.322) = 0.531 bits
+```python
+def kl(a, b): return float(np.sum(a * np.log2(a / b)))
+a, b = np.array([0.98, 0.01, 0.01]), np.array([1 / 3, 1 / 3, 1 / 3])
+print(round(kl(a, b), 3), round(kl(b, a), 3))
 ```
 
-The two directions differ (0.737 versus 0.531). Direction matters: `D(p ‖ q)` punishes a model for missing where the truth puts probability; `D(q ‖ p)` punishes it for putting probability where the truth does not.
-
-## Bench
+```output
+1.424 2.854
+```
 
 ```bench
 id: kl-match
 title: Match one distribution to another
-fallback: Sliders set a target distribution and a predicted distribution over three outcomes; the bench shows both as bars and reports the KL divergence in both directions, so you can drive it to zero by matching them.
+fallback: Adjust a distribution to match a target and watch the two divergences, which differ.
 ```
 
-**Try this**
+## Direction changes behaviour
 
-1. Match the prediction to the target and read the divergence.
-2. Move one outcome's probability toward zero where the target has mass.
-3. Compare D(p‖q) with D(q‖p).
-4. Find a pair where they differ a lot.
+Fit a single bell curve to a two-humped target.
 
-**What you should notice:** the divergence is zero only for a perfect match, it is not symmetric, and it grows sharply as the prediction assigns near-zero probability to something that can happen.
+![A two-humped target with two fitted bell curves: the forward fit is wide and covers both humps, the reverse fit is narrow and sits on one hump.](_figures/forward-reverse.svg)
 
-## Where it appears in AI
+* **Forward**, D(p‖q): punished for missing anything p does, so q **covers** everything, including the empty middle.
+* **Reverse**, D(q‖p): punished for putting mass where p has none, so q picks **one hump**.
 
-* **Training classifiers and language models** minimises the KL from data to model (via cross-entropy).
-* **Variational autoencoders and RL policies** use KL as a regulariser to keep a distribution near a reference.
-* **Model comparison and distillation** measure how different two models' outputs are.
+Maximum likelihood uses the forward direction; variational inference uses the reverse.
 
-## Common pitfalls
+## For two Gaussians
 
-* **Treating it as symmetric or as a distance.**
-* **Zero probabilities:** infinite divergence when `q` rules out something `p` allows.
-* **Swapping the arguments** unknowingly (frameworks differ).
-* **Mixing bits and nats.**
+Against a standard normal:
 
-## Quick check
+$$D\big(\mathcal N(\mu,\sigma^2)\,\|\,\mathcal N(0,1)\big) = \tfrac12\left(\mu^2+\sigma^2-1-\ln\sigma^2\right)$$
 
-<details><summary>1. What is D(p ‖ p)?</summary>
-0.
-</details>
+This term appears in every variational autoencoder.
 
-<details><summary>2. Is D(p ‖ q) always equal to D(q ‖ p)?</summary>
-No.
-</details>
+## Practise
 
-<details><summary>3. Cross-entropy is 1.7 bits and the true entropy is 1.0. What is the KL?</summary>
-0.7 bits.
+<details><summary>What is D(p‖p)?</summary>
+Zero.
 </details>
 
 ## Key terms
 
-* **KL divergence:** the extra surprise from using `q` instead of `p`.
-* **Divergence:** a non-negative measure of difference that need not be symmetric.
-* **Relative entropy:** another name for KL divergence.
-* **Regulariser:** a penalty term such as a KL to a reference.
-
-## Related
-
-[[Cross-Entropy]] · [[Entropy]] · [[Mutual Information]] · [[Loss Functions]] · [[Bayesian vs Frequentist]]
+* **KL divergence:** expected extra surprise from using the wrong distribution.

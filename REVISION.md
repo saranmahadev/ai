@@ -22,7 +22,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Calculus
 - [x] Probability
 - [x] Statistics
-- [ ] Information Theory
+- [x] Information Theory
 - [ ] Optimization
 - [ ] Numerical Computing
 - [ ] Math in AI

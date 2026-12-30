@@ -1,97 +1,74 @@
-**Mutual information** `I(X; Y)` measures how much knowing one variable reduces your uncertainty about the other. It is zero when the variables are independent and larger the more they depend on each other, in any way, not just linearly. In decision trees the same quantity is called **information gain**.
+**Mutual information** I(X; Y) is how much knowing one variable reduces uncertainty about the other. Unlike correlation, it detects any kind of dependence.
 
 **You need:** [[Joint and Conditional Entropy]], [[KL Divergence]] and [[Independence]].
 
-## The question it answers
+## Three equal forms
 
-"How much does X tell me about Y?" Unlike correlation, it also catches curved and complicated relationships, which makes it useful for choosing informative features.
+$$I(X;Y) = H(Y) - H(Y\mid X) = H(X) + H(Y) - H(X,Y) = D\big(p(x,y)\,\|\,p(x)p(y)\big)$$
 
-## Intuition: uncertainty saved
+The last shows it is symmetric, never negative, and zero exactly when the two are independent.
 
-Start with the uncertainty of `Y` alone, `H(Y)`. Learn `X`, and the remaining uncertainty is `H(Y | X)`. The **saving** is the mutual information:
+```python
+import numpy as np
+def H(p):
+    p = np.asarray(p, float).ravel()
+    p = p[p > 0]
+    return float(-(p * np.log2(p)).sum())
+def MI(J): return H(J.sum(axis=1)) + H(J.sum(axis=0)) - H(J)
 
-```text
-I(X; Y) = H(Y) − H(Y | X) = H(X) + H(Y) − H(X, Y)
-        = D( p(x, y) ‖ p(x) p(y) )
+print(round(MI(np.array([[0.30, 0.20], [0.05, 0.45]])), 4))
+print(round(MI(np.outer([0.5, 0.5], [0.35, 0.65])), 4) + 0.0)
 ```
 
-The last form says: mutual information is the KL divergence between the true joint distribution and the one you would have if `X` and `Y` were independent. Zero divergence means independent.
-
-```text
-I(X; Y) ≥ 0        I(X; Y) = 0 ⇔ X and Y are independent        I(X; Y) = I(Y; X)   (symmetric)
+```output
+0.2141
+0.0
 ```
 
-## A worked example
+## Where correlation sees nothing
 
-Take the joint table from [[Joint and Conditional Entropy]] (rain and heavy traffic): `H(X) = 1`, `H(Y) = 0.971`, `H(X, Y) = 1.846`.
-
-```text
-I(X; Y) = 1 + 0.971 − 1.846 = 0.125 bits
+```python
+J = np.zeros((3, 2))                 # x in {-1, 0, 1}, y = x squared
+J[0, 1] = J[1, 0] = J[2, 1] = 1 / 3
+x, y = np.array([-1, 0, 1]), np.array([0, 1])
+cov = x @ J @ y - (x @ J.sum(axis=1)) * (y @ J.sum(axis=0))
+print(round(float(cov), 6) + 0.0, round(MI(J), 4))
 ```
 
-Knowing whether it rained saves about 0.125 bits of uncertainty about traffic: a modest but real dependence. If instead the table were independent (every cell the product of its marginals), the joint entropy would equal `H(X) + H(Y)` and `I = 0`.
-
-**Information gain in a decision tree:** suppose 10 examples are 5 positive, 5 negative (entropy 1 bit). A feature splits them into a group of 4 with 4 positives (entropy 0) and a group of 6 with 1 positive and 5 negatives (entropy `−(1/6·log₂ 1/6 + 5/6·log₂ 5/6) = 0.650`).
-
-```text
-average entropy after the split = 0.4 × 0 + 0.6 × 0.650 = 0.390
-information gain = 1 − 0.390 = 0.610 bits
+```output
+0.0 0.9183
 ```
 
-The tree prefers splits with the largest gain.
+## Information gain
 
-## Bench
+A decision tree chooses the question with the most mutual information with the label.
 
-```bench
-id: dependence-meter
-title: How much does X tell you about Y?
-fallback: Sliders set a two-by-two joint table; the bench shows the entropies, the mutual information and a meter comparing it with the largest value possible, and it reports when the variables are independent.
+```python
+# rows: has the word "prize" (yes, no); columns: spam, not spam  (counts out of 100)
+prize = np.array([[30, 2], [10, 58]]) / 100
+long_message = np.array([[22, 33], [18, 27]]) / 100
+print(round(MI(prize), 3), round(MI(long_message), 3) + 0.0)
 ```
 
-**Try this**
+```output
+0.453 0.0
+```
 
-1. Make X and Y independent and read the mutual information.
-2. Make them strongly linked.
-3. Make Y determined by X and compare with H(Y).
-4. Compare the mutual information with how the table looks.
+## Processing cannot add information
 
-**What you should notice:** mutual information is zero exactly at independence, and it can never exceed the smaller of the two entropies.
+If Z is computed from Y alone, then I(X; Z) ≤ I(X; Y) (the **data processing inequality**). No layer can create information about the input's cause; it can only keep or discard it, or make it easier to use.
 
-## Where it appears in AI
+## Estimating it
 
-* **Decision trees** pick splits by information gain.
-* **Feature selection** ranks features by mutual information with the label.
-* **Representation learning** maximises information between a representation and the data.
-* **Fairness and privacy** measure how much a prediction reveals about a protected attribute.
+For tables, counting works. For continuous or high-dimensional data it is notoriously hard. Contrastive methods such as InfoNCE maximise a lower bound on it.
 
-## Common pitfalls
+## Practise
 
-* **Confusing it with correlation.** It also detects non-linear dependence.
-* **Estimating it from little data:** small samples give biased values.
-* **Assuming a large value means causation.**
-* **Comparing values across different variable sizes** without care.
-
-## Quick check
-
-<details><summary>1. What is I(X; Y) if X and Y are independent?</summary>
-0.
-</details>
-
-<details><summary>2. H(Y) = 1.0 and H(Y | X) = 0.4. What is I(X; Y)?</summary>
-0.6 bits.
-</details>
-
-<details><summary>3. Is I(X; Y) equal to I(Y; X)?</summary>
-Yes.
+<details><summary>What is I(X; X)?</summary>
+H(X).
 </details>
 
 ## Key terms
 
 * **Mutual information:** the reduction in uncertainty about one variable from knowing another.
-* **Information gain:** the same quantity, used to score decision-tree splits.
-* **Independence:** the case where mutual information is zero.
-* **Symmetric:** the same in both directions.
-
-## Related
-
-[[Joint and Conditional Entropy]] · [[KL Divergence]] · [[Independence]] · [[Covariance and Correlation]] · [[Entropy]]
+* **Information gain:** the same quantity, used to choose a split.
