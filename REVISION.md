@@ -37,7 +37,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Evaluation
 - [x] Unsupervised Learning
 - [x] Bias, Fairness and Failure
-- [ ] Reinforcement Learning Basics
+- [x] Reinforcement Learning Basics
 - [ ] Machine Learning in Practice
 
 ## Deep Learning

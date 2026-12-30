@@ -3,6 +3,7 @@ Some problems come with no answer key, only a score after the fact. Reinforcemen
 Topics in this section:
 
 * [[Rewards, States and Policies]]: return, discounting and policies.
+* [[Markov Decision Processes]]: the formal problem behind it all.
 * [[Value Functions]]: how good is it to be here?
 * [[Bandits and Exploration]]: try new things or stick with what works.
 * [[Q-Learning]]: learning action values from experience.

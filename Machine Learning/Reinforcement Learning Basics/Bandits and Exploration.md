@@ -1,94 +1,66 @@
-The simplest reinforcement problem has no states: several slot machines ("arms") with unknown average payouts, and you choose one each time. To earn the most you must both **exploit** what looks best and **explore** the others in case you are wrong. Too little exploration locks you into a mediocre arm; too much wastes pulls.
+Several slot machines, each paying at an unknown rate. Pull the one that looks best, or try another in case you are wrong? This is **exploration against exploitation** with everything else stripped away.
 
 **You need:** [[Rewards, States and Policies]], [[Law of Large Numbers]] and [[Expectation]].
 
-## The question it answers
+## Three strategies
 
-"Do I keep doing what has worked, or try something new?" Every learning system that acts (recommenders, ads, experiments, drug trials) faces this trade-off.
+* **ε-greedy:** usually the best so far, with probability ε a random one.
+* **UCB** (Auer and others, 2002): best average plus a bonus for being little tried.
+* **Thompson sampling** (1933): sample a plausible rate for each arm from your beliefs and pull the winner.
 
-## Intuition: the restaurant problem
+```python
+import numpy as np
+rates = np.array([0.45, 0.55, 0.60])
 
-You have eaten at one restaurant four times and it was fine. Do you go again, or try a new place that might be better or worse? Only by trying it can you find out, but each try costs a good meal if it is bad. Early on, exploring is cheap relative to what you might learn; later, when you are fairly sure, it is expensive.
+def play(choose, steps=2000, seed=0):
+    r = np.random.default_rng(seed)
+    n, wins = np.zeros(3), np.zeros(3)
+    regret = 0.0
+    for t in range(1, steps + 1):
+        a = choose(r, n, wins, t)
+        wins[a] += r.random() < rates[a]
+        n[a] += 1
+        regret += rates.max() - rates[a]
+    return regret
 
-## Definitions
+def greedy(eps):
+    return lambda r, n, w, t: int(r.integers(3)) if r.random() < eps else int(np.argmax(w / np.maximum(n, 1)))
 
-```text
-arm a          an action with unknown average reward μₐ
-estimate Qₐ    the average reward seen so far from arm a:  Qₐ ← Qₐ + (reward − Qₐ) / n
-ε-greedy       with probability 1 − ε pull the arm with the highest Qₐ (exploit)
-               with probability ε pull a random arm (explore)
-regret         the reward lost compared with always pulling the best arm
-other rules    optimistic starts, upper confidence bounds (UCB), Thompson sampling
+strategies = {
+    "greedy": greedy(0.0),
+    "ε = 0.1": greedy(0.1),
+    "UCB": lambda r, n, w, t: int(np.argmin(n)) if n.min() == 0 else int(np.argmax(w / n + np.sqrt(2 * np.log(t) / n))),
+    "Thompson": lambda r, n, w, t: int(np.argmax(r.beta(w + 1, n - w + 1))),
+}
+for name, s in strategies.items():
+    print(f"{name:9} average regret {np.mean([play(s, seed=k) for k in range(50)]):6.1f}")
 ```
 
-By the law of large numbers, estimates approach the true averages only for arms you keep pulling. A pure greedy agent (ε = 0) may never revisit an arm that was unlucky early.
-
-## A worked example
-
-A five-armed bandit; each arm's true average is drawn at random from a standard normal, and each pull pays that average plus noise of spread 1. The best arm averages about 1.16 across random draws of the arms. Average reward over 200 runs of 500 pulls:
-
-```text
-ε        first 50 pulls    last 100 pulls
-0            0.830              0.937
-0.01         0.835              1.028
-0.1          0.803              1.042
-0.3          0.664              0.827
+```output
+greedy    average regret  300.0
+ε = 0.1   average regret   44.8
+UCB       average regret   63.4
+Thompson  average regret   30.1
 ```
 
-Greedy (ε = 0) does as well as any in the first 50 pulls (it has little to lose yet), but it stalls at 0.94 because it often locks onto the wrong arm. A little exploration (0.01 to 0.1) wins by the end: about 1.03–1.04. Too much (0.3) keeps wasting a third of its pulls on random arms and finishes lowest at 0.83. None reaches the ideal 1.16, which needs knowing the best arm in advance.
-
-## Bench
+**Regret** is the reward lost by not always pulling the best arm. Never exploring can lock onto a poor arm for good.
 
 ```bench
 id: bandit-explore
-title: Explore or exploit?
-fallback: Average reward over time on a five-armed bandit for four exploration rates, averaged over 200 runs; a slider highlights one rate and the bench shows its early and late average reward next to the best possible.
+title: Explore or exploit
+fallback: Change the exploration rate and watch average reward.
 ```
 
-**Try this**
+## Where it is used
 
-1. Highlight ε = 0 and read the first-50 and last-100 averages.
-2. Move through ε = 0.01, 0.1 and 0.3.
-3. Find which rate is best early and which is best late.
-4. Compare each with the best possible.
+Choosing which headline, advert or treatment to show while learning which works (**adaptive testing**). Adding the situation (who the visitor is) gives a **contextual bandit**.
 
-**What you should notice:** the greedy agent starts as well as any but stops improving, moderate exploration wins over a long run, and heavy exploration is a constant tax.
+## Practise
 
-## Where it appears in AI
-
-* **A/B and multi-armed tests** in products.
-* **Recommenders and ad placement,** which must keep trying new items.
-* **Reinforcement learning:** exploration strategies in every agent (see [[Q-Learning]]).
-* **Language model training tricks** that sample rather than always taking the top choice.
-
-## Common pitfalls
-
-* **Never exploring,** so early luck decides everything.
-* **Exploring at a fixed rate forever,** when exploration should shrink as knowledge grows.
-* **Judging arms from very few pulls.**
-* **Non-stationary worlds,** where old averages mislead and estimates must keep updating.
-
-## Quick check
-
-<details><summary>1. What does ε-greedy do with probability ε?</summary>
-Pulls a random arm (explores).
-</details>
-
-<details><summary>2. Why can a purely greedy agent get stuck?</summary>
-An arm that was unlucky early may never be tried again, so its true value is never learned.
-</details>
-
-<details><summary>3. What is regret?</summary>
-The reward lost compared with always choosing the best arm.
+<details><summary>Why does a fixed ε keep losing forever?</summary>
+It keeps pulling poor arms at a constant rate.
 </details>
 
 ## Key terms
 
-* **Exploration:** trying options to learn about them.
-* **Exploitation:** choosing what currently looks best.
-* **ε-greedy:** exploring at random with probability ε.
-* **Regret:** the cumulative reward lost against the best fixed choice.
-
-## Related
-
-[[Expectation]] · [[Law of Large Numbers]] · [[Rewards, States and Policies]] · [[Q-Learning]] · [[Hypothesis Testing and P-values]]
+* **Regret:** shortfall compared with the best choice.
