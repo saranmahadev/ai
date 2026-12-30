@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rules vs Learning — AI Base</title>
-<meta name="description" content="There are two ways to make a machine behave well: write the rules by hand, or show it examples and let it work the rules out. Hand-written rules are clear but brittle.">
+<meta name="description" content="There are two ways to make a computer do something. You can write down the steps, or you can give it examples and let it find the steps.">
 <meta name="theme-color" content="#fbf6ec">
 <link rel="canonical" href="https://ai.saranmahadev.in/fundamentals/rules-vs-learning/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="AI Base">
 <meta property="og:title" content="Rules vs Learning — AI Base">
-<meta property="og:description" content="There are two ways to make a machine behave well: write the rules by hand, or show it examples and let it work the rules out. Hand-written rules are clear but brittle.">
+<meta property="og:description" content="There are two ways to make a computer do something. You can write down the steps, or you can give it examples and let it find the steps.">
 <meta property="og:url" content="https://ai.saranmahadev.in/fundamentals/rules-vs-learning/">
 <meta property="og:image" content="https://ai.saranmahadev.in/og.png">
 <meta property="og:image:width" content="1200">
@@ -21,8 +21,8 @@
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/styles.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Curriculum","item":"https://ai.saranmahadev.in/"},{"@type":"ListItem","position":2,"name":"AI Fundamentals","item":"https://ai.saranmahadev.in/fundamentals/"},{"@type":"ListItem","position":3,"name":"What Is AI","item":"https://ai.saranmahadev.in/fundamentals/what-is-ai/"},{"@type":"ListItem","position":4,"name":"Rules vs Learning","item":"https://ai.saranmahadev.in/fundamentals/rules-vs-learning/"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Rules vs Learning","description":"There are two ways to make a machine behave well: write the rules by hand, or show it examples and let it work the rules out. Hand-written rules are clear but brittle.","url":"https://ai.saranmahadev.in/fundamentals/rules-vs-learning/","isPartOf":{"@type":"Course","name":"AI Fundamentals","url":"https://ai.saranmahadev.in/fundamentals/"},"publisher":{"@type":"Organization","name":"AI Base","url":"https://ai.saranmahadev.in"}}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why do spammers make a fixed set of rules stop working?","acceptedAnswer":{"@type":"Answer","text":"They see which words are blocked and switch to others. The rules must be rewritten by hand, again and again."}},{"@type":"Question","name":"A word appears in 30 of 100 spam emails and 2 of 100 normal emails. How much more common is it in spam?","acceptedAnswer":{"@type":"Answer","text":"15 times more common (30 ÷ 2), which makes it a strong clue for spam."}},{"@type":"Question","name":"Name a situation where hand-written rules are the better choice.","acceptedAnswer":{"@type":"Answer","text":"When the cases are few and clear, or when each decision must be explained and audited. A safety limit such as \"never allow a negative balance\" is one."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Rules vs Learning","description":"There are two ways to make a computer do something. You can write down the steps, or you can give it examples and let it find the steps.","url":"https://ai.saranmahadev.in/fundamentals/rules-vs-learning/","isPartOf":{"@type":"Course","name":"AI Fundamentals","url":"https://ai.saranmahadev.in/fundamentals/"},"publisher":{"@type":"Organization","name":"AI Base","url":"https://ai.saranmahadev.in"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"A bank must block any payment to a sanctioned account. Rules or learning?","acceptedAnswer":{"@type":"Answer","text":"Rules. The requirement is exact and must always hold. A learned model might additionally flag suspicious payments that no rule describes."}},{"@type":"Question","name":"Why can you recognise a friend's face but not write a program for it by hand?","acceptedAnswer":{"@type":"Answer","text":"You can do it without being able to state how. Learning from examples does not require anyone to state the rule."}}]}</script>
 </head>
 <body data-section="curriculum">
 <a class="skip" href="#view">Skip to content</a>
@@ -43,110 +43,92 @@
         <div class="side-head">
           <a class="side-course" href="/fundamentals/">AI Fundamentals · Chapter 01</a>
           <a class="side-chapter" href="/fundamentals/what-is-ai/">What Is AI</a>
-          <span class="side-count">5 lessons</span>
+          <span class="side-count">12 lessons</span>
         </div>
-        <ol><li><a href="/fundamentals/what-counts-as-ai/">What Counts as AI</a></li><li><a href="/fundamentals/ai-ml-dl-and-generative-ai/">AI, ML, DL and Generative AI</a></li><li><a href="/fundamentals/rules-vs-learning/" aria-current="page">Rules vs Learning</a></li><li><a href="/fundamentals/narrow-general-and-super-ai/">Narrow, General and Super AI</a></li><li><a href="/fundamentals/a-short-history-of-ai/">A Short History of AI</a></li></ol>
+        <ol><li><a href="/fundamentals/what-counts-as-ai/">What Counts as AI</a></li><li><a href="/fundamentals/ai-ml-dl-and-generative-ai/">AI, ML, DL and Generative AI</a></li><li><a href="/fundamentals/rules-vs-learning/" aria-current="page">Rules vs Learning</a><ol class="side-parts"><li><a href="/fundamentals/learning-a-spam-filter-in-python/">Learning a Spam Filter in Python</a></li></ol></li><li><a href="/fundamentals/narrow-general-and-super-ai/">Narrow, General and Super AI</a></li><li><a href="/fundamentals/a-short-history-of-ai/">A Short History of AI</a></li><li><a href="/fundamentals/a-map-of-modern-ai/">A Map of Modern AI</a></li></ol>
       </nav>
       <article class="lesson-main" data-lesson="fundamentals/rules-vs-learning">
         <header class="lesson-head">
           <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Curriculum</a></li><li><a href="/fundamentals/">AI Fundamentals</a></li><li><a href="/fundamentals/what-is-ai/">What Is AI</a></li><li><span aria-current="page">Rules vs Learning</span></li></ol></nav>
-          <p class="eyebrow mono">Lesson 3 of 5 · 4 min read</p>
+          <p class="eyebrow mono">Topic 3 of 6 · 1 parts · 2 min read</p>
           <h1>Rules vs Learning</h1>
         </header>
-        <div class="prose"><p>There are two ways to make a machine behave well: <strong>write the rules by hand</strong>, or <strong>show it examples and let it work the rules out</strong>. Hand-written rules are clear but brittle. Learned rules cope with messy real data but need examples, and are harder to explain.</p>
-<div class="needs"><span class="label">You need</span><a class="chip wikilink" href="/fundamentals/what-counts-as-ai/" data-topic="fundamentals/what-counts-as-ai">What Counts as AI</a><a class="chip wikilink" href="/fundamentals/ai-ml-dl-and-generative-ai/" data-topic="fundamentals/ai-ml-dl-and-generative-ai">AI, ML, DL and Generative AI</a></div>
-<h2 id="the-question-it-answers">The question it answers</h2>
-<p>If you want a program to spot spam, why not just write down what spam looks like? The answer explains why most modern AI is built by learning from data.</p>
-<h2 id="intuition-a-recipe-versus-an-apprenticeship">Intuition: a recipe versus an apprenticeship</h2>
-<ul>
-<li><strong>Rules</strong> are a recipe. A person writes each step: &quot;if the email contains <em>prize</em>, mark it as spam.&quot;</li>
-<li><strong>Learning</strong> is an apprenticeship. You show the machine thousands of emails already labelled spam or not, and it works out for itself which clues matter and how much.</li>
-</ul>
-<p>Rules break in two ways. There are too many cases to write down, and the world changes: spammers switch words as soon as you block them. A learner can be retrained on fresh examples, while rules need a person to rewrite them.</p>
-<h2 id="how-a-learned-filter-thinks">How a learned filter thinks</h2>
-<p>Take the clue &quot;prize&quot;. Suppose that among 100 spam emails, 30 contain it, and among 100 normal emails, only 2 do. Then &quot;prize&quot; is 15 times more common in spam:</p>
-<pre><code class="language-text">30 / 100  ÷  2 / 100  =  15
-</code></pre>
-<p>A learner measures this for every word, and it combines all the clues into one score, the same idea as in <a class="wikilink" href="/math/bayes-theorem/" data-topic="math/bayes-theorem">Bayes Theorem</a>. A word that is common in spam and rare in normal mail pushes the score towards spam. A word like &quot;meeting&quot; pushes it the other way. Nobody wrote &quot;meeting is a good sign&quot;; the data showed it.</p>
-<h2 id="a-worked-example-two-ways-to-catch-free">A worked example: two ways to catch &quot;free&quot;</h2>
-<p>Here are 10 test emails with true labels and one rule.</p>
+        <div class="prose"><p>There are two ways to make a computer do something. You can write down the steps, or you can give it examples and let it find the steps. Most of modern AI comes from choosing the second, and it helps to know exactly what you gain and lose.</p>
+<div class="needs"><span class="label">You need</span><a class="chip wikilink" href="/fundamentals/ai-ml-dl-and-generative-ai/" data-topic="fundamentals/ai-ml-dl-and-generative-ai">AI, ML, DL and Generative AI</a></div>
+<p><span class="figure"><svg role="img" aria-label="With rules, a person writes the program. With learning, examples and a training procedure produce it; the result is then used on new inputs." xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 300" width="594"> <defs><marker id="rules-vs-learning-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--muted,#7a5c45)"/></marker></defs> <text x="12" y="20" text-anchor="start" style="fill:var(--ink,#2e1b10);font-size:14px;font-weight:600">Rules</text> <rect x="12" y="34" width="120" height="52" rx="10" style="fill:var(--card,#fffdf8);stroke:var(--crust,#e5d9c5);stroke-width:1.5"/> <text x="72.0" y="56.5" text-anchor="middle" style="fill:var(--ink,#2e1b10);font-size:14px;font-weight:600">A person</text> <text x="72.0" y="73.5" text-anchor="middle" style="fill:var(--muted,#7a5c45);font-size:12px">knows how</text> <line x1="134" y1="60" x2="166" y2="60" style="stroke:var(--muted,#7a5c45);stroke-width:1.5" marker-end="url(#rules-vs-learning-head)"/> <rect x="170" y="34" width="110" height="52" rx="10" style="fill:var(--card,#fffdf8);stroke:var(--orange,#e8690f);stroke-width:1.5"/> <text x="225.0" y="56.5" text-anchor="middle" style="fill:var(--ink,#2e1b10);font-size:14px;font-weight:600">Program</text> <text x="225.0" y="73.5" text-anchor="middle" style="fill:var(--muted,#7a5c45);font-size:12px">written</text> <line x1="282" y1="60" x2="314" y2="60" style="stroke:var(--muted,#7a5c45);stroke-width:1.5" marker-end="url(#rules-vs-learning-head)"/> <rect x="318" y="34" width="110" height="52" rx="10" style="fill:var(--card,#fffdf8);stroke:var(--crust,#e5d9c5);stroke-width:1.5"/> <text x="373.0" y="65.0" text-anchor="middle" style="fill:var(--ink,#2e1b10);font-size:14px;font-weight:600">Answers</text> <text x="12" y="130" text-anchor="start" style="fill:var(--ink,#2e1b10);font-size:14px;font-weight:600">Learning</text> <rect x="12" y="144" width="120" height="52" rx="10" style="fill:var(--card,#fffdf8);stroke:var(--crust,#e5d9c5);stroke-width:1.5"/> <text x="72.0" y="166.5" text-anchor="middle" style="fill:var(--ink,#2e1b10);font-size:14px;font-weight:600">Examples</text> <text x="72.0" y="183.5" text-anchor="middle" style="fill:var(--muted,#7a5c45);font-size:12px">input + answer</text> <rect x="12" y="204" width="120" height="52" rx="10" style="fill:var(--card,#fffdf8);stroke:var(--crust,#e5d9c5);stroke-width:1.5"/> <text x="72.0" y="226.5" text-anchor="middle" style="fill:var(--ink,#2e1b10);font-size:14px;font-weight:600">Model</text> <text x="72.0" y="243.5" text-anchor="middle" style="fill:var(--muted,#7a5c45);font-size:12px">and training</text> <line x1="134" y1="170" x2="168" y2="194" style="stroke:var(--muted,#7a5c45);stroke-width:1.5" marker-end="url(#rules-vs-learning-head)"/> <line x1="134" y1="230" x2="168" y2="206" style="stroke:var(--muted,#7a5c45);stroke-width:1.5" marker-end="url(#rules-vs-learning-head)"/> <rect x="170" y="174" width="110" height="52" rx="10" style="fill:var(--card,#fffdf8);stroke:var(--orange,#e8690f);stroke-width:1.5"/> <text x="225.0" y="196.5" text-anchor="middle" style="fill:var(--ink,#2e1b10);font-size:14px;font-weight:600">Program</text> <text x="225.0" y="213.5" text-anchor="middle" style="fill:var(--muted,#7a5c45);font-size:12px">learned</text> <line x1="282" y1="200" x2="314" y2="200" style="stroke:var(--muted,#7a5c45);stroke-width:1.5" marker-end="url(#rules-vs-learning-head)"/> <rect x="318" y="174" width="110" height="52" rx="10" style="fill:var(--card,#fffdf8);stroke:var(--crust,#e5d9c5);stroke-width:1.5"/> <text x="373.0" y="205.0" text-anchor="middle" style="fill:var(--ink,#2e1b10);font-size:14px;font-weight:600">Answers</text> <rect x="170" y="244" width="110" height="40" rx="10" style="fill:var(--oat,#f4ecdd);stroke:var(--crust,#e5d9c5);stroke-width:1.5"/> <text x="225.0" y="269.0" text-anchor="middle" style="fill:var(--ink,#2e1b10);font-size:14px;font-weight:600">New input</text> <line x1="225" y1="242" x2="225" y2="228" style="stroke:var(--muted,#7a5c45);stroke-width:1.5" marker-end="url(#rules-vs-learning-head)"/> </svg><span class="caption">With rules, a person writes the program. With learning, examples and a training procedure produce it; the result is then used on new inputs.</span></span></p>
+<h2 id="where-rules-work">Where rules work</h2>
+<p>A rule is the right tool when you can state the behaviour completely: adding tax, checking that a date is valid, refusing a withdrawal larger than the balance. Rules are exact, explainable and need no data.</p>
+<h2 id="where-rules-break">Where rules break</h2>
+<p>Now try to write rules that recognise a handwritten &quot;7&quot;. Some have a crossbar, some a hook, some lean. Each rule you add catches one style and misfires on another. The problem is not effort. You recognise a seven without being able to say how, so you cannot write it down.</p>
+<p>The same happens with spam, speech and faces. Spam adds a second difficulty: its authors change it to get past your rules.</p>
+<h2 id="what-learning-changes">What learning changes</h2>
+<p>In <strong>machine learning</strong> you write two other things instead:</p>
+<ol>
+<li>a <strong>model</strong>: a family of possible programs, controlled by numbers called parameters;</li>
+<li>a <strong>training procedure</strong>: a way to adjust those numbers until the program agrees with your examples.</li>
+</ol>
+<p>The examples now carry the knowledge. New kinds of spam are handled by adding examples and training again.</p>
+<h2 id="what-you-give-up">What you give up</h2>
 <table>
 <thead>
 <tr>
 <th></th>
-<th>Spam emails</th>
-<th>Normal emails</th>
+<th>Rules</th>
+<th>Learning</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Contain &quot;free&quot;</td>
-<td>4</td>
-<td>1</td>
+<td>Needs examples</td>
+<td>No</td>
+<td>Yes, often many</td>
 </tr>
 <tr>
-<td>Do not</td>
-<td>1</td>
-<td>4</td>
+<td>Why did it decide that?</td>
+<td>Read the rule</td>
+<td>Can be very hard to say</td>
+</tr>
+<tr>
+<td>Behaviour on unfamiliar input</td>
+<td>Whatever you wrote</td>
+<td>Unpredictable unless tested</td>
+</tr>
+<tr>
+<td>Adapts to change</td>
+<td>Someone edits it</td>
+<td>Retrain on new data</td>
+</tr>
+<tr>
+<td>Mistakes</td>
+<td>Gaps in your reasoning</td>
+<td>Gaps and biases in your data</td>
 </tr>
 </tbody></table>
-<p>The rule &quot;flag anything with <em>free</em>&quot; is right on 4 spam and 4 normal emails: 8 of 10, or <strong>80%</strong>. It also catches one innocent email (&quot;free time this weekend&quot;) and misses one spam email that avoids the word. A learner would add more clues and weight them, and would find that &quot;free&quot; alone is weaker than &quot;free&quot; together with &quot;claim&quot;.</p>
-<h2 id="bench">Bench</h2>
-<div class="bench" data-bench="spam-duel" data-title="Spam filter duel: your rules vs a learned filter"><p class="bench-fallback"><strong>Interactive bench: Spam filter duel: your rules vs a learned filter.</strong> A made-up set of emails. You tick words for your own spam rules, and a second filter learns word weights from labelled examples. The page shows each filter's accuracy on fresh emails, and what happens when spammers change their words.</p></div>
-<p><strong>Try this</strong></p>
-<ol>
-<li>Tick a few obvious spam words. How accurate are your rules? Then raise the threshold to 2 words. What happens to false alarms and to missed spam?</li>
-<li>Slide the learned filter&#39;s training emails from 2 up to 400. How much data does it need before it beats you?</li>
-<li>Switch on <strong>Spammers change their words</strong>. What happens to both filters?</li>
-<li>Then switch on <strong>retrains on new-wave emails</strong>. What does each side need to recover?</li>
-</ol>
-<p><strong>What you should notice:</strong> learning is not magic. With too little data it guesses, and when the world shifts it fails just like the rules do. The difference is what it takes to fix it: fresh examples instead of a programmer.</p>
-<h2 id="when-rules-still-win">When rules still win</h2>
-<ul>
-<li><strong>Few, clear cases:</strong> tax thresholds, safety interlocks, &quot;never allow a negative balance&quot;.</li>
-<li><strong>No data yet,</strong> or data too costly to label.</li>
-<li><strong>You must explain every decision</strong> and be able to audit each rule.</li>
-</ul>
-<p>Many real systems mix both: learned models make the fuzzy judgement, and hand-written rules add hard limits around them.</p>
-<h2 id="where-it-appears-in-ai">Where it appears in AI</h2>
-<p>This split runs through the whole field. Early AI leaned on hand-written knowledge; modern AI leans on learning from data. See <a class="wikilink" href="/fundamentals/expert-systems-and-their-limits/" data-topic="fundamentals/expert-systems-and-their-limits">Expert Systems and Their Limits</a> for how the rule-writing approach hit its ceiling, and <a class="wikilink" href="/machine-learning/machine-learning/" data-topic="machine-learning/machine-learning">Machine Learning</a> for how learning works.</p>
-<h2 id="common-pitfalls">Common pitfalls</h2>
-<ul>
-<li><strong>&quot;Learned&quot; does not mean &quot;correct&quot;.</strong> A learner is only as good as its examples.</li>
-<li><strong>More rules do not fix a moving target.</strong> Each new rule adds interactions to manage.</li>
-<li><strong>A learner needs labels.</strong> Someone has to say which emails were spam.</li>
-<li><strong>Do not treat it as either-or.</strong> The strongest systems combine learning with rules.</li>
-</ul>
-<h2 id="quick-check">Quick check</h2>
-<details><summary>1. Why do spammers make a fixed set of rules stop working?</summary>
-They see which words are blocked and switch to others. The rules must be rewritten by hand, again and again.
+<p>Choose by the problem. If the rule is known and must hold, write it. If you can collect examples of the right behaviour but cannot describe it, learn it. Many systems do both: a learned model suggests, and hand-written rules limit what it may do.</p>
+<p>The next lesson builds both kinds of spam filter and runs them: <a class="wikilink" href="/fundamentals/learning-a-spam-filter-in-python/" data-topic="fundamentals/learning-a-spam-filter-in-python">Learning a Spam Filter in Python</a>.</p>
+<h2 id="questions-to-test-yourself">Questions to test yourself</h2>
+<details><summary>A bank must block any payment to a sanctioned account. Rules or learning?</summary>
+Rules. The requirement is exact and must always hold. A learned model might additionally flag suspicious payments that no rule describes.
 </details>
 
-<details><summary>2. A word appears in 30 of 100 spam emails and 2 of 100 normal emails. How much more common is it in spam?</summary>
-15 times more common (30 ÷ 2), which makes it a strong clue for spam.
-</details>
-
-<details><summary>3. Name a situation where hand-written rules are the better choice.</summary>
-When the cases are few and clear, or when each decision must be explained and audited. A safety limit such as "never allow a negative balance" is one.
+<details><summary>Why can you recognise a friend's face but not write a program for it by hand?</summary>
+You can do it without being able to state how. Learning from examples does not require anyone to state the rule.
 </details>
 
 <h2 id="key-terms">Key terms</h2>
 <ul>
-<li><strong>Rule-based system:</strong> one whose behaviour is set by hand-written if-then rules.</li>
-<li><strong>Training data:</strong> the examples a system learns from.</li>
-<li><strong>Label:</strong> the correct answer attached to a training example, such as “spam”.</li>
-<li><strong>Brittle:</strong> working only in the situations it was written for, and failing badly outside them.</li>
+<li><strong>Rule-based system:</strong> behaviour written out by a person.</li>
+<li><strong>Model:</strong> a family of programs controlled by adjustable parameters.</li>
+<li><strong>Training:</strong> adjusting the parameters so the model agrees with examples.</li>
 </ul>
-<h2 id="related">Related</h2>
-<p><a class="wikilink" href="/fundamentals/what-counts-as-ai/" data-topic="fundamentals/what-counts-as-ai">What Counts as AI</a> · <a class="wikilink" href="/fundamentals/ai-ml-dl-and-generative-ai/" data-topic="fundamentals/ai-ml-dl-and-generative-ai">AI, ML, DL and Generative AI</a> · <a class="wikilink" href="/fundamentals/expert-systems-and-their-limits/" data-topic="fundamentals/expert-systems-and-their-limits">Expert Systems and Their Limits</a> · <a class="wikilink" href="/machine-learning/machine-learning/" data-topic="machine-learning/machine-learning">Machine Learning</a> · <a class="wikilink" href="/math/bayes-theorem/" data-topic="math/bayes-theorem">Bayes Theorem</a></p>
 </div>
         <footer class="lesson-end">
-          <div class="markbar"><span>Track your progress and run the bench in the interactive lesson.</span><a class="btn primary" href="/#/fundamentals/rules-vs-learning">Open the interactive lesson</a></div>
-          <nav class="steps" aria-label="Previous and next lesson"><a class="step prev" href="/fundamentals/ai-ml-dl-and-generative-ai/" data-topic="fundamentals/ai-ml-dl-and-generative-ai"><span>Previous · lesson 2</span><b>AI, ML, DL and Generative AI</b></a><a class="step next" href="/fundamentals/narrow-general-and-super-ai/" data-topic="fundamentals/narrow-general-and-super-ai"><span>Next · lesson 4</span><b>Narrow, General and Super AI</b></a></nav>
-          <p class="source"><a href="https://github.com/saranmahadev/ai/blob/main/Fundamentals/What%20Is%20AI/Rules%20vs%20Learning.md">View the source note on GitHub</a></p>
+          <div class="markbar"><span>Track your progress in the interactive lesson.</span><a class="btn primary" href="/#/fundamentals/rules-vs-learning">Open the interactive lesson</a></div>
+          <nav class="steps" aria-label="Previous and next lesson"><a class="step prev" href="/fundamentals/ai-ml-dl-and-generative-ai/" data-topic="fundamentals/ai-ml-dl-and-generative-ai"><span>Previous · topic 2</span><b>AI, ML, DL and Generative AI</b></a><a class="step next" href="/fundamentals/learning-a-spam-filter-in-python/" data-topic="fundamentals/learning-a-spam-filter-in-python"><span>Next · part</span><b>Learning a Spam Filter in Python</b></a></nav>
+          <p class="source"><a href="https://github.com/saranmahadev/ai/blob/main/Fundamentals/What%20Is%20AI/Rules%20vs%20Learning/Rules%20vs%20Learning.md">View the source note on GitHub</a></p>
         </footer>
       </article>
       <aside class="lesson-toc">
-        <nav aria-label="On this page"><span class="label">On this page</span><a href="#the-question-it-answers" data-scroll="the-question-it-answers">The question it answers</a><a href="#intuition-a-recipe-versus-an-apprenticeship" data-scroll="intuition-a-recipe-versus-an-apprenticeship">Intuition: a recipe versus an apprenticeship</a><a href="#how-a-learned-filter-thinks" data-scroll="how-a-learned-filter-thinks">How a learned filter thinks</a><a href="#a-worked-example-two-ways-to-catch-free" data-scroll="a-worked-example-two-ways-to-catch-free">A worked example: two ways to catch &quot;free&quot;</a><a href="#bench" data-scroll="bench">Bench</a><a href="#when-rules-still-win" data-scroll="when-rules-still-win">When rules still win</a><a href="#where-it-appears-in-ai" data-scroll="where-it-appears-in-ai">Where it appears in AI</a><a href="#common-pitfalls" data-scroll="common-pitfalls">Common pitfalls</a><a href="#quick-check" data-scroll="quick-check">Quick check</a><a href="#key-terms" data-scroll="key-terms">Key terms</a></nav>
+        <nav aria-label="On this page"><span class="label">On this page</span><a href="#where-rules-work" data-scroll="where-rules-work">Where rules work</a><a href="#where-rules-break" data-scroll="where-rules-break">Where rules break</a><a href="#what-learning-changes" data-scroll="what-learning-changes">What learning changes</a><a href="#what-you-give-up" data-scroll="what-you-give-up">What you give up</a><a href="#questions-to-test-yourself" data-scroll="questions-to-test-yourself">Questions to test yourself</a><a href="#key-terms" data-scroll="key-terms">Key terms</a></nav>
         
       </aside>
     </div></main>

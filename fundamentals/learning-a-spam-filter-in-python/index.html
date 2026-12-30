@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning a Spam Filter in Python — AI Base</title>
+<meta name="description" content="Here you write a spam filter by hand, then let a program learn one from twelve messages, and compare them on messages neither has seen.">
+<meta name="theme-color" content="#fbf6ec">
+<link rel="canonical" href="https://ai.saranmahadev.in/fundamentals/learning-a-spam-filter-in-python/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="AI Base">
+<meta property="og:title" content="Learning a Spam Filter in Python — AI Base">
+<meta property="og:description" content="Here you write a spam filter by hand, then let a program learn one from twelve messages, and compare them on messages neither has seen.">
+<meta property="og:url" content="https://ai.saranmahadev.in/fundamentals/learning-a-spam-filter-in-python/">
+<meta property="og:image" content="https://ai.saranmahadev.in/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/atom+xml" title="AI Base: recently updated lessons" href="/feed.xml">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Curriculum","item":"https://ai.saranmahadev.in/"},{"@type":"ListItem","position":2,"name":"AI Fundamentals","item":"https://ai.saranmahadev.in/fundamentals/"},{"@type":"ListItem","position":3,"name":"What Is AI","item":"https://ai.saranmahadev.in/fundamentals/what-is-ai/"},{"@type":"ListItem","position":4,"name":"Learning a Spam Filter in Python","item":"https://ai.saranmahadev.in/fundamentals/learning-a-spam-filter-in-python/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Learning a Spam Filter in Python","description":"Here you write a spam filter by hand, then let a program learn one from twelve messages, and compare them on messages neither has seen.","url":"https://ai.saranmahadev.in/fundamentals/learning-a-spam-filter-in-python/","isPartOf":{"@type":"Course","name":"AI Fundamentals","url":"https://ai.saranmahadev.in/fundamentals/"},"publisher":{"@type":"Organization","name":"AI Base","url":"https://ai.saranmahadev.in"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Add three normal messages containing \"now\" to the training set. What do you expect to happen to the weight of \"now\", and why?","acceptedAnswer":{"@type":"Answer","text":"It should fall. Messages containing \"now\" that are not spam cause corrections that subtract from its weight, so it stops being strong evidence."}},{"@type":"Question","name":"Why would testing on the training messages give a misleading picture?","acceptedAnswer":{"@type":"Answer","text":"The weights were adjusted until those messages came out right, so scoring well on them shows the filter has fitted them, not that it will handle new ones."}}]}</script>
+</head>
+<body data-section="curriculum">
+<a class="skip" href="#view">Skip to content</a>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="/"><span class="dot" aria-hidden="true"></span>AI Base</a>
+  <nav class="site-nav" aria-label="Main">
+    <a class="nav-curriculum" href="/">Curriculum</a>
+    <a class="nav-glossary" href="/glossary/">Glossary</a>
+    <a class="nav-progress" href="/#/progress">My progress</a>
+  </nav>
+  <div class="site-tools">
+    <a class="search-btn" href="/#/search"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5 14 14" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Search lessons</span></a>
+    <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 2.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg></button>
+  </div>
+</div></header>
+<main id="view"><div class="page lesson">
+      <nav class="lesson-side" aria-label="What Is AI chapter">
+        <div class="side-head">
+          <a class="side-course" href="/fundamentals/">AI Fundamentals · Chapter 01</a>
+          <a class="side-chapter" href="/fundamentals/what-is-ai/">What Is AI</a>
+          <span class="side-count">12 lessons</span>
+        </div>
+        <ol><li><a href="/fundamentals/what-counts-as-ai/">What Counts as AI</a></li><li><a href="/fundamentals/ai-ml-dl-and-generative-ai/">AI, ML, DL and Generative AI</a></li><li><a href="/fundamentals/rules-vs-learning/">Rules vs Learning</a><ol class="side-parts"><li><a href="/fundamentals/learning-a-spam-filter-in-python/" aria-current="page">Learning a Spam Filter in Python</a></li></ol></li><li><a href="/fundamentals/narrow-general-and-super-ai/">Narrow, General and Super AI</a></li><li><a href="/fundamentals/a-short-history-of-ai/">A Short History of AI</a></li><li><a href="/fundamentals/a-map-of-modern-ai/">A Map of Modern AI</a></li></ol>
+      </nav>
+      <article class="lesson-main" data-lesson="fundamentals/learning-a-spam-filter-in-python">
+        <header class="lesson-head">
+          <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Curriculum</a></li><li><a href="/fundamentals/">AI Fundamentals</a></li><li><a href="/fundamentals/what-is-ai/">What Is AI</a></li><li><a href="/fundamentals/rules-vs-learning/">Rules vs Learning</a></li><li><span aria-current="page">Learning a Spam Filter in Python</span></li></ol></nav>
+          <p class="eyebrow mono">Topic 3 of 6 · part 1 of 1 · 4 min read</p>
+          <h1>Learning a Spam Filter in Python</h1>
+        </header>
+        <div class="prose"><p>Here you write a spam filter by hand, then let a program learn one from twelve messages, and compare them on messages neither has seen. It is small enough to read every number, and it shows both why learning works and how it fails.</p>
+<div class="needs"><span class="label">You need</span><a class="chip wikilink" href="/fundamentals/rules-vs-learning/" data-topic="fundamentals/rules-vs-learning">Rules vs Learning</a></div>
+<h2 id="the-data-and-the-rule">The data and the rule</h2>
+<p>Each message is paired with a label: 1 for spam, 0 for normal. We keep six messages aside as a <strong>test set</strong> that nothing learns from.</p>
+<pre class="code python"><code class="language-python">train = [
+    (<span class="tk-s">&quot;win a free prize now&quot;</span>, <span class="tk-n">1</span>), (<span class="tk-s">&quot;free money claim your prize&quot;</span>, <span class="tk-n">1</span>),
+    (<span class="tk-s">&quot;cheap loans apply now&quot;</span>, <span class="tk-n">1</span>), (<span class="tk-s">&quot;you win cash click now&quot;</span>, <span class="tk-n">1</span>),
+    (<span class="tk-s">&quot;claim your free holiday&quot;</span>, <span class="tk-n">1</span>), (<span class="tk-s">&quot;cheap pills online now&quot;</span>, <span class="tk-n">1</span>),
+    (<span class="tk-s">&quot;are you free for lunch&quot;</span>, <span class="tk-n">0</span>), (<span class="tk-s">&quot;meeting moved to monday&quot;</span>, <span class="tk-n">0</span>),
+    (<span class="tk-s">&quot;your report is ready&quot;</span>, <span class="tk-n">0</span>), (<span class="tk-s">&quot;lunch on monday then&quot;</span>, <span class="tk-n">0</span>),
+    (<span class="tk-s">&quot;can you review my report&quot;</span>, <span class="tk-n">0</span>), (<span class="tk-s">&quot;notes from the meeting&quot;</span>, <span class="tk-n">0</span>),
+]
+test = [
+    (<span class="tk-s">&quot;claim cash now&quot;</span>, <span class="tk-n">1</span>), (<span class="tk-s">&quot;cheap holiday click here&quot;</span>, <span class="tk-n">1</span>), (<span class="tk-s">&quot;apply for money online&quot;</span>, <span class="tk-n">1</span>),
+    (<span class="tk-s">&quot;free on monday for a meeting&quot;</span>, <span class="tk-n">0</span>), (<span class="tk-s">&quot;your lunch notes&quot;</span>, <span class="tk-n">0</span>), (<span class="tk-s">&quot;review the report now please&quot;</span>, <span class="tk-n">0</span>),
+]
+
+<span class="tk-k">def</span> <span class="tk-f">rules</span>(text):
+    <span class="tk-k">return</span> <span class="tk-n">1</span> <span class="tk-k">if</span> <span class="tk-s">&quot;free&quot;</span> <span class="tk-k">in</span> text.<span class="tk-f">split</span>() <span class="tk-k">or</span> <span class="tk-s">&quot;prize&quot;</span> <span class="tk-k">in</span> text.<span class="tk-f">split</span>() <span class="tk-k">else</span> <span class="tk-n">0</span>
+
+<span class="tk-k">def</span> <span class="tk-f">accuracy</span>(predict, data):
+    <span class="tk-k">return</span> <span class="tk-f">sum</span>(<span class="tk-f">predict</span>(t) == y <span class="tk-k">for</span> t, y <span class="tk-k">in</span> data) / <span class="tk-f">len</span>(data)
+
+<span class="tk-f">print</span>(<span class="tk-s">f&quot;rules    train {accuracy(rules, train):.2f}   test {accuracy(rules, test):.2f}&quot;</span>)</code></pre>
+<pre class="code output" aria-label="Output"><code>rules    train 0.67   test 0.33</code></pre>
+<p>Our rule, &quot;free or prize means spam&quot;, is wrong for a third of the training messages and two thirds of the test ones. &quot;Are you free for lunch&quot; is caught; &quot;claim cash now&quot; gets through.</p>
+<h2 id="learning-the-weights-instead">Learning the weights instead</h2>
+<p>Now give every word a <strong>weight</strong>. A message&#39;s score is the sum of its words&#39; weights plus a constant called the <strong>bias</strong>, and a positive score means spam. We start with every weight at zero and go through the examples. Each time the program is wrong, it nudges the weights of that message&#39;s words towards the right answer.</p>
+<pre class="code python"><code class="language-python">weights, bias = {}, <span class="tk-n">0.0</span>
+
+<span class="tk-k">def</span> <span class="tk-f">score</span>(text):
+    <span class="tk-k">return</span> bias + <span class="tk-f">sum</span>(weights.<span class="tk-f">get</span>(w, <span class="tk-n">0.0</span>) <span class="tk-k">for</span> w <span class="tk-k">in</span> text.<span class="tk-f">split</span>())
+
+<span class="tk-k">def</span> <span class="tk-f">learned</span>(text):
+    <span class="tk-k">return</span> <span class="tk-n">1</span> <span class="tk-k">if</span> <span class="tk-f">score</span>(text) &gt; <span class="tk-n">0</span> <span class="tk-k">else</span> <span class="tk-n">0</span>
+
+<span class="tk-k">for</span> epoch <span class="tk-k">in</span> <span class="tk-f">range</span>(<span class="tk-n">1</span>, <span class="tk-n">21</span>):
+    mistakes = <span class="tk-n">0</span>
+    <span class="tk-k">for</span> text, label <span class="tk-k">in</span> train:
+        <span class="tk-k">if</span> <span class="tk-f">learned</span>(text) != label:
+            step = <span class="tk-n">1</span> <span class="tk-k">if</span> label == <span class="tk-n">1</span> <span class="tk-k">else</span> -<span class="tk-n">1</span>      <span class="tk-c"># push the score towards the right answer</span>
+            <span class="tk-k">for</span> w <span class="tk-k">in</span> text.<span class="tk-f">split</span>():
+                weights[w] = weights.<span class="tk-f">get</span>(w, <span class="tk-n">0.0</span>) + step
+            bias += step
+            mistakes += <span class="tk-n">1</span>
+    <span class="tk-f">print</span>(<span class="tk-s">f&quot;pass {epoch}: {mistakes} mistakes&quot;</span>)
+    <span class="tk-k">if</span> mistakes == <span class="tk-n">0</span>:
+        <span class="tk-k">break</span>
+
+<span class="tk-f">print</span>(<span class="tk-s">f&quot;learned  train {accuracy(learned, train):.2f}   test {accuracy(learned, test):.2f}&quot;</span>)</code></pre>
+<pre class="code output" aria-label="Output"><code>pass 1: 2 mistakes
+pass 2: 3 mistakes
+pass 3: 1 mistakes
+pass 4: 0 mistakes
+learned  train 1.00   test 0.67</code></pre>
+<p>Nobody said which words matter. After four passes the filter makes no mistakes on the training messages, and it does twice as well as the rule on unseen ones. This update method is the <a class="wikilink" href="/machine-learning/the-perceptron/" data-topic="machine-learning/the-perceptron">perceptron</a>, one of the oldest learning algorithms.</p>
+<h2 id="reading-what-it-learned">Reading what it learned</h2>
+<pre class="code python"><code class="language-python">ranked = <span class="tk-f">sorted</span>(weights, key=<span class="tk-k">lambda</span> w: (-weights[w], w))
+<span class="tk-f">print</span>(<span class="tk-s">&quot;most spam-like:&quot;</span>, [(w, weights[w]) <span class="tk-k">for</span> w <span class="tk-k">in</span> ranked[:<span class="tk-n">4</span>]])
+<span class="tk-f">print</span>(<span class="tk-s">&quot;most normal:   &quot;</span>, [(w, weights[w]) <span class="tk-k">for</span> w <span class="tk-k">in</span> ranked[-<span class="tk-n">4</span>:]])
+<span class="tk-f">print</span>(<span class="tk-s">&quot;bias:&quot;</span>, bias)
+<span class="tk-k">for</span> text, label <span class="tk-k">in</span> test:
+    <span class="tk-k">if</span> <span class="tk-f">learned</span>(text) != label:
+        <span class="tk-f">print</span>(<span class="tk-s">&quot;wrong:&quot;</span>, <span class="tk-f">repr</span>(text), <span class="tk-s">&quot;score&quot;</span>, <span class="tk-f">score</span>(text))</code></pre>
+<pre class="code output" aria-label="Output"><code>most spam-like: [('now', 2.0), ('a', 1.0), ('apply', 1.0), ('cheap', 1.0)]
+most normal:    [('ready', -1.0), ('report', -1.0), ('to', -1.0), ('you', -1.0)]
+bias: 0.0
+wrong: 'apply for money online' score 0.0
+wrong: 'review the report now please' score 1.0</code></pre>
+<p>Three lessons sit in this small output, and they return in every course.</p>
+<ul>
+<li><strong>It learned an accident.</strong> The word &quot;a&quot; counts towards spam. That is a fact about these twelve messages, not about spam.</li>
+<li><strong>Words it never used to correct itself stay at zero,</strong> and words it never saw contribute nothing. &quot;Apply for money online&quot; scores exactly 0.0.</li>
+<li><strong>100% on training data and 67% on new data are different claims.</strong> Only the second tells you how the filter will behave. This gap is the subject of <a class="wikilink" href="/fundamentals/generalization/" data-topic="fundamentals/generalization">Generalization</a>.</li>
+</ul>
+<h2 id="try-it-yourself">Try it yourself</h2>
+<details><summary>Add three normal messages containing "now" to the training set. What do you expect to happen to the weight of "now", and why?</summary>
+It should fall. Messages containing "now" that are not spam cause corrections that subtract from its weight, so it stops being strong evidence.
+</details>
+
+<details><summary>Why would testing on the training messages give a misleading picture?</summary>
+The weights were adjusted until those messages came out right, so scoring well on them shows the filter has fitted them, not that it will handle new ones.
+</details>
+</div>
+        <footer class="lesson-end">
+          <div class="markbar"><span>Track your progress in the interactive lesson.</span><a class="btn primary" href="/#/fundamentals/learning-a-spam-filter-in-python">Open the interactive lesson</a></div>
+          <nav class="steps" aria-label="Previous and next lesson"><a class="step prev" href="/fundamentals/rules-vs-learning/" data-topic="fundamentals/rules-vs-learning"><span>Previous · topic 3</span><b>Rules vs Learning</b></a><a class="step next" href="/fundamentals/narrow-general-and-super-ai/" data-topic="fundamentals/narrow-general-and-super-ai"><span>Next · topic 4</span><b>Narrow, General and Super AI</b></a></nav>
+          <p class="source"><a href="https://github.com/saranmahadev/ai/blob/main/Fundamentals/What%20Is%20AI/Rules%20vs%20Learning/Learning%20a%20Spam%20Filter%20in%20Python.md">View the source note on GitHub</a></p>
+        </footer>
+      </article>
+      <aside class="lesson-toc">
+        <nav aria-label="On this page"><span class="label">On this page</span><a href="#the-data-and-the-rule" data-scroll="the-data-and-the-rule">The data and the rule</a><a href="#learning-the-weights-instead" data-scroll="learning-the-weights-instead">Learning the weights instead</a><a href="#reading-what-it-learned" data-scroll="reading-what-it-learned">Reading what it learned</a><a href="#try-it-yourself" data-scroll="try-it-yourself">Try it yourself</a></nav>
+        
+      </aside>
+    </div></main>
+<footer class="site-foot"><div class="wrap">
+  <span>AI Base. Written as an open Obsidian vault, MIT licensed.</span>
+  <span class="foot-links"><a href="https://github.com/saranmahadev/ai">GitHub</a><a href="/feed.xml">Feed</a><a href="https://github.com/saranmahadev/ai/blob/main/CONTRIBUTING.md">Contributing</a></span>
+</div></footer>
+</body>
+</html>

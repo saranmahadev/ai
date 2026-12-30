@@ -204,496 +204,667 @@ Next come [[Math]], the language every model is written in, and then [[Machine L
 
 ## What Is AI
 
-This section answers the first question: **what is AI?** The honest answer is that the word covers a family of ideas, and which systems count depends on how you define it. You will learn to define it usefully, place it inside machine learning and deep learning, and see why learning from examples took over from hand-written rules.
+"AI" is used for a thermostat, a chess program and a chatbot that writes code. This chapter gives you the vocabulary to say what each of those is, how the big terms fit together, why learning from examples replaced most hand-written rules, how the field got here, and how the parts of a modern system connect.
 
-Topics in this section:
+Read the topics in order:
 
-* [[What Counts as AI]]: several definitions, and why a thermostat is or is not AI depending on which one you choose.
-* [[AI, ML, DL and Generative AI]]: how the big terms nest inside each other.
-* [[Rules vs Learning]]: why we let machines learn from examples.
-* [[Narrow, General and Super AI]]: what today's systems can and cannot do.
-* [[A Short History of AI]]: booms, winters and the ideas that came back.
+* [[What Counts as AI]]: competing definitions, and the long argument about how to test a machine.
+* [[AI, ML, DL and Generative AI]]: how the big terms overlap, using one problem solved at every level.
+* [[Rules vs Learning]]: the shift from writing behaviour to learning it, which you will run yourself.
+* [[Narrow, General and Super AI]]: how to talk about what a system can do without overclaiming.
+* [[A Short History of AI]]: seventy years of ideas, promises, disappointments and breakthroughs.
+* [[A Map of Modern AI]]: where every later course fits, and which route to take through them.
 
 ## What Counts as AI
 
-**Artificial intelligence** has no single agreed definition, so whether something "counts" depends on the question you ask. The most useful definition for learning is a practical one: a system that senses its world, chooses actions to pursue a goal, and often improves from experience.
+**Artificial intelligence** has no single agreed definition, so whether something "counts" depends on which question you are asking. This topic lays out the main definitions, shows what each one includes and excludes, and settles on a working one.
 
 **You need:** nothing. This is the starting point.
 
-## The question it answers
+## Why the word is slippery
 
-Is a thermostat AI? A chess program? A chatbot? Ask ten people and you will get different answers, and they can all be reasonable. The disagreement is not about the machines. It is about what the word is supposed to mean.
+Is a thermostat AI? A chess program? A calculator? A chatbot? Reasonable people disagree, and usually not because they disagree about the machine. They disagree about the word.
 
-## Intuition: a word with a moving target
+The phrase "artificial intelligence" was introduced in a 1955 [proposal for a summer workshop](http://jmc.stanford.edu/articles/dartmouth/dartmouth.pdf), held at Dartmouth College in 1956. Its authors wanted to study how to make machines use language, form concepts, solve problems "now reserved for humans" and improve themselves. That is a list of ambitions, not a boundary.
 
-The phrase "artificial intelligence" first appeared in a 1955 proposal for a summer workshop at Dartmouth College, held in 1956, and that workshop is widely seen as the birth of the field. The founders wanted to study machines that could use language, form concepts and improve themselves. Nobody defined exactly where the boundary sat.
+The boundary has moved ever since. Once a task is solved and becomes routine, such as reading postal codes or planning a driving route, people tend to stop calling it AI. This is often called the **AI effect**. The word keeps pointing at whatever still seems hard.
 
-The boundary has kept moving. Many people notice an **"AI effect"**: once a task is solved and becomes ordinary, such as reading postal codes or recommending a film, it stops feeling like AI. The word then points at whatever still seems hard or surprising.
+## Four families of definition
 
-## Four ways to define it
+Russell and Norvig's textbook *Artificial Intelligence: A Modern Approach* sorts definitions with two questions. Is the system judged by what it **thinks** or by what it **does**? Is the standard **human** performance or **rational** performance, meaning the best available choice?
 
-A widely used textbook, Russell and Norvig's *Artificial Intelligence: A Modern Approach*, sorts definitions along two questions: does the system **think or act**, and is the standard **human or rational**?
-
-| | Human standard | Rational standard |
+| | Compared with humans | Compared with an ideal of rationality |
 | --- | --- | --- |
-| **Acting** | Acting humanly: behave so that people cannot tell you from a person (the Turing test) | Acting rationally: do the best thing for your goal (a rational agent) |
-| **Thinking** | Thinking humanly: reproduce how human minds work | Thinking rationally: reason by correct logical rules |
+| **What it does** | Act like a person (the Turing test) | Act to achieve its goal as well as it can |
+| **How it thinks** | Think the way people think (cognitive modelling) | Reason by correct rules (logic) |
 
-Alan Turing's 1950 paper "Computing Machinery and Intelligence", published in the journal *Mind*, proposed the imitation game (now called the Turing test) as a way to sidestep the question "can machines think?". Modern AI leans towards the bottom-right cell: **acting rationally**. A rational agent does not have to imitate people. It has to choose actions that do well at its goal.
+Each cell leads to a different research programme:
 
-## A working definition for this site
+* **Thinking like a human** treats AI as a way to study minds. Success means matching human mistakes as well as human successes.
+* **Thinking rationally** goes back to logic. It works well when knowledge can be stated exactly and badly when the world is uncertain.
+* **Acting like a human** judges only behaviour, which is testable, but rewards imitation: a machine that pretends to be bad at arithmetic would score higher.
+* **Acting rationally** asks whether the system does well by its own goal. Most of modern AI works here, because a goal can usually be written down and measured.
 
-We will use three traits that most definitions reach for:
+## A working definition
 
-1. **It senses its world** (it takes in data about its situation).
-2. **It chooses actions towards a goal** (it decides, not just calculates).
-3. **It improves from experience** (it learns), though not every system that we call AI does.
+This site uses three traits that most definitions reach for:
 
-The more traits a system has, the more comfortably it sits under the word.
+1. It **takes in information** about its situation.
+2. It **chooses** outputs or actions in pursuit of a goal.
+3. It **improves from experience**, although not everything called AI does.
 
-## A worked example
-
-Score three systems on the three traits.
-
-| System | Senses | Goal-directed | Learns |
+| System | Takes in information | Pursues a goal | Learns |
 | --- | --- | --- | --- |
-| Pocket calculator | no | no | no |
-| Thermostat | yes (temperature) | yes (hold a target) | no |
-| Spam filter that learns from your reports | yes (email text) | yes (keep junk out) | yes |
+| Pocket calculator | Only the sum you type | No | No |
+| Thermostat | Temperature | Hold a target | No |
+| Route planner using a fixed map | Start and destination | Shortest route | No |
+| Spam filter that learns from your reports | Email text | Keep junk out | Yes |
 
-The calculator has none of the traits: it only computes what it is told. The thermostat has two: under a broad, rational-agent definition it counts, but many people would not call it AI. The learning spam filter has all three, and almost everyone would.
+The calculator computes and does not choose. The thermostat and route planner choose but never improve. Under a broad "rational agent" definition they count; in everyday speech many people would say the thermostat does not. The learning spam filter has all three traits, and hardly anyone disputes it.
 
-## Bench
+So when two people argue whether something is "really AI", first ask which traits each requires. The argument is usually about that.
 
-```bench
-id: is-it-ai
-title: Is it AI? You choose the definition
-fallback: Twelve systems, each with three traits (senses, pursues a goal, learns). You tick which traits a system needs to be called AI, and the list splits into those that count and those that do not.
-```
+## Questions to test yourself
 
-**Try this**
-
-1. Start with the **Broad** preset (senses and pursues a goal). Which surprising systems count?
-2. Press **Common: must also learn**. Which systems drop out?
-3. Untick everything. What happens to the word "AI"?
-4. Find a set of requirements that includes a self-driving car but excludes a robot vacuum. Is the line you drew easy to defend?
-
-**What you should notice:** the systems never change, only your definition does. That is why arguments about "is it really AI?" are usually arguments about definitions.
-
-## Where it appears in AI
-
-Almost every later topic uses this vocabulary. **Agents** are systems that sense, decide and act. **Machine learning** is the "improves from experience" trait made systematic. When someone says "AI" in a product name, ask which traits it actually has.
-
-## Common pitfalls
-
-* **AI is not the same as robots.** Most AI is software with no body.
-* **AI does not have to be human-like.** A system can be far better than people at one narrow task and useless at everything else.
-* **"Intelligence" is not all or nothing.** Systems have more or less of each trait.
-* **The label is often marketing.** A product called "AI-powered" may be a fixed set of rules.
-
-## Quick check
-
-<details><summary>1. Why is "is a thermostat AI?" hard to answer?</summary>
-Because it depends on the definition. A thermostat senses and pursues a goal, so it counts under a broad rational-agent view, but it does not learn, so it fails a stricter definition.
+<details><summary>A chess program searches millions of positions with hand-written scoring rules and never changes. Which of the three traits does it have?</summary>
+The first two: it takes in the position and chooses a move toward winning. It does not learn. It is AI under a rational-action definition, and was a central example of AI for decades.
 </details>
 
-<details><summary>2. What is the difference between "acting humanly" and "acting rationally"?</summary>
-Acting humanly means behaving so that people cannot tell you from a person. Acting rationally means choosing the actions that best serve a goal, whether or not a human would do the same.
-</details>
-
-<details><summary>3. What is the "AI effect"?</summary>
-The tendency to stop calling a technique AI once it works reliably and becomes ordinary.
+<details><summary>Why might judging a machine by how human it seems reward the wrong thing?</summary>
+It rewards imitation, including imitation of human weaknesses. A system could improve its score by answering slowly or making arithmetic mistakes, which makes it less useful.
 </details>
 
 ## Key terms
 
-* **Artificial intelligence (AI):** the field, and the systems, aimed at machines that sense, decide and act towards goals.
-* **Turing test:** Turing's imitation game, in which a judge tries to tell a machine from a person by conversation alone.
-* **Rational agent:** an agent that chooses the action expected to best achieve its goal, given what it knows.
-* **AI effect:** the habit of no longer calling a technique AI once it has become routine.
+* **Artificial intelligence:** systems that take in information and choose outputs or actions in pursuit of goals; the exact boundary is disputed.
+* **Rational agent:** a system that chooses the action expected to serve its goal best, given what it knows.
+* **AI effect:** the tendency to stop calling a solved, routine task AI.
 
-## Related
+## Sources
 
-[[AI, ML, DL and Generative AI]] · [[Rules vs Learning]] · [[Agents and Environments]] · [[PDA Loop]]
+* J. McCarthy, M. Minsky, N. Rochester and C. Shannon, [A proposal for the Dartmouth summer research project on artificial intelligence](http://jmc.stanford.edu/articles/dartmouth/dartmouth.pdf), 1955.
+* S. Russell and P. Norvig, *Artificial Intelligence: A Modern Approach*, chapter 1.
 
-## AI, ML, DL and Generative AI
+Next in this topic: [[The Turing Test and Its Critics]].
 
-**AI, machine learning, deep learning and generative AI** are nested ideas, like Russian dolls. Each is a smaller, more specific kind of the one before: generative AI is a kind of deep learning, deep learning is a kind of machine learning, and machine learning is a kind of AI.
+## The Turing Test and Its Critics
+
+In 1950 Alan Turing replaced the vague question "can machines think?" with a game that could actually be played. Seventy years of argument about that game show why measuring intelligence is so much harder than it sounds.
 
 **You need:** [[What Counts as AI]].
 
-## The question it answers
+## The imitation game
 
-The four terms get used as if they meant the same thing. They do not. Knowing which doll a system belongs in tells you how it works and what it needs.
+Turing's paper [Computing Machinery and Intelligence](https://doi.org/10.1093/mind/LIX.236.433) proposed this: a human interrogator exchanges typed messages with two hidden parties, one a person and one a machine, and tries to tell which is which. If the interrogator cannot do so reliably, we should be as willing to credit the machine with thinking as we are to credit a person, whose mind we also only know through behaviour.
 
-## Intuition: dolls inside dolls
+The design is clever in two ways. Text removes appearance and voice, so only conversation counts. And the interrogator may ask anything, so no narrow skill is enough.
 
-```text
-Artificial Intelligence (AI)
-└── Machine Learning (ML)
-    └── Deep Learning (DL)
-        └── Generative AI
-```
+Turing also made a prediction: in about fifty years, an average interrogator would have no better than a 70% chance of identifying correctly after five minutes of questioning.
 
-* **AI** is the broadest idea: systems that sense, decide and act towards goals. It includes systems with hand-written rules and systems that search, plan or learn.
-* **Machine learning** is the part of AI where the system *learns patterns from data* instead of being given every rule.
-* **Deep learning** is the part of machine learning that uses neural networks with many layers. It is what made image recognition, speech recognition and modern language models possible.
-* **Generative AI** is the part of deep learning aimed at *creating new content*: text, images, audio, video or code.
+## Three serious objections
 
-The nesting has a consequence people often miss: **some AI is not machine learning.** A program that follows hand-written if-then rules, or one that searches a map for the shortest route, is AI in the broad sense but learns nothing from data.
+**Fooling is not understanding.** In 1966 Joseph Weizenbaum's program ELIZA imitated a therapist by turning your sentences back into questions: "I am unhappy" became "Why do you say you are unhappy?". It had no model of anything, yet some users confided in it. A test that depends on the judge can be passed by exploiting the judge.
 
-## Each layer in one sentence
+**The Chinese room.** In 1980 the philosopher John Searle [asked us to imagine](https://doi.org/10.1017/S0140525X00005756) a person who knows no Chinese, sitting in a room with a rule book for turning Chinese symbols into other Chinese symbols. From outside, the room converses fluently. The person inside understands nothing. So, Searle argued, running the right program cannot by itself produce understanding.
 
-| Term | What it adds | Typical example |
-| --- | --- | --- |
-| AI | Goal-directed behaviour, by any method | A route finder using search |
-| Machine learning | Learn the rules from examples | A spam filter trained on labelled emails |
-| Deep learning | Learn with many-layered neural networks | Photo tagging, speech to text |
-| Generative AI | Create new content | A chatbot that writes, an image generator |
+The best-known reply is that the person is only one part, and the whole system of person, book and papers might understand even though the person does not. Searle answered that he could memorise the book and still not understand. Philosophers have not settled it, and no experiment on the outside of the room can.
 
-## A worked example: one product, three layers
+**Human likeness is the wrong target.** Aeroplanes are not judged by whether birds mistake them for birds. A useful system may be far better than people at some things and worse at others, and the game punishes both.
 
-A modern phone camera app might combine all of them:
+## Tests built to be harder to fake
 
-* A **rule** decides the flash fires when brightness drops below a threshold. (AI, no learning.)
-* A **trained statistical model** guesses whether the scene is a portrait. (Machine learning.)
-* A **deep neural network** recognises faces and sharpens them. (Deep learning.)
-* A **generative model** fills in a background you erased. (Generative AI.)
+Researchers looked for questions that cannot be dodged with small talk. A **Winograd schema** is a sentence pair where changing one word changes what a pronoun refers to:
 
-A single product can sit in several dolls at once, so the useful question is about a particular *component*.
+> The trophy does not fit in the suitcase because it is too **big**. (What is too big? The trophy.)
+> The trophy does not fit in the suitcase because it is too **small**. (What is too small? The suitcase.)
 
-## Bench
+Grammar does not decide it; knowing about objects and sizes does. Hector Levesque and colleagues proposed a set of these in 2011. Within about a decade, large neural models scored high on it. A larger follow-up set, [WinoGrande](https://arxiv.org/abs/1907.10641), was built partly because models could exploit statistical clues in the original style of question.
 
-```bench
-id: nested-circles
-title: AI, ML, DL and Generative AI
-fallback: Twelve example systems to sort into four groups: AI without learning, machine learning, deep learning, and generative AI. Each answer comes with a one-line reason.
-```
+That pattern repeats across the field: a test is proposed, systems pass it, and we learn that passing needed less than we assumed.
 
-**Try this**
+## Has the Turing test been passed?
 
-1. Place everything you are sure about first, then check. Which ones did you get wrong?
-2. Look at the three items you put in "AI, but not learning from data". What do they have in common?
-3. Think of a real product you use. Which groups do its parts fall into?
+A [2025 preregistered study](https://arxiv.org/abs/2503.23674) by Cameron Jones and Benjamin Bergen ran the three-party version with five-minute chats. A large language model (GPT-4.5) told to adopt a human persona was judged to be the human 73% of the time, more often than the real person it was paired against. The same study's older baselines, ELIZA and GPT-4o without that prompt, scored far below chance.
 
-**What you should notice:** the groups are nested, so you pick the smallest one that fits. A generative image model is also deep learning, also ML and also AI, but its most specific home is generative AI.
+Read this carefully. It shows that in short text conversations, this system with this instruction could not be told apart from a person. It does not settle whether the system understands, can do a person's job, or would hold up over a week. The instruction mattered a great deal, which tells you the test measures a performance as much as an ability.
 
-## Where it appears in AI
+## What to take from it
 
-The rest of this knowledge base follows these dolls inwards: [[Machine Learning]], then [[Deep Learning]] and [[Neural Networks]], then [[Transformers]], [[Generative AI]] and [[LLMs]]. Classic, non-learning AI stays in this subject's [[Classic AI]] section.
+A benchmark is a stand-in for the thing you care about. The Turing test stands in for "thinking", and every later course will meet the same gap between a score and a capability: see [[Measuring Performance]].
 
-## Common pitfalls
+## Questions to test yourself
 
-* **"AI" and "ML" are not synonyms.** Rule-based AI exists and is still widely used.
-* **Deep learning is not the only ML.** Simple models such as decision trees are often better on small tables of data.
-* **Generative AI is not all of AI.** Most deployed AI systems classify, predict or recommend. They do not create.
-* **The nesting is about method, not quality.** A deeper doll is not automatically better.
-
-## Quick check
-
-<details><summary>1. Is a hand-written rule-based expert system machine learning?</summary>
-No. It is AI, because it makes goal-directed decisions, but nothing is learned from data.
+<details><summary>What does the Chinese room argument claim that a behavioural test cannot detect?</summary>
+The difference between producing the right symbols and understanding what they mean. By construction, the room's outward behaviour is the same either way.
 </details>
 
-<details><summary>2. Which is bigger: deep learning or machine learning?</summary>
-Machine learning is bigger. Deep learning is the part of it that uses many-layered neural networks.
-</details>
-
-<details><summary>3. Is a system that recognises cats in photos generative AI?</summary>
-No. It recognises (classifies) images; it does not create new ones. It is deep learning, not generative AI.
+<details><summary>A chatbot passes a five-minute Turing test. Name two things you still do not know about it.</summary>
+For example: whether it can do a task that takes hours, whether it stays consistent over long conversations, whether its factual statements are right, and whether anything like understanding is involved.
 </details>
 
 ## Key terms
 
-* **Machine learning:** methods in which a system learns patterns from data instead of following hand-written rules.
-* **Neural network:** a model built from many simple connected units whose connection strengths are learned.
-* **Deep learning:** machine learning with neural networks that have many layers.
-* **Generative AI:** models that create new content such as text, images, audio or code.
+* **Turing test:** judging a machine by whether an interrogator can tell its typed conversation from a person's.
+* **Chinese room:** Searle's thought experiment that following symbol rules need not involve understanding.
+* **Winograd schema:** a pronoun puzzle whose answer depends on knowledge about the world.
 
-## Related
+## AI, ML, DL and Generative AI
 
-[[What Counts as AI]] · [[Rules vs Learning]] · [[Machine Learning]] · [[Deep Learning]] · [[Generative AI]]
+The four terms are often used as if they meant the same thing. They do not: three of them describe **how** a system gets its behaviour, one inside the next, and the fourth describes **what** it produces.
+
+**You need:** [[What Counts as AI]].
+
+![Machine learning sits inside AI and deep learning inside machine learning. Generative AI cuts across them, because it is defined by producing new content; most of it today is deep learning.](_figures/ai-nesting.svg)
+
+## The three nested terms
+
+**Artificial intelligence** is the whole aim: systems that choose outputs or actions toward a goal. It includes methods with no learning at all, such as [[Search]] and hand-written rules.
+
+**Machine learning** is the part of AI where behaviour is fitted to data. You choose a kind of model and supply examples; a training procedure sets the model's numbers.
+
+**Deep learning** is machine learning with neural networks of many layers. Its distinctive strength is that it learns its own **features**, the intermediate descriptions of the input, instead of relying on a person to design them.
+
+## The fourth term
+
+**Generative AI** produces new content: text, images, sound, code. It is named after the output, not the method. A program from decades ago that strung words together using counts of which word follows which was generative, and neither deep nor impressive. Today's generative systems are nearly all deep learning, which is why the two get confused.
+
+A deep network need not be generative either: one that labels a photograph "cat" produces no new content.
+
+## One problem, four ways
+
+Take "deal with incoming email".
+
+| Approach | How it works | Who decides what matters |
+| --- | --- | --- |
+| AI without learning | A rule: if the subject says "free prize", bin it | You write the rule |
+| Classic machine learning | Count words; learn a weight for each from labelled mail | You choose the features (words, sender, links); training sets the weights |
+| Deep learning | Feed the raw text to a network that learns its own representation | Training finds the features and the weights |
+| Generative AI | Draft a reply to the message | A model that predicts text produces it, usually a deep network |
+
+Moving down the table, you hand-design less and need more data and computing power. Down is not automatically better. With a few hundred examples in a neat table, classic methods are often the right choice, and a rule that must never be broken is better written than learned.
+
+## Sorting real systems
+
+* **A chess engine that only searches with hand-written scoring:** AI, not machine learning.
+* **A decision tree predicting loan repayment:** machine learning, not deep learning.
+* **A network recognising faces:** deep learning, not generative.
+* **An image generator:** generative, and built with deep learning.
+* **A chatbot:** generative and deep, usually wrapped in ordinary software with hand-written rules around it.
+
+The last line is the normal case. Real products mix layers, so ask what each **part** does.
+
+## Questions to test yourself
+
+<details><summary>Is every machine learning system a deep learning system?</summary>
+No. Decision trees, linear models and nearest-neighbour methods learn from data without any deep network.
+</details>
+
+<details><summary>Why is "generative AI" not simply a smaller circle inside deep learning?</summary>
+Because it is defined by producing new content, whatever the method. Most current examples are deep learning, but simple statistical text generators were generative without being deep.
+</details>
+
+## Key terms
+
+* **Machine learning:** setting a system's behaviour from data.
+* **Deep learning:** machine learning with many-layered neural networks that learn their own features.
+* **Feature:** a property of the input that a model uses to decide.
+* **Generative AI:** AI that produces new content.
 
 ## Rules vs Learning
 
-There are two ways to make a machine behave well: **write the rules by hand**, or **show it examples and let it work the rules out**. Hand-written rules are clear but brittle. Learned rules cope with messy real data but need examples, and are harder to explain.
+There are two ways to make a computer do something. You can write down the steps, or you can give it examples and let it find the steps. Most of modern AI comes from choosing the second, and it helps to know exactly what you gain and lose.
 
-**You need:** [[What Counts as AI]] and [[AI, ML, DL and Generative AI]].
+**You need:** [[AI, ML, DL and Generative AI]].
 
-## The question it answers
+![With rules, a person writes the program. With learning, examples and a training procedure produce it; the result is then used on new inputs.](_figures/rules-vs-learning.svg)
 
-If you want a program to spot spam, why not just write down what spam looks like? The answer explains why most modern AI is built by learning from data.
+## Where rules work
 
-## Intuition: a recipe versus an apprenticeship
+A rule is the right tool when you can state the behaviour completely: adding tax, checking that a date is valid, refusing a withdrawal larger than the balance. Rules are exact, explainable and need no data.
 
-* **Rules** are a recipe. A person writes each step: "if the email contains *prize*, mark it as spam."
-* **Learning** is an apprenticeship. You show the machine thousands of emails already labelled spam or not, and it works out for itself which clues matter and how much.
+## Where rules break
 
-Rules break in two ways. There are too many cases to write down, and the world changes: spammers switch words as soon as you block them. A learner can be retrained on fresh examples, while rules need a person to rewrite them.
+Now try to write rules that recognise a handwritten "7". Some have a crossbar, some a hook, some lean. Each rule you add catches one style and misfires on another. The problem is not effort. You recognise a seven without being able to say how, so you cannot write it down.
 
-## How a learned filter thinks
+The same happens with spam, speech and faces. Spam adds a second difficulty: its authors change it to get past your rules.
 
-Take the clue "prize". Suppose that among 100 spam emails, 30 contain it, and among 100 normal emails, only 2 do. Then "prize" is 15 times more common in spam:
+## What learning changes
 
-```text
-30 / 100  ÷  2 / 100  =  15
-```
+In **machine learning** you write two other things instead:
 
-A learner measures this for every word, and it combines all the clues into one score, the same idea as in [[Bayes Theorem]]. A word that is common in spam and rare in normal mail pushes the score towards spam. A word like "meeting" pushes it the other way. Nobody wrote "meeting is a good sign"; the data showed it.
+1. a **model**: a family of possible programs, controlled by numbers called parameters;
+2. a **training procedure**: a way to adjust those numbers until the program agrees with your examples.
 
-## A worked example: two ways to catch "free"
+The examples now carry the knowledge. New kinds of spam are handled by adding examples and training again.
 
-Here are 10 test emails with true labels and one rule.
+## What you give up
 
-| | Spam emails | Normal emails |
+| | Rules | Learning |
 | --- | --- | --- |
-| Contain "free" | 4 | 1 |
-| Do not | 1 | 4 |
+| Needs examples | No | Yes, often many |
+| Why did it decide that? | Read the rule | Can be very hard to say |
+| Behaviour on unfamiliar input | Whatever you wrote | Unpredictable unless tested |
+| Adapts to change | Someone edits it | Retrain on new data |
+| Mistakes | Gaps in your reasoning | Gaps and biases in your data |
 
-The rule "flag anything with *free*" is right on 4 spam and 4 normal emails: 8 of 10, or **80%**. It also catches one innocent email ("free time this weekend") and misses one spam email that avoids the word. A learner would add more clues and weight them, and would find that "free" alone is weaker than "free" together with "claim".
+Choose by the problem. If the rule is known and must hold, write it. If you can collect examples of the right behaviour but cannot describe it, learn it. Many systems do both: a learned model suggests, and hand-written rules limit what it may do.
 
-## Bench
+The next lesson builds both kinds of spam filter and runs them: [[Learning a Spam Filter in Python]].
 
-```bench
-id: spam-duel
-title: Spam filter duel: your rules vs a learned filter
-fallback: A made-up set of emails. You tick words for your own spam rules, and a second filter learns word weights from labelled examples. The page shows each filter's accuracy on fresh emails, and what happens when spammers change their words.
-```
+## Questions to test yourself
 
-**Try this**
-
-1. Tick a few obvious spam words. How accurate are your rules? Then raise the threshold to 2 words. What happens to false alarms and to missed spam?
-2. Slide the learned filter's training emails from 2 up to 400. How much data does it need before it beats you?
-3. Switch on **Spammers change their words**. What happens to both filters?
-4. Then switch on **retrains on new-wave emails**. What does each side need to recover?
-
-**What you should notice:** learning is not magic. With too little data it guesses, and when the world shifts it fails just like the rules do. The difference is what it takes to fix it: fresh examples instead of a programmer.
-
-## When rules still win
-
-* **Few, clear cases:** tax thresholds, safety interlocks, "never allow a negative balance".
-* **No data yet,** or data too costly to label.
-* **You must explain every decision** and be able to audit each rule.
-
-Many real systems mix both: learned models make the fuzzy judgement, and hand-written rules add hard limits around them.
-
-## Where it appears in AI
-
-This split runs through the whole field. Early AI leaned on hand-written knowledge; modern AI leans on learning from data. See [[Expert Systems and Their Limits]] for how the rule-writing approach hit its ceiling, and [[Machine Learning]] for how learning works.
-
-## Common pitfalls
-
-* **"Learned" does not mean "correct".** A learner is only as good as its examples.
-* **More rules do not fix a moving target.** Each new rule adds interactions to manage.
-* **A learner needs labels.** Someone has to say which emails were spam.
-* **Do not treat it as either-or.** The strongest systems combine learning with rules.
-
-## Quick check
-
-<details><summary>1. Why do spammers make a fixed set of rules stop working?</summary>
-They see which words are blocked and switch to others. The rules must be rewritten by hand, again and again.
+<details><summary>A bank must block any payment to a sanctioned account. Rules or learning?</summary>
+Rules. The requirement is exact and must always hold. A learned model might additionally flag suspicious payments that no rule describes.
 </details>
 
-<details><summary>2. A word appears in 30 of 100 spam emails and 2 of 100 normal emails. How much more common is it in spam?</summary>
-15 times more common (30 ÷ 2), which makes it a strong clue for spam.
-</details>
-
-<details><summary>3. Name a situation where hand-written rules are the better choice.</summary>
-When the cases are few and clear, or when each decision must be explained and audited. A safety limit such as "never allow a negative balance" is one.
+<details><summary>Why can you recognise a friend's face but not write a program for it by hand?</summary>
+You can do it without being able to state how. Learning from examples does not require anyone to state the rule.
 </details>
 
 ## Key terms
 
-* **Rule-based system:** one whose behaviour is set by hand-written if-then rules.
-* **Training data:** the examples a system learns from.
-* **Label:** the correct answer attached to a training example, such as “spam”.
-* **Brittle:** working only in the situations it was written for, and failing badly outside them.
+* **Rule-based system:** behaviour written out by a person.
+* **Model:** a family of programs controlled by adjustable parameters.
+* **Training:** adjusting the parameters so the model agrees with examples.
 
-## Related
+## Learning a Spam Filter in Python
 
-[[What Counts as AI]] · [[AI, ML, DL and Generative AI]] · [[Expert Systems and Their Limits]] · [[Machine Learning]] · [[Bayes Theorem]]
+Here you write a spam filter by hand, then let a program learn one from twelve messages, and compare them on messages neither has seen. It is small enough to read every number, and it shows both why learning works and how it fails.
+
+**You need:** [[Rules vs Learning]]. You should be able to read simple Python; run each block in order, in one file.
+
+## The data and the rule
+
+Each message is paired with a label: 1 for spam, 0 for normal. We keep six messages aside as a **test set** that nothing learns from.
+
+```python
+train = [
+    ("win a free prize now", 1), ("free money claim your prize", 1),
+    ("cheap loans apply now", 1), ("you win cash click now", 1),
+    ("claim your free holiday", 1), ("cheap pills online now", 1),
+    ("are you free for lunch", 0), ("meeting moved to monday", 0),
+    ("your report is ready", 0), ("lunch on monday then", 0),
+    ("can you review my report", 0), ("notes from the meeting", 0),
+]
+test = [
+    ("claim cash now", 1), ("cheap holiday click here", 1), ("apply for money online", 1),
+    ("free on monday for a meeting", 0), ("your lunch notes", 0), ("review the report now please", 0),
+]
+
+def rules(text):
+    return 1 if "free" in text.split() or "prize" in text.split() else 0
+
+def accuracy(predict, data):
+    return sum(predict(t) == y for t, y in data) / len(data)
+
+print(f"rules    train {accuracy(rules, train):.2f}   test {accuracy(rules, test):.2f}")
+```
+
+```output
+rules    train 0.67   test 0.33
+```
+
+Our rule, "free or prize means spam", is wrong for a third of the training messages and two thirds of the test ones. "Are you free for lunch" is caught; "claim cash now" gets through.
+
+## Learning the weights instead
+
+Now give every word a **weight**. A message's score is the sum of its words' weights plus a constant called the **bias**, and a positive score means spam. We start with every weight at zero and go through the examples. Each time the program is wrong, it nudges the weights of that message's words towards the right answer.
+
+```python
+weights, bias = {}, 0.0
+
+def score(text):
+    return bias + sum(weights.get(w, 0.0) for w in text.split())
+
+def learned(text):
+    return 1 if score(text) > 0 else 0
+
+for epoch in range(1, 21):
+    mistakes = 0
+    for text, label in train:
+        if learned(text) != label:
+            step = 1 if label == 1 else -1      # push the score towards the right answer
+            for w in text.split():
+                weights[w] = weights.get(w, 0.0) + step
+            bias += step
+            mistakes += 1
+    print(f"pass {epoch}: {mistakes} mistakes")
+    if mistakes == 0:
+        break
+
+print(f"learned  train {accuracy(learned, train):.2f}   test {accuracy(learned, test):.2f}")
+```
+
+```output
+pass 1: 2 mistakes
+pass 2: 3 mistakes
+pass 3: 1 mistakes
+pass 4: 0 mistakes
+learned  train 1.00   test 0.67
+```
+
+Nobody said which words matter. After four passes the filter makes no mistakes on the training messages, and it does twice as well as the rule on unseen ones. This update method is the [[The Perceptron|perceptron]], one of the oldest learning algorithms.
+
+## Reading what it learned
+
+```python
+ranked = sorted(weights, key=lambda w: (-weights[w], w))
+print("most spam-like:", [(w, weights[w]) for w in ranked[:4]])
+print("most normal:   ", [(w, weights[w]) for w in ranked[-4:]])
+print("bias:", bias)
+for text, label in test:
+    if learned(text) != label:
+        print("wrong:", repr(text), "score", score(text))
+```
+
+```output
+most spam-like: [('now', 2.0), ('a', 1.0), ('apply', 1.0), ('cheap', 1.0)]
+most normal:    [('ready', -1.0), ('report', -1.0), ('to', -1.0), ('you', -1.0)]
+bias: 0.0
+wrong: 'apply for money online' score 0.0
+wrong: 'review the report now please' score 1.0
+```
+
+Three lessons sit in this small output, and they return in every course.
+
+* **It learned an accident.** The word "a" counts towards spam. That is a fact about these twelve messages, not about spam.
+* **Words it never used to correct itself stay at zero,** and words it never saw contribute nothing. "Apply for money online" scores exactly 0.0.
+* **100% on training data and 67% on new data are different claims.** Only the second tells you how the filter will behave. This gap is the subject of [[Generalization]].
+
+## Try it yourself
+
+<details><summary>Add three normal messages containing "now" to the training set. What do you expect to happen to the weight of "now", and why?</summary>
+It should fall. Messages containing "now" that are not spam cause corrections that subtract from its weight, so it stops being strong evidence.
+</details>
+
+<details><summary>Why would testing on the training messages give a misleading picture?</summary>
+The weights were adjusted until those messages came out right, so scoring well on them shows the filter has fitted them, not that it will handle new ones.
+</details>
 
 ## Narrow, General and Super AI
 
-**Narrow AI** does one job, or a small family of jobs, very well. **General AI** would handle a wide range of tasks the way a person can. **Superintelligence** would go far beyond human ability. Every AI system in daily use is narrow or somewhere along the road towards broad, and "general" is a contested word without an agreed test.
+Claims about AI often slide from "it does this task well" to "it is intelligent". The words **narrow**, **general** and **super** separate those claims, as long as you treat breadth and skill as two different things.
 
-**You need:** [[What Counts as AI]] and [[AI, ML, DL and Generative AI]].
+**You need:** [[What Counts as AI]].
 
-## The question it answers
+## Two separate questions
 
-Headlines talk about machines that "think like us", and a chess program cannot even read an email. How do those fit together? The three labels give a rough map of how much a system can do, and where science fiction begins.
+1. **How well** does it perform: below, level with or beyond skilled people?
+2. **How widely** does that hold: one task, or most tasks a person could learn?
 
-## Intuition: a specialist and a generalist
-
-Picture a world-class surgeon and a capable general practitioner. The surgeon is unbeatable at one operation but is not the person to ask about your allergies. The general practitioner covers many things competently. Narrow AI is the specialist, and the hope (or fear) behind "general AI" is a system that can turn its hand to almost anything.
-
-| Label | Meaning | Status |
+| | One narrow task | A wide range of tasks |
 | --- | --- | --- |
-| **Narrow AI** (also "weak AI") | Built for one task or a tight family of tasks | Every deployed system |
-| **General AI** (AGI) | Flexible across most intellectual tasks a person can do, able to learn new ones | A goal and a debate, with no agreed definition or test |
-| **Superintelligence** | Far better than the best humans at nearly everything | Hypothetical |
+| **Below skilled people** | Many ordinary classifiers | Uneven general assistants on their weak tasks |
+| **Around skilled people** | Good speech transcription | What people usually mean by **artificial general intelligence** (AGI) |
+| **Beyond the best people** | Chess and Go programs; protein structure prediction | **Artificial superintelligence** (ASI), which remains hypothetical |
 
-The term *superintelligence* is associated with the philosopher Nick Bostrom, who wrote a book of that name in 2014.
+The bottom-left cell matters. A chess program far stronger than any person is still **narrow**: it cannot book a train ticket. Being superhuman at something is not the same as being superintelligent.
 
-## Why "general" is slippery
+## Where today's large models sit
 
-Ask ten researchers what counts as general intelligence and you will get different answers: matching an average adult across all tasks, matching experts, earning money autonomously, learning any new skill from a few examples. Because there is no agreed test, claims that a system "is" or "is not" AGI mostly reflect which definition the speaker chose. This site treats AGI as an open question, not a milestone with a date.
+Large language models broke the old picture of narrow systems. One model can draft a letter, explain a theorem, translate and write code. That is real breadth.
 
-It also helps to see capability as a **spectrum**, not a switch. A chess engine sits at one end. A language-model chatbot can attempt many text-based tasks, from essays to summaries to simple classification, and yet it is not a specialist at any of them, cannot steer a car, and can be confidently wrong. Ability is **uneven**: brilliant at one thing, and oddly weak at a neighbouring thing.
+Their ability is also **uneven** in a way human ability is not: strong on tasks that sound hard, and sometimes wrong on ones that sound easy, such as careful counting. Because of this, a single word like "general" hides more than it says. Ask for the particular task, the conditions and the measured result.
 
-## A worked example: counting what a system can do
+Whether current systems already count as AGI is disputed, largely because people set the bar in different places. Researchers at Google DeepMind proposed [a graded scheme](https://arxiv.org/abs/2311.02462) in 2023: levels of performance (from "emerging" to "superhuman") recorded separately for narrow and general systems. It replaces one yes-or-no argument with something you can measure, and keeps a further question apart: how much **autonomy** a system is given, which is a choice made by whoever deploys it and not a property of its skill.
 
-Score six systems on six tasks (chess, labelling a photo, filtering spam, writing an essay, vacuuming a room, steering a car), where "yes" or "partly" both count:
+## Checking a claim
 
-| System | Tasks it can touch (of 6) |
-| --- | --- |
-| Chess engine | 1 (chess) |
-| Robot vacuum | 1 (vacuuming) |
-| Spam filter | 1 (spam) |
-| Self-driving software | 2 (steering, and partly recognising objects) |
-| Language-model chatbot | 4 (essays, and partly chess, photos and spam) |
+When you read "AI now matches doctors", ask:
 
-The chatbot is far broader than the specialists, but it is still far from covering everything, and "partly" hides a wide gap in quality. Breadth is not the same as general intelligence.
+* On **which task** exactly, and with what information?
+* Compared with **which people**, under what time limit and with what tools?
+* On data from **where**? Would it hold at another hospital?
+* What happens when it is **wrong**, and who notices?
 
-## Bench
+## Questions to test yourself
 
-```bench
-id: capability-matrix
-title: What can each system do?
-fallback: A grid of six kinds of AI system against six tasks, marking which each can do fully, partly or not at all, with a sentence about each system.
-```
-
-**Try this**
-
-1. Click each system in turn. Which is the broadest? Which is the deepest at its own task?
-2. Look at the language-model chatbot's row. Which "partly" cells would you want to check before trusting it?
-3. Imagine adding a seventh task, "diagnose a car engine from its sound". Which systems would score anything?
-
-**What you should notice:** the strongest systems at a task are usually specialists, and the broadest system is rarely the best at any single task. The table is a rough guide for typical systems, and general-purpose models change quickly, so check current abilities before relying on any row.
-
-## Where it appears in AI
-
-The specialist-versus-generalist tension runs through every subject. [[Machine Learning]] usually builds specialists. Large [[LLMs]] and [[Generative AI]] models are trained broadly, then adapted to tasks, which is why they feel so different. [[Agents]] combine a broad model with tools to reach further.
-
-## Common pitfalls
-
-* **"AI" in a headline usually means narrow AI.** Being superhuman at one task says little about anything else.
-* **Breadth is not depth.** Doing many things acceptably is different from doing one thing at expert level.
-* **Do not treat AGI as a settled finish line.** Definitions differ, so claims about it need the definition attached.
-* **Fluent is not the same as reliable.** A system that sounds confident across many topics can still be wrong in any of them.
-
-## Quick check
-
-<details><summary>1. Is a chess engine that beats every human a general intelligence?</summary>
-No. It is superhuman at one narrow task and cannot do anything outside it, so it is narrow AI.
+<details><summary>A program beats every human at Go. Is it superintelligent?</summary>
+No. It is superhuman at one narrow task. Superintelligence means exceeding people across essentially all domains.
 </details>
 
-<details><summary>2. Why is it hard to say whether a system is AGI?</summary>
-There is no agreed definition or test, so the answer depends on which definition is used.
-</details>
-
-<details><summary>3. What does it mean that ability is "uneven"?</summary>
-A system can be excellent at one task and weak at a similar-looking one, so judging it from a single strength is misleading.
+<details><summary>Why keep autonomy separate from capability?</summary>
+A very capable system can be used only to make suggestions, and a weak one can be given control. Risk depends on both, and they are decided separately.
 </details>
 
 ## Key terms
 
-* **Narrow AI:** a system built for one task or a tight family of tasks.
-* **Artificial general intelligence (AGI):** a hypothetical system flexible across most intellectual tasks a person can do. There is no agreed definition or test.
-* **Superintelligence:** a hypothetical system far better than the best humans at nearly everything.
-* **Uneven ability:** being excellent at one task and weak at a similar-looking one.
+* **Narrow AI:** a system built for, or reliable at, a limited set of tasks.
+* **Artificial general intelligence:** roughly human-level ability across most tasks; definitions differ.
+* **Artificial superintelligence:** ability far beyond humans in essentially every domain; hypothetical.
+* **Autonomy:** how much a system is allowed to do without a person checking.
 
-## Related
+## Sources
 
-[[What Counts as AI]] · [[AI, ML, DL and Generative AI]] · [[A Short History of AI]] · [[LLMs]] · [[Agents]]
+* M. R. Morris and colleagues, [Levels of AGI for operationalizing progress on the path to AGI](https://arxiv.org/abs/2311.02462), 2023.
 
 ## A Short History of AI
 
-AI's history is a pattern of **big promises, real breakthroughs, disappointment and funding cuts, then a new approach and a new wave**. The two long slumps are called **AI winters**. Knowing the pattern helps you judge today's claims more calmly.
+AI's history is a repeating cycle: a new idea works on small problems, expectations outrun it, funding falls, and the idea that survives returns when computing power and data catch up. Knowing the cycle helps you judge today's claims.
 
-**You need:** [[What Counts as AI]] and [[Rules vs Learning]].
+**You need:** [[AI, ML, DL and Generative AI]].
 
-## The question it answers
+![A timeline from 1943 to the 2020s. The two shaded bands are the periods usually called AI winters.](_figures/ai-timeline.svg)
 
-How did we get from a 1950 thought experiment to chatbots, and why did progress come in bursts?
+The years of the "winters" are approximate. Research never stopped; money and attention fell.
 
-## The story in five acts
+## How to read this topic
 
-**1. Birth (1950s).** In 1950 Alan Turing published "Computing Machinery and Intelligence" in the journal *Mind* and proposed the imitation game. In 1955 John McCarthy, Marvin Minsky, Nathaniel Rochester and Claude Shannon proposed a summer workshop at Dartmouth College, held in 1956; their proposal was the first known use of the phrase "artificial intelligence". In 1958 Frank Rosenblatt introduced the **perceptron**, an early system that learned to classify images from labelled examples.
+Two approaches run through the whole story and take turns leading:
 
-**2. Early optimism (1960s).** Programs solved algebra problems, proved theorems and played games. In 1966 Joseph Weizenbaum's **ELIZA** imitated a psychotherapist using simple pattern rules, and people still confided in it: an early lesson in how easily we credit machines with understanding.
+* **Symbolic AI** writes knowledge as symbols and rules, and reasons over them.
+* **Connectionism** builds networks of simple units whose connections are learned.
 
-**3. The first winter (mid-1970s).** Progress on hard, real-world problems was slower than promised. In 1973 a British report by James Lighthill was very pessimistic about the field's achievements, and it contributed to cuts in AI funding. The slump lasted until around 1980.
+Follow each lesson asking what became possible, what was promised, and what stopped it:
 
-**4. Expert systems, then a second winter (1980s).** In 1980 Digital Equipment Corporation deployed **XCON**, a rule-based system that configured computer orders, and companies began investing heavily in expert systems. They proved costly to maintain and brittle outside their narrow domain. By the late 1980s funding and many AI companies had collapsed, in what is usually called the second winter (roughly 1987 to 1993). Meanwhile, in 1986, Rumelhart, Hinton and Williams published a widely read account of training multi-layer neural networks with **backpropagation**.
+1. [[The First AI Boom]] (1943 to about 1974)
+2. [[Expert Systems and AI Winters]] (about 1974 to 1993)
+3. [[The Rise of Machine Learning]] (about 1986 to 2011)
+4. [[The Deep Learning Era]] (2012 onwards)
 
-**5. The learning era (1990s to now).** In May 1997 IBM's **Deep Blue** beat world chess champion Garry Kasparov, a triumph of search. In 2012 **AlexNet**, a deep neural network, won the ImageNet image recognition challenge with a top-5 error of about 15%, far ahead of the runner-up's 26%, and deep learning took off. In March 2016 **AlphaGo** beat Go champion Lee Sedol four games to one. In 2017 Google researchers published "Attention Is All You Need", introducing the **transformer**. And on 30 November 2022 OpenAI released **ChatGPT**, which reached a mass audience within weeks.
+## What repeats
 
-## Why the pattern repeats
+* **The hard parts were not the expected ones.** Logic puzzles yielded early; seeing and walking did not. This is often called **Moravec's paradox**.
+* **Ideas wait for resources.** Neural networks were proposed decades before there was enough data and computing to make them shine.
+* **Toy success is not real success.** A method that works on a dozen cases can collapse on a million, because the possibilities multiply.
 
-Three ingredients decide how far AI can go at any moment: **algorithms** (the methods), **data** (examples to learn from) and **compute** (the computing power to use them). The winters came when the methods of the day ran into limits that data and compute could not yet overcome. The recent boom came when all three matured together, and when learning from data beat hand-written rules on messy real-world problems.
+## The First AI Boom
 
-## A worked example: reading a claim through the timeline
+Between the 1940s and the early 1970s the field got its name, its first programs and its first learning machine, then ran into limits its founders had not expected.
 
-Suppose a headline says a new system will "replace all experts within five years". History gives you questions to ask:
+**You need:** [[A Short History of AI]].
 
-* Is it **narrow or general**? (Expert systems shone in narrow domains and failed beyond them.)
-* Does it **need hand-written knowledge** or **learn from data**? (The first is costly to maintain; the second needs data.)
-* Has it been **tested outside the demo**? (Each earlier wave looked strongest in controlled demonstrations.)
+## Before the name
 
-## Bench
+* **1943:** Warren McCulloch and Walter Pitts [modelled a neuron](https://doi.org/10.1007/BF02478259) as a unit that fires when enough inputs are active, and showed that networks of them can compute logical functions.
+* **1950:** Alan Turing asked whether machines can think and proposed [[The Turing Test and Its Critics|the imitation game]]. He also suggested building a "child machine" and educating it, which is machine learning in outline.
 
-```bench
-id: ai-timeline
-title: Seventy years of AI
-fallback: A scrubbable timeline from 1950 to 2022 with thirteen events, and shaded bands for the two AI winters (roughly 1974 to 1980 and 1987 to 1993).
-```
+## A name and a programme
 
-**Try this**
+The 1956 Dartmouth workshop gave the field its name. Around it came the first working programs. Allen Newell, Herbert Simon and Cliff Shaw's **Logic Theorist** proved theorems from mathematical logic. In 1958 John McCarthy created **Lisp**, the main language of AI research for decades.
 
-1. Slide from 1950 to 1973. What did people expect by then, and what does the event at the end tell you?
-2. Step through the events in order. Which ones were about **rules and search**, and which about **learning**?
-3. Look at the gap between 1986 and 2012. What was missing from backpropagation's early years that AlexNet had?
-4. Find the two shaded bands. What was happening in AI just before each?
+The central idea was [[Search]]: describe a problem as states and moves, then explore moves until you reach a goal. Arthur Samuel's checkers program went further and improved its evaluation of positions through play.
 
-**What you should notice:** the winters follow booms built on narrow successes, and the recent surge follows the arrival of data and compute for learning methods.
+## The first learning machine
 
-## Where it appears in AI
+In 1958 Frank Rosenblatt described the [**perceptron**](https://doi.org/10.1037/h0042519), a unit that learns its own weights from examples, the method you ran in [[Learning a Spam Filter in Python]]. It caused great excitement. In 1969 Marvin Minsky and Seymour Papert's book *Perceptrons* showed that a single layer cannot represent some simple patterns, such as "one input or the other but not both". Networks with more layers can, but nobody yet had a practical way to train them, and interest moved away.
 
-The rest of this knowledge base tells the last act in detail: [[Neural Networks]] and [[Deep Learning]] for 1986 and 2012, [[Transformers]] for 2017, and [[LLMs]] for the chatbot wave. [[Expert Systems and Their Limits]] in this subject covers act four.
+## Why the boom ended
 
-## Common pitfalls
+Programs that worked on tiny "micro-worlds" failed to grow. The number of possibilities in a search multiplies with every step, a problem called **combinatorial explosion**. Machine translation met a different wall: words have many meanings, and choosing needs knowledge of the world. A 1966 US report (ALPAC) judged progress poor and funding fell. In Britain, the 1973 Lighthill report criticised the field's failure to scale, and support was cut there too.
 
-* **Dates are convenient labels, not clean breaks.** Winters and booms overlapped with quiet progress. The winter dates here are approximate.
-* **A winter did not stop all research.** Work on neural networks and statistics continued through the slumps.
-* **A milestone is not a general breakthrough.** Beating a champion at a game is impressive and narrow.
-* **History does not predict the future.** It only suggests good questions.
+The lesson that lasted: intelligence needs a great deal of **knowledge**, not only clever search. The next era acted on it.
 
-## Quick check
+## Questions to test yourself
 
-<details><summary>1. What is an "AI winter"?</summary>
-A period, after a wave of hype, when disappointment led to sharply reduced funding and interest in AI.
+<details><summary>What could a single perceptron not do, and why did it matter?</summary>
+It cannot represent patterns that no single straight boundary separates, such as exclusive or. It mattered because it showed a real limit at a time when no one could train deeper networks.
 </details>
 
-<details><summary>2. Which three ingredients decide how far AI can go?</summary>
-Algorithms, data and compute.
+<details><summary>What is combinatorial explosion?</summary>
+The number of possibilities grows multiplicatively with problem size, so a method that searches them all becomes impossible on problems only slightly larger than the ones it solved.
 </details>
 
-<details><summary>3. Why did expert systems fade?</summary>
-They were narrow and brittle, and keeping their hand-written rules up to date was expensive.
+## Expert Systems and AI Winters
+
+If intelligence needs knowledge, why not collect an expert's knowledge as rules? That idea produced AI's first commercial success in the 1980s, and its limits produced another collapse.
+
+**You need:** [[The First AI Boom]].
+
+## Knowledge as rules
+
+An **expert system** has two parts: a **knowledge base** of if-then rules gathered from specialists, and an **inference engine** that applies them to a case. The separation was the point: change the rules without rewriting the program.
+
+* **DENDRAL**, begun at Stanford in the mid-1960s, helped work out molecular structures from chemical measurements.
+* **MYCIN**, from the 1970s, recommended antibiotics for blood infections using several hundred rules, each with a confidence value. It did well in evaluation but was not used in routine care.
+* **XCON**, used at Digital Equipment Corporation from about 1980, checked and completed computer orders, and saved the company real money.
+
+Success brought investment, specialised "Lisp machines", and in 1982 Japan's ambitious Fifth Generation computer project.
+
+## Why it stalled
+
+* **Getting the knowledge out was slow.** Experts do many things they cannot put into rules.
+* **Rules interact.** With thousands of them, adding one could break others, and upkeep grew expensive.
+* **Brittleness.** Just outside its rules, a system did not degrade gently; it gave nonsense with the same confidence.
+* **No learning.** Every change was made by hand.
+
+Around 1987 the market for specialised AI hardware collapsed as ordinary computers caught up, and many projects were dropped. This is usually called the second **AI winter**.
+
+Expert systems did not vanish. Their descendants are the business rule engines that still run in banking and insurance, usually without being called AI. See [[Expert Systems and Their Limits]] for how they work.
+
+## Questions to test yourself
+
+<details><summary>What problem did separating the knowledge base from the inference engine solve, and what did it not solve?</summary>
+It let people change knowledge without reprogramming. It did not solve the cost of collecting that knowledge, the interactions among many rules, or brittleness outside them.
 </details>
 
-## Key terms
+## The Rise of Machine Learning
 
-* **AI winter:** a period of sharply reduced funding and interest after a wave of over-promising.
-* **Perceptron:** an early learning model: a single artificial neuron that classifies its inputs.
-* **Expert system:** a rule-based program that captures a specialist's knowledge.
-* **Backpropagation:** the method for training multi-layer networks by passing the error backwards through them.
-* **Transformer:** a neural network architecture built on attention, introduced in 2017.
+From the mid-1980s the field's centre moved from writing knowledge to estimating it from data, using statistics and clearer ways of measuring success.
 
-## Related
+**You need:** [[Expert Systems and AI Winters]].
 
-[[What Counts as AI]] · [[Rules vs Learning]] · [[Narrow, General and Super AI]] · [[Expert Systems and Their Limits]] · [[Deep Learning]] · [[Transformers]]
+## Neural networks return
+
+In 1986 David Rumelhart, Geoffrey Hinton and Ronald Williams [showed that **backpropagation**](https://doi.org/10.1038/323533a0) could train networks with hidden layers that learn useful internal features. Related versions of the idea existed earlier; this paper made it widely known. It removed the obstacle that had stopped the perceptron. By the late 1990s Yann LeCun's convolutional networks were reading handwritten digits on bank cheques.
+
+## Statistics takes the lead
+
+Networks were still hard to train and data was modest, so other methods often did better:
+
+* **Probabilistic models**, such as Bayesian networks, gave a disciplined way to reason under uncertainty.
+* **Support vector machines** (1990s) found well-placed boundaries between classes and came with solid theory.
+* **Ensembles**, such as random forests and boosting, combined many simple models into strong ones.
+
+Just as important was a change of habit: shared datasets, a held-out test set and reported numbers, so that methods could be compared honestly. You saw the reason in [[Learning a Spam Filter in Python]].
+
+## Milestones
+
+* **1997:** IBM's **Deep Blue** defeated world chess champion Garry Kasparov in a match, using massive search and hand-tuned evaluation. It was a triumph of the older approach and specialised hardware.
+* **2006:** Hinton and colleagues showed that deep networks could be trained well by setting them up one layer at a time, renewing interest in depth.
+* **2009:** **ImageNet** began providing millions of labelled photographs.
+* **2011:** IBM's **Watson** beat champion players at the quiz show Jeopardy!.
+
+By 2011 the pieces for the next step were in place: large datasets from the web, graphics processors that could do the arithmetic quickly, and training methods that worked better than before.
+
+## Questions to test yourself
+
+<details><summary>Why did a shared test set change the field?</summary>
+Methods could be compared on the same unseen data, so claims could be checked and real progress told apart from fitting one's own examples.
+</details>
+
+## The Deep Learning Era
+
+From 2012, large neural networks trained on large datasets overtook hand-designed methods in one field after another, and then began generating text and images that the public could use directly.
+
+**You need:** [[The Rise of Machine Learning]].
+
+## The turning point
+
+In the 2012 ImageNet competition a deep convolutional network by Alex Krizhevsky, Ilya Sutskever and Geoffrey Hinton, now called **AlexNet**, reached a top-5 error of 15.3%. The next best entry had 26.2%. It was trained on graphics processors. Within a few years nearly every competitive entry was a deep network.
+
+## Spreading outward
+
+* **2013:** [word2vec](https://arxiv.org/abs/1301.3781) learned vectors for words in which related words lie close together.
+* **2014:** [generative adversarial networks](https://arxiv.org/abs/1406.2661) produced new images by setting two networks against each other.
+* **2016:** DeepMind's [**AlphaGo**](https://doi.org/10.1038/nature16961) beat Lee Sedol at Go, combining deep networks with search and reinforcement learning. Both old traditions were inside it.
+* **2017:** the [**Transformer**](https://arxiv.org/abs/1706.03762) replaced step-by-step processing of text with **attention**, which relates all positions at once and runs well in parallel.
+* **2020:** [GPT-3](https://arxiv.org/abs/2005.14165), with 175 billion parameters, performed new tasks from a few examples written into the prompt. In the same year **AlphaFold 2** reached accuracy far beyond earlier methods at predicting protein structures.
+
+## AI in public hands
+
+Image generators built on **diffusion models** became widely available in 2022, and on 30 November 2022 OpenAI released **ChatGPT**. Instruction tuning and human feedback had turned a text predictor into an assistant people could talk to.
+
+In 2024 the Nobel Prize in Physics honoured John Hopfield and Geoffrey Hinton for foundational work on neural networks, and half of the Chemistry prize went to Demis Hassabis and John Jumper for protein structure prediction.
+
+Since late 2024, a visible direction has been **reasoning models**, which are trained to work through many intermediate steps before answering, often using reinforcement learning on problems whose answers can be checked (see [DeepSeek-R1](https://arxiv.org/abs/2501.12948), 2025). Another is **agents** that use tools and act over many steps.
+
+This is recent history, and which of it will matter most is not yet clear. The questions that ended earlier booms are still worth asking: does it hold up outside the demonstration, what does it cost, and who is checking the results?
+
+## Questions to test yourself
+
+<details><summary>Which earlier ideas reappear inside AlphaGo?</summary>
+Search from the symbolic tradition and learned neural networks from the connectionist one, together with learning from reward.
+</details>
+
+<details><summary>Name three things that made 2012's result possible.</summary>
+A large labelled dataset (ImageNet), graphics processors for the computation, and improved methods for training deep networks.
+</details>
+
+## Sources
+
+* A. Krizhevsky, I. Sutskever and G. Hinton, *ImageNet classification with deep convolutional neural networks*, 2012.
+* A. Vaswani and colleagues, [Attention is all you need](https://arxiv.org/abs/1706.03762), 2017.
+
+## A Map of Modern AI
+
+A modern AI assistant is not one invention. It is a stack of ideas, and each course on this site explains a layer. This map shows how the layers connect, so you always know why you are learning something.
+
+**You need:** [[Rules vs Learning]] and [[Narrow, General and Super AI]].
+
+## How a modern assistant is put together
+
+![Building a model runs from data through pretraining and tuning to a model. Using it adds your request, retrieved documents and tools around that model.](_figures/assistant-stack.svg)
+
+Follow one question, "what changed in our refund policy?", through the right-hand side:
+
+1. Your words are split into tokens and fed to the model.
+2. A **retrieval** step finds the relevant policy documents, because the model was never trained on them.
+3. The model reads the question and the documents together and predicts a reply, one token at a time.
+4. If it needs to do something, such as look up an order, it calls a **tool**. When it chooses its own steps in a loop, we call it an **agent**.
+
+Everything on the left happened earlier, once, at great cost. Everything on the right happens for each request.
+
+## Which course explains which part
+
+| Question | Course |
+| --- | --- |
+| What is an intelligent system at all? | AI Fundamentals (this course) |
+| What language are models written in? | [[Math]] |
+| How does anything learn from data? | [[Machine Learning]] |
+| How do many-layered networks learn? | [[Deep Learning]] |
+| What other kinds of neural computing are there? | [[Neural Networks]] |
+| What is the architecture inside language models? | [[Transformers]] |
+| How are text, images and sound generated? | [[Generative AI]] |
+| How is a language model trained and aligned? | [[LLMs]] |
+| How does a model use your documents? | [[RAG]] |
+| How does a model take actions? | [[Agents]] |
+
+## Choosing a route
+
+* **To understand AI without building it:** this course, then the opening chapters of Machine Learning, LLMs and Agents.
+* **To build applications on existing models:** this course, then LLMs, RAG and Agents, dipping into Math as needed.
+* **To understand how models work inside:** every course in order. Do not skip linear algebra, calculus and probability.
+
+## Questions to test yourself
+
+<details><summary>Why does the assistant need retrieval for a company's refund policy?</summary>
+The model's parameters only reflect the data it was trained on. A private or recently changed document has to be supplied at the time of the request.
+</details>
+
+<details><summary>Which parts happen once, and which for every request?</summary>
+Collecting data, pretraining and tuning happen in advance. Reading the request, retrieving documents, generating tokens and calling tools happen every time.
+</details>
 
 ## The Agent
 
