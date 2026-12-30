@@ -134,6 +134,44 @@ DDIM reaches nearly the same quality with far fewer steps, but too few jumps ove
 
 With 2 steps no sample lands on a blob, for the reason above. At 5 all blobs are covered but only 42% of samples are on one, at 10 it is 83%, and by 20 it is close to the 100-step result. The last 80 steps buy 3 points.
 
+## One DDIM step, followed
+
+```python
+x = np.array([[1.0, 1.0]])                       # some noisy point half way through
+t, s = 50, 40
+e = net(features(x, np.array([t])))
+x0 = (x - np.sqrt(1 - alpha_bar[t]) * e) / np.sqrt(alpha_bar[t])
+nxt = np.sqrt(alpha_bar[s]) * x0 + np.sqrt(1 - alpha_bar[s]) * e
+print("predicted noise      ", np.round(e[0], 2))
+print("estimated clean point", np.round(x0[0], 2))
+print("point at step 40     ", np.round(nxt[0], 2))
+```
+
+```output
+predicted noise       [0.57 0.6 ]
+estimated clean point [0.99 0.94]
+point at step 40      [1.08 1.07]
+```
+
+The network supplies only the first line. The second line rearranges the noising formula to ask "if that was the noise, what was the clean point?". The third adds back the right amount of noise for the earlier time. Then the whole thing repeats from the new point, with a better view.
+
+## Checking the one-jump claim
+
+```python
+noise = np.random.default_rng(1).normal(size=(2000, 2))       # pure noise, as at the start
+e = net(features(noise, np.full(2000, T - 1)))
+x0_guess = (noise - np.sqrt(1 - alpha_bar[T - 1]) * e) / np.sqrt(alpha_bar[T - 1])
+print("one jump:", report(x0_guess))
+print("typical distance from the centre:", round(float(np.median(np.linalg.norm(x0_guess, axis=1))), 2), " (blobs sit at 2.0)")
+```
+
+```output
+one jump: samples on a blob 0%, blobs covered 0/8
+typical distance from the centre: 0.71  (blobs sit at 2.0)
+```
+
+Asked to go from pure noise to data in one go, the model's estimates miss the blobs: at this noise level it can only answer with something like an average of what it has seen. The estimate becomes sharp only as the point itself becomes less noisy.
+
 ## Why steps cost
 
 Each step is a full pass of the network. For large image models that is the main expense, so much work goes into needing fewer: better solvers, and **distilling** a many-step model into a few-step one.

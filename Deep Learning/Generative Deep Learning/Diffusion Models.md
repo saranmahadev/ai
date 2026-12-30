@@ -135,6 +135,55 @@ $$\nabla_x \ln p(x_t) \approx -\,\varepsilon_\theta(x_t,t)/\sqrt{1-\bar\alpha_t}
 
 So the network has learned, at every noise level, which direction leads towards the data. [[Diffusion Sampling]] follows it.
 
+![A clean point is turned step by step into pure noise by a fixed rule. Going back, a trained network removes a little noise at each step.](_figures/diffusion-chain.svg)
+
+## One training example, followed
+
+Here is everything that happens to a single point at one time step.
+
+```python
+x0 = np.array([2.0, 0.0])                    # a clean point, on one of the blobs
+eps = np.array([-0.5, 1.0])                   # the noise we draw, and will ask the network to find
+t = 50
+keep, add = np.sqrt(alpha_bar[t]), np.sqrt(1 - alpha_bar[t])
+xt = keep * x0 + add * eps
+print(f"signal weight {keep:.2f}, noise weight {add:.2f}")
+print("noisy point      ", np.round(xt, 2))
+guess = net(features(xt[None], np.array([t])))[0]
+print("network's noise  ", np.round(guess, 2), "  true noise", eps)
+print("implied clean one", np.round((xt - add * guess) / keep, 2), "  true clean", x0)
+```
+
+```output
+signal weight 0.52, noise weight 0.86
+noisy point       [0.61 0.86]
+network's noise   [0.28 0.43]   true noise [-0.5  1. ]
+implied clean one [0.7  0.95]   true clean [2. 0.]
+```
+
+The training loss is the squared gap between the network's noise and the true noise. Nothing else is asked of it. The last line shows why that is enough: once you have a guess of the noise, rearranging the jump formula gives a guess of the clean point. Here the guess is well off, and for a good reason: the noise happened to push the point away from its own blob at (2, 0) and towards the blob up and to the right, near (1.4, 1.4). From (0.61, 0.86) alone, coming from that blob is the more plausible story. The network cannot be exact, since many different clean points and noises lead to the same noisy point; it can only weigh them.
+
+## Why the steps combine into one jump
+
+Two small steps each shrink the signal and add independent Gaussian noise. The shrink factors multiply, and independent Gaussians add by their **variances**, giving another single Gaussian. Repeat this t times and the signal is scaled by √ᾱₜ with noise variance 1 − ᾱₜ. This shortcut is what makes training cheap: any noise level is one line of arithmetic away, with no need to simulate the steps before it.
+
+## A schedule that stops too early
+
+Generation starts from pure noise, so the forward process must actually end there.
+
+```python
+for name, top in (("noise up to 0.1", 0.1), ("noise up to 0.02", 0.02)):
+    left = np.cumprod(1 - np.linspace(1e-4, top, 100))[-1]
+    print(f"{name:17} signal weight left at the last step: {np.sqrt(left):.2f}")
+```
+
+```output
+noise up to 0.1   signal weight left at the last step: 0.07
+noise up to 0.02  signal weight left at the last step: 0.60
+```
+
+With the gentler schedule over only 100 steps, the last step still carries a large share of the original point. The network never learns what to do with pure noise, yet that is exactly what it is given at the start of generation. A schedule must be chosen together with the number of steps.
+
 Sources: Sohl-Dickstein and others, [2015](https://arxiv.org/abs/1503.03585); Ho, Jain and Abbeel, [DDPM](https://arxiv.org/abs/2006.11239) (2020); Song and others, [score-based models](https://arxiv.org/abs/2011.13456) (2020).
 
 ## Practise
