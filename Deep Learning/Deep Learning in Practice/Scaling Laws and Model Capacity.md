@@ -2,6 +2,10 @@ Across a wide range, a network's loss falls **predictably** as data, parameters 
 
 **You need:** [[Overfitting and Double Descent]] and [[Why Depth Helps]].
 
+## Why a fitted curve is useful
+
+If loss follows a smooth curve, a few small runs suggest what a large one will achieve, and whether it is worth the cost.
+
 ## Measure one
 
 A noisy-input version of digits, training on more and more examples:
@@ -100,6 +104,10 @@ id: scaling-law
 title: A power law on two kinds of axes
 fallback: Change the exponent of a power law and compare linear and logarithmic axes.
 ```
+
+## Reading the extrapolation
+
+The fit on 50 to 400 examples predicted 0.62 at 800; the measurement was 0.72. The points flatten because the added noise in the inputs cannot be learned away. Trust an extrapolation less the further it reaches beyond the data.
 
 ## In language models
 

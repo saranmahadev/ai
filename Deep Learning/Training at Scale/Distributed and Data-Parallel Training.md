@@ -4,6 +4,10 @@
 
 ![Each device computes gradients on its own slice of data; the gradients are averaged and every copy takes the same step.](_figures/data_parallel.svg)
 
+## Why it works
+
+The gradient of an average loss is the average of the gradients. So computing parts on different devices and combining them gives the same step as one large device would take.
+
 ## It gives the same answer, if weighted correctly
 
 ```python
@@ -56,6 +60,10 @@ every device has it: True
 ```
 
 Each device sends a fixed 2(N−1)/N of the data, almost regardless of N.
+
+## Reading the ring
+
+Each device sends only one chunk at a time, and after two trips round the ring all hold the full sum. No device handles more traffic than another, so adding devices does not create a bottleneck, though each extra hop adds a little delay.
 
 ## Scaling is not free
 

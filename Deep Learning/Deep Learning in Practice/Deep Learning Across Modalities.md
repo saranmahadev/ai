@@ -2,6 +2,10 @@ Images, sound, text and graphs look unlike each other. Deep learning handles the
 
 **You need:** [[CNN Architectures: From LeNet to ResNet]] and [[Multi-Head Attention]].
 
+## The shared recipe
+
+Cut the input into pieces, turn each piece into a vector, add information about where it was, and let attention or convolution relate the pieces. Only the first step depends on what kind of data it is.
+
 ## Everything becomes a sequence of vectors
 
 ```python
@@ -34,6 +38,10 @@ strongest frequency, start and end: 200 Hz → 800 Hz
 ```
 
 A linear layer then maps each to the model's width, and a Transformer can process any of them, or a mixture ([Dosovitskiy and others, 2020](https://arxiv.org/abs/2010.11929); [Whisper, 2022](https://arxiv.org/abs/2212.04356)).
+
+## Reading the shapes
+
+An image becomes 196 vectors, a second of sound 98, a short sentence 6. The widths differ, 768, 201 and 512, which is why a linear layer maps each to the model's width first. The last line shows a pitch rising from 200 to 800 Hz, information that a spectrogram makes visible and raw samples hide.
 
 ## What still differs
 

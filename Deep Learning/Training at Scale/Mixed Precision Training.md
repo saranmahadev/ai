@@ -24,6 +24,10 @@ A narrow range (overflow, **underflow** of tiny gradients) and few digits (small
 
 **bfloat16** keeps float32's range with even fewer digits, so underflow is rarely a problem.
 
+## Why fewer bits are usually enough
+
+The forward pass and most gradients tolerate rounding, since training is noisy anyway. The trouble is at the extremes: very small gradients become zero, and very large values become infinite.
+
 ## Loss scaling
 
 With float16, multiply the loss by a large factor before the backward pass, so gradients are scaled too, then divide before updating:
@@ -47,6 +51,10 @@ fallback: Change a gradient's size and the loss scale and see whether it survive
 ```
 
 **Dynamic** scaling lowers the factor and skips the step when an overflow appears, and raises it again later.
+
+## Reading the two lines
+
+The gradient 1e-8 is too small for float16 and becomes exactly zero, so those weights would never move. Multiplying the loss first lifts it into the representable range, and dividing afterwards, in float32, gives 9.997e-09, close to the true value.
 
 ## In PyTorch
 

@@ -6,6 +6,10 @@ Long runs get interrupted. A **checkpoint** must hold everything needed to carry
 
 Weights, **optimiser state**, schedule position, random-number generator states, data position, and the configuration.
 
+## Why the optimiser state matters
+
+Momentum and Adam remember past gradients. Restart without that memory and the next steps differ, sometimes with a visible jump in the loss. The random state decides which examples come next, so losing it changes the data order.
+
 ## Leave one out and see
 
 ```python
@@ -54,6 +58,10 @@ False
 ```
 
 Frameworks offer deterministic modes, at some cost in speed ([PyTorch notes](https://pytorch.org/docs/stable/notes/randomness.html)). Record versions and hardware, and report results over several seeds.
+
+## Reading the interval
+
+With a few minutes to save and a day or two between failures, the rule gives about 76 minutes. Saving more often wastes time writing; less often risks redoing more work. The formula is an approximation that assumes saving is quick compared with the time between failures.
 
 ## How often to save
 

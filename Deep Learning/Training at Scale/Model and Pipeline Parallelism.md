@@ -2,6 +2,10 @@ When a model and its optimiser state do not fit on one device, the **model itsel
 
 **You need:** [[Distributed and Data-Parallel Training]] and [[Measuring Memory and Latency]].
 
+## Where the 980 GB comes from
+
+The weights are 140 GB. The optimiser state here is six times that, 840 GB, because training keeps extra numbers for every weight. So a model that merely fits for use may be far too large to train on the same devices.
+
 ## Why it is needed
 
 ```python
@@ -62,6 +66,10 @@ for M in (1, 4, 16, 64):
 16 micro-batches: devices busy 84% of the time
 64 micro-batches: devices busy 96% of the time
 ```
+
+## Reading the bubble
+
+With one micro-batch the four stages work one after another and are busy a quarter of the time. With 64 they are busy 96% of the time. More, smaller micro-batches fill the pipeline better, until each is too small to use a device well.
 
 ## Saving memory instead
 

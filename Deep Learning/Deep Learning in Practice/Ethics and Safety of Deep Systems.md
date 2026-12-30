@@ -2,6 +2,10 @@ Deep systems bring particular risks: they can **memorise** training data, fail c
 
 **You need:** [[Where AI Goes Wrong]] and [[Fairness Metrics]].
 
+## Why overfitting is a privacy matter
+
+A model is usually more confident on examples it trained on. Anyone who can see its confidence can use that to guess who was in the data, and membership alone can reveal something sensitive, such as having been a patient.
+
 ## Memorisation leaks information
 
 A model that fits its training data too well behaves differently on it. An outsider can exploit that to guess **whether a person's record was used** (a membership inference attack, [Shokri and others, 2016](https://arxiv.org/abs/1610.05820)).
@@ -79,6 +83,10 @@ trained long : attacker right 88% of the time (50% is guessing)
 ```
 
 Less overfitting means less leakage. **Differential privacy** ([DP-SGD, 2016](https://arxiv.org/abs/1607.00133)) gives a formal limit, at some cost in accuracy. Large models can also repeat training text verbatim ([Carlini and others, 2020](https://arxiv.org/abs/2012.07805)).
+
+## Reading the two attackers
+
+Against the early-stopped model the attacker is right 62% of the time, only somewhat better than a coin. Against the model trained long, 88%. The same practice that improves test accuracy also reduces leakage, though it does not remove it.
 
 ## Other risks and responses
 

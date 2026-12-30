@@ -2,6 +2,10 @@ Five runs of the same network on the same data, four of them broken. Learn what 
 
 **You need:** [[Debugging a Training Run]] and [[Loss Functions]].
 
+## How to read the table
+
+Look at three things in order: the **first** loss, whether it **falls**, and how the test accuracy compares with chance, which is 0.10 with ten classes. Each broken run differs from the healthy one in at least one of these.
+
 ## The runs
 
 ```python

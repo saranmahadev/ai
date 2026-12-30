@@ -12,6 +12,10 @@ An architecture is a set of **assumptions about the data**. Choose the one whose
 | Transformer | any part may matter to any other | text, and most things with enough data |
 | graph network | relations are given | molecules, networks |
 
+## Assumptions are free data
+
+If you already know that a pattern means the same wherever it appears, building that into the network saves it from learning the fact from examples. If the assumption is false, the network cannot unlearn it.
+
 ## See an assumption at work
 
 Local filters that pool over position, against raw pixels, when images are **shifted** and when pixels are **scrambled**:

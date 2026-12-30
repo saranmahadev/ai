@@ -2,6 +2,10 @@ A change too small to matter to a person can flip a network's answer, if it is c
 
 **You need:** [[Feature Visualization]] and [[Image Classification End to End]].
 
+## Why tiny changes add up
+
+Each pixel moves by at most ε, invisible on its own. But every one of 64 moves in the direction that hurts, so their effects on the score add instead of cancelling, as random noise would. With a million pixels the total can be large while each change stays tiny.
+
 ## The attack
 
 The **fast gradient sign method** moves every pixel by ε in whichever direction raises the loss:
@@ -118,6 +122,10 @@ after:  clean 0.99, attacked 0.86
 ```
 
 **Adversarial training** ([Madry and others, 2017](https://arxiv.org/abs/1706.06083)) buys robustness against the attacks it saw, often at some cost elsewhere.
+
+## Reading the two tables
+
+At ε = 0.10 random noise leaves accuracy at 0.97 and chosen noise at 0.46. After training on attacked images, attacked accuracy is 0.86. It is not restored to 0.98, and a different or stronger attack may do better than this figure suggests.
 
 ## Wider picture
 

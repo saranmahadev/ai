@@ -4,6 +4,10 @@ One small system, start to finish: reading handwritten digits from a poor camera
 
 ![The steps in order: frame, data, train, shrink, abstain, test and monitor.](_figures/pipeline.svg)
 
+## The decisions before any code
+
+What happens to a wrong digit? Here someone's money or post may go astray, so the system is allowed to say "unsure", and success is measured on what it accepts. That one choice shapes every later step.
+
 ## 1. Frame it
 
 Input: a noisy 8×8 image. Output: a digit, or **"unsure"** for a person to check. Target: at least 95% correct on accepted images. It must fit in a few kilobytes.

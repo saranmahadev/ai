@@ -2,6 +2,10 @@ Networks fail quietly: the code runs and the result is merely bad. A fixed order
 
 **You need:** [[Vanishing and Exploding Gradients]] and [[Learning Rate Schedules and Warmup]].
 
+## Why the order
+
+Each check is cheap and rules out a whole family of bugs before the next, more expensive one. A week of training on mislabelled data is found by the first item in a minute.
+
 ## Check in this order
 
 1. **Data:** look at actual inputs and labels as the model receives them.
@@ -11,6 +15,10 @@ Networks fail quietly: the code runs and the result is merely bad. A fixed order
 5. **Then** train on everything, watching training and validation curves.
 
 Karpathy's [recipe for training neural networks](https://karpathy.github.io/2019/04/25/recipe/) (2019) expands on this.
+
+## Reading the output
+
+The starting loss 2.45 is close to ln 10 = 2.30, so the output layer begins nearly undecided, as it should. Sixteen examples reach a loss of 0.0046, so gradients flow from the loss to the weights. The two gradient values agree to six figures.
 
 ## Run the checks
 

@@ -6,6 +6,10 @@
 
 A gradient describes only the immediate neighbourhood; where the output has saturated it can be near zero for features that mattered.
 
+## The bill-splitting picture
+
+The output rose by some amount between a blank image and this one. Attribution shares that rise among the pixels. Walking from blank to image and recording each pixel's effect along the way gives shares that add up to the whole.
+
 ## Integrated gradients
 
 Average the gradient along a straight path from a **baseline** x₀ (say a black image) to the input:

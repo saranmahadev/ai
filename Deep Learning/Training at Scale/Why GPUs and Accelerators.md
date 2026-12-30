@@ -2,6 +2,10 @@ Neural networks spend their time multiplying large matrices: millions of indepen
 
 **You need:** [[The Multilayer Feedforward Network]] and [[Matrix Multiplication]].
 
+## Many simple workers
+
+A CPU has a few powerful cores that are good at following complicated instructions. A GPU has thousands of simple ones that do the same operation on different numbers. A matrix product is exactly that kind of work.
+
 ## The same work, grouped differently
 
 Even on a CPU, handing the hardware a whole matrix beats one number at a time:
@@ -49,6 +53,10 @@ matrix × matrix, 4096 wide   682.67 ops per byte → 100.0% of peak
 ```
 
 Large matrix multiplications can use the chip fully; small operations are starved by memory. This is why batching helps so much.
+
+## Reading the intensities
+
+Adding two vectors does one operation for every 12 bytes moved, so the chip waits for memory and reaches 0.1% of its peak. A large matrix product reuses every loaded number thousands of times and can keep the units busy. The aim when writing fast code is to do much arithmetic per byte fetched.
 
 ## Kinds of accelerator
 

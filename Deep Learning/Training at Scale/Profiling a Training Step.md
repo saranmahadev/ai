@@ -2,6 +2,10 @@ Before making training faster, find out **where the time goes**. It is often not
 
 **You need:** [[Why GPUs and Accelerators]] and [[Mixed Precision Training]].
 
+## Why measure before changing
+
+Guesses about speed are often wrong. Here 90% of the time is spent waiting for data, so making the model twice as fast would cut the step by only 5%.
+
 ## Split the step
 
 Time waiting for data separately from computing. Here the loader is deliberately slow:

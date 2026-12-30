@@ -2,6 +2,10 @@
 
 **You need:** [[Interpretability and Attribution]] and [[Probing Representations]].
 
+## Why intervene
+
+A weight or a correlation suggests what a part does. Only changing the part and seeing what happens shows that the network relies on it.
+
 ## A network with a known task
 
 Six input bits; the answer is bit 0 XOR bit 1. Bits 2–5 are distractions. Train 24 hidden units, then look.
@@ -66,6 +70,10 @@ bits 2–5 scrambled: accuracy 1.00
 ```
 
 Now the claim is supported: these units are **enough**, and they are **needed**.
+
+## Reading the interventions
+
+Keeping only 12 of 24 units loses nothing, and removing them drops accuracy to 0.50, which is chance. Scrambling bits 2 to 5 changes nothing. Three different experiments agree with the story the weights suggested.
 
 ## The same idea at scale
 

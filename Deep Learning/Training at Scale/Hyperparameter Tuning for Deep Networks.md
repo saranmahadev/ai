@@ -6,6 +6,10 @@ Each trial of a network is expensive, so tuning is about spending a budget well:
 
 Learning rate, by far. Then batch size and schedule, weight decay, model size, other regularisation. Sample rates on a **logarithmic** scale.
 
+## Why not try a grid
+
+A grid spends most trials repeating a few values of the setting that matters. Random choices give every trial a new learning rate. And a setting that is clearly bad after 100 steps does not deserve 1,600.
+
 ## Random search and successive halving
 
 Give many settings a little training, keep the best half, double their budget, repeat ([Hyperband, 2016](https://arxiv.org/abs/1603.06560)).
@@ -95,6 +99,10 @@ training steps used: 6,400   (all 16 for the full length: 24,000)
 ```
 
 The risk: a setting that starts slowly is dropped before it shows its worth.
+
+## Reading the rounds
+
+The budget goes 1,600 steps per round: 16 settings at 100, then 8 at 200 more, and so on. In total 6,400 steps instead of 24,000. The best score stops rising after the third round, which says the remaining difference between finalists is small.
 
 ## Good practice
 
