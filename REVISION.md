@@ -80,7 +80,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 ## Generative AI
 
 - [x] Decoding and Prompting
-- [ ] Conditioning and Guidance
+- [x] Conditioning and Guidance
 - [ ] Image Generation and Editing
 - [ ] Audio and Speech Generation
 - [ ] Video, 3D and Code Generation
