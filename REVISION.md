@@ -114,7 +114,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 
 ## Agents
 
-- [ ] Foundations of Agentic Systems
+- [x] Foundations of Agentic Systems
 - [ ] Workflow Patterns Before Autonomy
 - [ ] Planning and Task Decomposition
 - [ ] Tool Use and Function Calling
