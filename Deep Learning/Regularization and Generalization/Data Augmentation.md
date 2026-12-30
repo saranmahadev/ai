@@ -2,6 +2,10 @@
 
 **You need:** [[Overfitting and Double Descent]] and [[Data and Features]].
 
+## What the model cannot know
+
+From training data alone, "bars in the top-left are horizontal or vertical" and "bars anywhere are" fit equally well. Augmentation supplies the missing knowledge that position does not matter.
+
 ## An experiment
 
 Tell a horizontal bar from a vertical one in an 8×8 image. The training bars only ever appear in the top-left; test bars appear anywhere.
@@ -58,6 +62,10 @@ Shifting teaches that position is irrelevant. A network with that built in is be
 | text | back-translation, rephrasing |
 
 **Mixup** blends two images and their labels ([Zhang and others, 2017](https://arxiv.org/abs/1710.09412)).
+
+## Reading the two scores
+
+Without augmentation the model scores 0.57 on bars elsewhere, little better than guessing, although it learned the training set. With shifted copies it scores 1.00. No new data was collected: the information came from the person who knew which changes keep the label.
 
 ## The rule
 

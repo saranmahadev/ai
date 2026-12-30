@@ -2,6 +2,10 @@ Each filter produces a **feature map** showing where its pattern occurs. A layer
 
 **You need:** [[The Convolution Operation]] and [[Dot Product]].
 
+## One filter, one question
+
+Each filter asks one question of every location: is this pattern here? Sixty-four filters ask sixty-four questions, and the next layer sees sixty-four answers at each position and can ask about **combinations** of them.
+
 ## Shapes
 
 A filter is as deep as its input: over C channels it is k×k×C. With F filters the output has F channels.
@@ -40,6 +44,10 @@ horizontal edges  [[2, 3, 2], [0, 0, 0], [-2, -3, -2]]
 ## What gets learned
 
 Nobody writes the filters; training finds them. In image networks the first layer typically learns edges and colour blobs, and later layers respond to textures, parts and whole objects ([Zeiler and Fergus, 2013](https://arxiv.org/abs/1311.2901)). Height and width shrink with depth while channels grow: less "where", more "what".
+
+## Reading the counts
+
+The first layer on RGB costs 1,792 parameters. A deeper layer costs 1.18 million, because its filters are as deep as the many channels coming in. A 1×1 layer costs 65,664, which explains its use for shrinking the channel count before an expensive 3×3 layer.
 
 ## 1×1 filters
 

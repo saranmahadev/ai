@@ -2,6 +2,10 @@ An **ablation** changes one thing and measures the difference. It is how you lea
 
 **You need:** [[Dropout]], [[Early Stopping and Ensembling Deep Nets]] and [[Comparing Models Honestly]].
 
+## What an ablation answers
+
+"We added dropout, weight decay and early stopping and it scored 0.95" says nothing about which one did the work, or whether any did.
+
 ## The setup
 
 Two-class spirals with 15% of the training labels wrong, only 80 examples, and a network large enough to memorise them.
@@ -60,6 +64,10 @@ four times the data  test accuracy 0.987 ± 0.024
 ```
 
 Read the spread before the means. Weight decay, dropout and early stopping each gain a few points, but less than the spread from seed to seed, so five runs cannot rank them. Four times the data is clearly the best.
+
+## Reading the spreads
+
+The first line is 0.917 ± 0.058: rerunning with another seed moves the score by several points. A gain of 2 or 3 points is inside that noise. More seeds narrow the uncertainty of each mean. Four times the data gives 0.987 ± 0.024, a gap large enough to believe.
 
 ## Rules for a fair ablation
 

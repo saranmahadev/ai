@@ -2,6 +2,10 @@ During each training step, **dropout** silences a random fraction of units. No u
 
 **You need:** [[Overfitting and Double Descent]] and [[The Multilayer Feedforward Network]].
 
+## Why it helps
+
+Units that train together can come to depend on each other's quirks, which fits the training data and little else. If a partner may vanish at any step, each unit has to be useful on its own.
+
 ## The rule
 
 With drop probability p, multiply each activation by a random 0 or 1, and divide the survivors by 1 − p so the expected value is unchanged (**inverted dropout**). At test time, do nothing.
@@ -27,6 +31,10 @@ average of 100,000: [ 2.  -1.   0.5  4. ]
 ```
 
 Every step trains a different thinned network, all sharing weights; the full network at test time behaves roughly like their average.
+
+## Reading the samples
+
+Each row drops different entries and doubles the survivors, since p = 0.5. Any single sample is badly wrong, and the average of 100,000 returns the original values. That is what lets the full network be used unchanged at test time.
 
 ## Where and how much
 

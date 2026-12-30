@@ -4,6 +4,10 @@
 
 ![A table of examples by features: batch normalisation works down a column, layer normalisation along a row.](_figures/norm-axes.svg)
 
+## The problem it eases
+
+Each layer learns from whatever the layers below send it, and that keeps changing in scale as they learn. Resetting every feature to a standard scale gives each layer steadier input.
+
 ## The computation
 
 $$\hat x = \frac{x - \mu_B}{\sqrt{\sigma_B^2 + \varepsilon}},\qquad y = \gamma\hat x + \beta$$
@@ -75,6 +79,10 @@ With sensible weights both learn. With weights that are too small, only the norm
 ## Training and testing differ
 
 At test time one example may arrive alone, so the layer uses **running averages** collected during training. In PyTorch this is what `model.eval()` switches.
+
+## Reading the two lines
+
+With weights at 1.4 both networks reach 1.00. At 0.3 the plain one is stuck at 0.51, which is guessing between two classes, because the signal shrinks layer after layer. Normalisation restores the scale at each step and reaches 0.97.
 
 ## Weaknesses
 

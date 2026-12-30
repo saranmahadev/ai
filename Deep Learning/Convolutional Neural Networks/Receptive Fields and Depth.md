@@ -2,6 +2,10 @@ The **receptive field** of an output unit is the part of the input that can affe
 
 **You need:** [[Padding, Stride and Pooling]] and [[Why Depth Helps]].
 
+## Looking through a stack
+
+One 3×3 unit sees 3 pixels across. A second layer's unit sees three of those units, each covering 3 overlapping pixels, 5 in all. Every layer widens the view by a little, and pooling makes each later step count for more.
+
 ## The recurrence
 
 Track the field r and the jump j (input pixels between neighbouring units):
@@ -38,6 +42,10 @@ print(receptive_field([(2 * d + 1, 1) for d in (1, 2, 4, 8, 16)]))
 ```
 
 Exponential growth from doubling dilations, as used for audio ([WaveNet, 2016](https://arxiv.org/abs/1609.03499)) and segmentation.
+
+## Reading the three sequences
+
+Six plain convolutions reach 13 pixels. With pooling between them the field grows to 36 with about the same number of weights. Doubling dilations gives 63 from five layers. An object wider than the field cannot be seen whole by any single unit, whatever the training.
 
 ## Theory and practice
 

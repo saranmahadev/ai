@@ -2,6 +2,10 @@ Detection and segmentation need their own scores, because "right" depends on how
 
 **You need:** [[Object Detection and Segmentation]] and [[Precision, Recall and F1]].
 
+## Why one threshold on the score is not enough
+
+A detector can be made cautious or eager by moving its score threshold. Average precision summarises the whole range, so two detectors are compared without picking a threshold for them.
+
 ## Average precision
 
 Sort detections by score. A detection is correct if it overlaps a not-yet-matched true box with IoU above a threshold. Then measure the area under precision against recall.
@@ -43,6 +47,10 @@ pixel accuracy 0.78   IoU 0.53   Dice 0.69
 ```
 
 Pixel accuracy flatters a model when the background dominates. IoU and **Dice** look only at the object.
+
+## Reading the three scores
+
+The same prediction is 0.78 by pixel accuracy, 0.53 by IoU and 0.69 by Dice. Dice is never lower than IoU. Quoting whichever is highest misleads, so say which was used.
 
 ## Choosing
 

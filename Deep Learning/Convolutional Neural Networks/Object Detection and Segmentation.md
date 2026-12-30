@@ -11,6 +11,10 @@ Classification names an image. **Detection** finds each object and draws a box. 
 | semantic segmentation | a class per pixel |
 | instance segmentation | a separate mask per object |
 
+## Why detection is harder
+
+The number of objects is not known in advance, they differ in size, and most places in an image contain none. The output is a set, not a single answer.
+
 ## Overlap
 
 **Intersection over union** compares two boxes.
@@ -35,6 +39,10 @@ title: Intersection over union
 fallback: Move a predicted box and watch its overlap with the true box.
 ```
 
+## Reading the numbers
+
+An overlap of 0.333 means the shared area is a third of the combined area, which looks closer than it sounds and usually would not count as a match at the common threshold of 0.5.
+
 ## Removing duplicates
 
 A detector proposes many boxes per object. **Non-maximum suppression** keeps the best and drops those that overlap it.
@@ -51,6 +59,10 @@ print([score for _, score in kept])
 ```output
 [0.9, 0.7, 0.6]
 ```
+
+## Reading the suppression
+
+Boxes with scores 0.9, 0.7 and 0.6 survive; the others overlapped a better one too much. Suppression has a weakness: two real objects that overlap heavily, such as people in a crowd, can lose one. Set-prediction methods avoid the step.
 
 ## Families of detectors
 

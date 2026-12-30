@@ -4,6 +4,10 @@ Classical theory says test error falls and then rises as a model grows. Very lar
 
 ![Test error falls, rises to a sharp peak where parameters equal examples, then falls again.](_figures/double-descent.svg)
 
+## The classical picture first
+
+With few parameters a model is too stiff to follow the pattern. With about as many parameters as data points it can thread every point, noise and all. The textbook advice was to stop in between.
+
 ## Reproduce it
 
 40 noisy training points, a model using the first p of 200 random features, and the smallest-norm fit:
@@ -45,6 +49,10 @@ fallback: Change the number of parameters and watch test error peak near the num
 ## Why the peak
 
 At p = n there is exactly one way to fit every point, noise included, and it needs wild weights. With p far above n there are many ways, and the fitting method picks a **small** one.
+
+## Reading the curve
+
+Error falls to 1.13, rises to 53 at exactly 40 parameters for 40 points, then falls to 0.83 at 200, better than the small model. So "more parameters" hurt badly in one region and helped beyond it.
 
 ## What it does and does not mean
 

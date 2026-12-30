@@ -2,6 +2,10 @@ Three settings control the size of a layer's output: **padding** adds a border, 
 
 **You need:** [[The Convolution Operation]] and [[Filters, Feature Maps and Channels]].
 
+## Why sizes matter
+
+A shape that does not match is the most common error when building a network. Working it out by hand for each layer takes a minute and saves an afternoon.
+
 ## The size formula
 
 $$\text{out} = \left\lfloor \frac{n + 2p - k}{s} \right\rfloor + 1$$
@@ -33,6 +37,10 @@ fallback: Change the settings and see the output size and values.
 ## Why pad
 
 Without padding the image shrinks at every layer and edge pixels are used less. **Same** padding, p = (k − 1)/2 with stride 1, keeps the size.
+
+## Reading the formula
+
+For the first line: (224 + 2×3 − 7)/2, rounded down, plus 1 is 112. Stride 2 halves height and width, and "same" padding with a 3×3 filter keeps them. As the maps shrink, the channel count is usually raised, keeping the cost per layer roughly balanced.
 
 ## Pooling
 

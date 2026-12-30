@@ -2,6 +2,10 @@
 
 **You need:** [[Batch Normalization]] and [[Vector Operations]].
 
+## The same sum, a different direction
+
+Picture a table with one row per example and one column per feature. Batch norm takes its mean and variance down a column, so an example's result depends on its neighbours. Layer norm takes them along a row, so it depends only on itself.
+
 ## Which axis
 
 ```python
@@ -37,6 +41,10 @@ print(np.round((alone - alone.mean(axis=1, keepdims=True)) / alone.std(axis=1, k
 ```
 
 One example gives the same answer on its own.
+
+## Reading the two tables
+
+In the layer-norm result all three rows are identical, although the originals differed: each was a shifted and scaled copy of the others, and that is exactly what layer norm throws away. If the overall level of an example carries information you need, this discards it.
 
 ## Choosing
 

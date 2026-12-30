@@ -4,6 +4,10 @@ A **convolution** slides a small grid of weights, the **filter** or kernel, over
 
 ![A 3×3 filter sits over part of an image and produces one number of the output.](_figures/conv.svg)
 
+## Sliding a pattern
+
+Think of the filter as a tiny template held over one patch. It multiplies, adds, and reports how well the patch matches. Then it moves one pixel and does the same, and the reports form a new image.
+
 ## From scratch
 
 ```python
@@ -40,6 +44,10 @@ id: conv-slide
 title: Slide a filter
 fallback: Move a filter across an image and watch each output value being computed.
 ```
+
+## Reading the output
+
+The input has dark columns then bright ones. The filter gives 3 where its window straddles the boundary and 0 where the window sees one flat colour. The nine numbers of the filter are the same everywhere, so an edge is found wherever it lies.
 
 ## Why not a dense layer
 

@@ -13,6 +13,10 @@ Image networks grew from a few layers to hundreds. Each landmark contributed an 
 | [EfficientNet](https://arxiv.org/abs/1905.11946) | 2019 | scale depth, width and resolution together |
 | [ConvNeXt](https://arxiv.org/abs/2201.03545) | 2022 | modern training and design, competitive with vision Transformers |
 
+## Reading the history
+
+Each row removed an obstacle: AlexNet showed depth could be trained with more data and GPUs, VGG that small filters suffice, GoogLeNet and MobileNet that compute could be cut, ResNet that very deep networks could be optimised at all.
+
 ## Two small filters beat one large one
 
 Two 3×3 layers see a 5×5 region, with fewer weights and an extra non-linearity.
@@ -48,6 +52,10 @@ total        138,357,544
 ```
 
 Nearly 90% sits in the dense layers. Later designs replaced them with global average pooling.
+
+## Why the dense layers were dropped
+
+VGG-16 puts 123.6 of its 138 million parameters in three dense layers, mostly in the first, which connects every position of the last feature maps to thousands of units. Averaging each channel to one number removes nearly all of that.
 
 ## Separable convolutions
 

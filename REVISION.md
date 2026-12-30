@@ -186,3 +186,5 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Transformers: Transformers in Practice
 - [x] Deep Learning: Neural Network Foundations
 - [x] Deep Learning: Training Deep Networks
+- [x] Deep Learning: Regularization and Generalization
+- [x] Deep Learning: Convolutional Neural Networks

@@ -8,6 +8,10 @@ A residual block computes y = x + F(x): the layers learn only a **change** to th
 
 Deeper plain networks had higher **training** error than shallower ones (He and others, [2015](https://arxiv.org/abs/1512.03385)). That is not overfitting: the optimiser failed to find even "copy the shallow network and do nothing else". With skips, doing nothing is just F = 0.
 
+## Why "change" is easier to learn
+
+A stack of layers that should leave its input alone must learn to reproduce it exactly, which is not easy with non-linearities in the way. With a skip, leaving it alone means outputting zero, which small weights already do.
+
 ## The gradient gets through
 
 $$\frac{\partial y}{\partial x} = I + \frac{\partial F}{\partial x}$$
@@ -41,6 +45,10 @@ for depth in (5, 20, 50):
 ```
 
 The plain gradient dies. The residual one survives, but here grows with depth, which is one reason residual blocks come paired with normalisation.
+
+## Reading the gradients
+
+At 50 layers the plain network's gradient is 1.04e-22, effectively zero. The residual one is 4.85e+04: it gets through, and it also grows, which is why the block normalises inside F.
 
 ## Details
 
