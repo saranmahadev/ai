@@ -40,6 +40,14 @@ The tokens of the question are marked "-": the model sees them but is not graded
 
 Mostly format and behaviour: following instructions, a helpful register, refusing some things. The knowledge largely comes from pretraining, as the [[A Fine-Tuning Walkthrough|walkthrough]] shows.
 
+## Where it goes quietly wrong
+
+* **A different template at use.** If training wrapped turns in one set of markers and the application sends another, the model sees unfamiliar text and behaves more like the base model. No error is raised.
+* **Truncation.** A long example cut to fit may lose the response, leaving nothing to grade, or lose the end token, teaching the model to run on.
+* **Uniform examples.** If every good answer is long and begins the same way, the model learns that as part of being helpful.
+
+Before training, print a few examples exactly as the model will receive them, with the mask beside each token.
+
 ## Limits
 
 * The model imitates the examples, including their mistakes and length.

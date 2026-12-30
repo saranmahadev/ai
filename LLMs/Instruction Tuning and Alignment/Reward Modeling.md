@@ -50,6 +50,26 @@ fallback: Record preferences between answers and watch the scores adjust.
 
 The learned weights come out ordered like the raters' tastes: correctness first, then politeness, then length. Length was a minor preference, but it is in the reward now, and anything that optimises this score can gain by being longer. Where raters disagree with one another, the model learns the average, which may match none of them.
 
+## One comparison, followed
+
+```python
+a = np.array([1.0, 0.2, 0.9])          # correct, polite, long
+b = np.array([0.0, 0.9, 0.3])          # wrong, polite, short
+w = np.zeros(3)
+for turn in range(3):                   # the rater chose a, three times over
+    p = 1 / (1 + np.exp(-((a - b) @ w)))
+    print(f"model's probability that a wins: {p:.3f}   weights {np.round(w, 2).tolist()}")
+    w += 1.0 * (1 - p) * (a - b)
+```
+
+```output
+model's probability that a wins: 0.500   weights [0.0, 0.0, 0.0]
+model's probability that a wins: 0.716   weights [0.5, -0.35, 0.3]
+model's probability that a wins: 0.810   weights [0.78, -0.55, 0.47]
+```
+
+At first the model has no opinion: 0.5. The update moves each weight in proportion to how much the two answers differ on that feature, and by less as the model grows more confident. Politeness gets a **negative** weight here, since the winner had less of it. From one comparison the model cannot know which difference the rater cared about; only many pairs that vary the features separately can untangle them.
+
 ## In a real system
 
 The reward model is itself a language model with a single output number, and it is only as good as the raters, their instructions and their agreement.
