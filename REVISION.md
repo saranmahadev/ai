@@ -44,7 +44,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 
 - [x] Neural Network Foundations
 - [x] Training Deep Networks
-- [ ] Regularization and Generalization
+- [x] Regularization and Generalization
 - [ ] Convolutional Neural Networks
 - [ ] Sequence Models
 - [ ] Attention and the Road to Transformers

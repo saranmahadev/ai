@@ -8,3 +8,4 @@ Topics in this section:
 * [[Layer Normalization]]: normalizing across features instead of across a batch.
 * [[Data Augmentation]]: manufacturing harmless variations of the training data so the network sees more of the input space.
 * [[Early Stopping and Ensembling Deep Nets]]: stopping training on time, and combining several networks' answers.
+* [[Regularisation Ablations]]: measuring which of these actually helps, one at a time.
