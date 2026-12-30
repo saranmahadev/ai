@@ -1,83 +1,133 @@
-A large, accurate **teacher** network's final prediction is one number per class — but its *full* output, before being squashed into near-certainty, carries far more information: how confident it was, and how it ranked the classes it got wrong. **Knowledge distillation** trains a small **student** network to mimic that fuller picture, not just the teacher's single correct answer.
+Train a small **student** to imitate a large **teacher**. The teacher's probabilities say more than a label: which wrong answers are nearly right.
 
 **You need:** [[Model Pruning]] and [[Softmax and Cross-Entropy in Practice]].
 
-## The question it answers
+![A large teacher and a small student see the same input; the student learns to match the teacher's probabilities.](_figures/distill.svg)
 
-"A big, accurate model is too slow or large to deploy — can a much smaller model learn almost as much, directly from the big one, rather than from raw labels alone?" Yes — train the small student to match the teacher's *softened* output distribution, which reveals relative confidence across all classes, not just which one "won."
+## Soft targets
 
-## Intuition: learning from a tutor's full reasoning, not just their final answer
+Divide the scores by a **temperature** T before the softmax:
 
-A teacher's ordinary softmax output is usually extremely confident — one class near 100%, everything else near 0% — which hides almost all of the teacher's more nuanced judgement about which *wrong* answers were still plausible. **Temperature** softens that peak: dividing the logits by a temperature `T > 1` before the softmax flattens the distribution, revealing the teacher's relative ranking of all the classes — information a hard 0-or-1 label could never have conveyed on its own.
-
-## Definitions
-
-```text
-softened softmax:   P_i = softmax(z / T)_i        (T = 1 is ordinary softmax; T > 1 softens it)
-
-distillation loss:  cross-entropy between the student's softened output and the teacher's softened output
-                     (often averaged with an ordinary loss against the true hard labels)
+```python
+import numpy as np
+z = np.array([9.0, 5.0, 1.0])                          # scores for "7", "1", "4"
+for T in (1, 4):
+    p = np.exp(z / T) / np.exp(z / T).sum()
+    print(f"T={T}: {np.round(p, 3)}")
 ```
 
-## A worked example
-
-Teacher logits `(3.0, 1.0, 0.5)` for 3 classes, compared at ordinary temperature and a softened one:
-
-```text
-T = 1 (ordinary):  P = (0.8214, 0.1112, 0.0674)     — very peaked, almost all weight on class 1
-T = 4 (softened):  P = (0.4669, 0.2832, 0.2499)     — reveals class 2 is a noticeably closer runner-up than class 3
+```output
+T=1: [0.982 0.018 0.   ]
+T=4: [0.665 0.245 0.09 ]
 ```
 
-A student with its own logits `(2.0, 1.2, 0.8)`, softened the same way, gives `(0.3907, 0.3199, 0.2894)` at `T = 4`. Comparing the two softened distributions with cross-entropy gives a distillation loss of about `1.0714` — a loss that specifically rewards the student for matching the teacher's *relative* ranking of all three classes, not merely picking the same top class.
-
-## Bench
+At higher T the student sees that "1" is a far more reasonable mistake than "4".
 
 ```bench
 id: distill-temp
-title: Softening a teacher's output with temperature
-fallback: Adjustable teacher logits and a temperature slider. See the teacher's softmax distribution flatten as temperature rises, and compare a student's distillation loss against the softened teacher target.
+title: Soften the teacher
+fallback: Change the temperature and watch the teacher's probabilities spread out.
 ```
 
-**Try this**
+## Does it help?
 
-1. Set temperature to 1 and note how sharply the teacher's distribution favours one class.
-2. Raise the temperature and watch the distribution flatten, revealing the relative order of the other classes more clearly.
-3. Adjust the student's logits to better match the teacher's ranking and watch the distillation loss fall.
+A tiny student (8 hidden units) with 100 labelled examples, with and without the teacher's probabilities:
 
-**What you should notice:** at a high temperature, a student is rewarded for matching the teacher's *entire* ranking of classes, not just its top pick — which is exactly the extra signal ordinary hard labels don't provide.
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+digits = load_digits()
+X, y = digits.data / 16.0, digits.target
+rng = np.random.default_rng(0)
+order = rng.permutation(len(y))
+tr, te = order[:1200], order[1200:]
 
-## Where it appears in AI
+class Net:
+    """A small ReLU network trained with Adam. `linear` lists hidden layers that skip the ReLU."""
+    def __init__(self, sizes, seed=0, linear=()):
+        r = np.random.default_rng(seed)
+        self.W = [r.normal(0, np.sqrt(2 / a), (a, b)) for a, b in zip(sizes, sizes[1:])]
+        self.B = [np.zeros(b) for b in sizes[1:]]
+        self.linear, self.state, self.t = set(linear) | {len(self.W) - 1}, {}, 0
 
-* **Deploying a smaller, faster model** that approximates a larger one's behaviour, when the larger model is too slow or large for the deployment target (see [[Edge and On-Device Deep Learning]]).
-* **Distillation is often combined with [[Model Pruning]] and [[Quantization]]** as part of a broader model-compression pipeline.
-* **Self-distillation**, a variant not covered in detail here, uses a model to distill into a smaller or even same-sized version of itself, sometimes improving results beyond ordinary training.
+    def forward(self, x):
+        self.hs = [x]
+        for i, (W, B) in enumerate(zip(self.W, self.B)):
+            z = self.hs[-1] @ W + B
+            self.hs.append(z if i in self.linear else np.maximum(z, 0))
+        return self.hs[-1]
 
-## Common pitfalls
+    def step(self, d, lr=0.003, frozen=0):               # d is the loss gradient at the output
+        self.t += 1
+        for i in range(len(self.W) - 1, -1, -1):
+            grads = (self.hs[i].T @ d, d.sum(0))
+            if i:
+                d = d @ self.W[i].T
+                if i - 1 not in self.linear:
+                    d = d * (self.hs[i] > 0)
+            if i < frozen:
+                continue
+            for j, (p, g) in enumerate(zip((self.W[i], self.B[i]), grads)):
+                m, v = self.state.get((i, j), (0, 0))
+                m, v = 0.9 * m + 0.1 * g, 0.999 * v + 0.001 * g * g
+                self.state[i, j] = (m, v)
+                p -= lr * (m / (1 - 0.9 ** self.t)) / (np.sqrt(v / (1 - 0.999 ** self.t)) + 1e-8)
 
-* **Forgetting to also use the true hard labels, where available.** Distillation loss alone, with no grounding in the actual correct answers, can let a student learn the teacher's mistakes just as readily as its correct judgements.
-* **Using too low a temperature.** Near `T = 1`, the teacher's output is almost as peaked as a hard label, losing much of the extra signal distillation is meant to provide.
-* **Assuming the student can match the teacher at any size.** A sufficiently small student may lack the capacity to capture everything the teacher's full output is conveying, however good the distillation signal.
+def softmax(z):
+    e = np.exp(z - z.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
 
-## Quick check
+def fit_classifier(net, x, t, steps, lr=0.003, frozen=0):
+    for _ in range(steps):
+        rows = rng.integers(0, len(t), 32)
+        p = softmax(net.forward(x[rows]))
+        p[np.arange(32), t[rows]] -= 1
+        net.step(p / 32, lr, frozen)
 
-<details><summary>1. What extra information does a softened teacher output provide beyond a hard label?</summary>
-Its relative confidence across every class, not just which one it predicted — including how it ranked the classes it got wrong.
-</details>
+teacher = Net([64, 256, 256, 10])
+fit_classifier(teacher, X[tr], y[tr], 3000)
+accuracy = lambda m: np.mean(m.forward(X[te]).argmax(1) == y[te])
+print(f"teacher: {accuracy(teacher):.3f}")
 
-<details><summary>2. What happens to a softmax distribution as temperature increases?</summary>
-It flattens, spreading probability more evenly across classes and revealing finer distinctions in relative confidence.
-</details>
+T = 4
+for mode in ("labels only", "teacher's probabilities"):
+    runs = []
+    for seed in range(8):
+        few = np.random.default_rng(seed).choice(tr, 100, replace=False)
+        student = Net([64, 8, 10], seed + 1)
+        for _ in range(2000):
+            i = few[rng.integers(0, 100, 32)]
+            z = student.forward(X[i])
+            if mode == "labels only":
+                d = softmax(z)
+                d[np.arange(32), y[i]] -= 1
+            else:
+                d = T * (softmax(z / T) - softmax(teacher.forward(X[i]) / T))
+            student.step(d / 32)
+        runs.append(accuracy(student))
+    print(f"student, {mode:24} {np.mean(runs):.3f}")
+```
 
-<details><summary>3. Why is distillation loss often combined with an ordinary loss against the true hard labels?</summary>
-Relying only on the teacher's output risks the student learning the teacher's mistakes as faithfully as its correct judgements; grounding in true labels helps avoid that.
+```output
+teacher: 0.992
+student, labels only              0.829
+student, teacher's probabilities  0.874
+```
+
+The same hundred images teach more when each comes with the teacher's full opinion. A teacher can also label **unlabelled** data, which is often the larger gain.
+
+## Uses
+
+Shipping compact versions of big models ([DistilBERT](https://arxiv.org/abs/1910.01108)), and cutting diffusion models from many sampling steps to few. Sources: Hinton, Vinyals and Dean, [Distilling the knowledge in a neural network](https://arxiv.org/abs/1503.02531) (2015).
+
+The student inherits the teacher's mistakes and biases. Check the licence of a model before distilling from it.
+
+## Practise
+
+<details><summary>Why multiply the gradient by T in the code?</summary>
+Dividing by T shrinks gradients; the factor keeps the soft-target term at a comparable size.
 </details>
 
 ## Key terms
 
-* **Teacher / student:** the large, already-trained model and the smaller model being trained to mimic it.
-* **Temperature:** a scaling factor that softens (or sharpens) a softmax distribution.
-* **Distillation loss:** cross-entropy between a student's and teacher's softened output distributions.
-
-## Related
-
-[[Model Pruning]] · [[Softmax and Cross-Entropy in Practice]] · [[Quantization]] · [[Edge and On-Device Deep Learning]]
+* **Soft target:** the teacher's probability distribution used as the label.

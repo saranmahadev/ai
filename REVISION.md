@@ -51,7 +51,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Representation Learning
 - [x] Generative Deep Learning
 - [x] Graphs, Structure and Beyond Grids
-- [ ] Efficiency and Deployment
+- [x] Efficiency and Deployment
 - [ ] Training at Scale
 - [ ] Deep Learning in Practice
 
