@@ -44,6 +44,10 @@ P(new is better) 0.729
 
 That sentence, "the probability that new is better", is what people usually want, and what a p-value does not give.
 
+## Reading the priors
+
+With a strong prior at 0.5, three successes out of three move the estimate only to 0.535. With 300 out of 500 all priors land near 0.6 to 0.63: enough data overrules the starting belief.
+
 ## The price
 
 It depends on the prior. With much data the prior hardly matters; with little it matters a lot.

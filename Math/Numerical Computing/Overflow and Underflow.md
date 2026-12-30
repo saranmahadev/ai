@@ -17,6 +17,10 @@ float32  largest 3.4e+38   smallest normal 1.18e-38
 float64  largest 1.8e+308   smallest normal 2.23e-308
 ```
 
+## A ruler with ends
+
+Every format can only count so high and resolve so small. An exponential reaches the top with surprisingly small inputs: e raised to 1000 has over 400 digits.
+
 ## Exponentials overflow
 
 ```python

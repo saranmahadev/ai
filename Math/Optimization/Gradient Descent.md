@@ -22,6 +22,10 @@ title: Roll downhill
 fallback: Start at different points and watch gradient descent follow the slope to a low point.
 ```
 
+## Why step against the gradient
+
+The gradient points where the loss rises fastest, so its opposite is where it falls fastest, very close to where you stand. Take one small step, then ask again, because the direction changes as you move.
+
 ## A model to train
 
 ```python

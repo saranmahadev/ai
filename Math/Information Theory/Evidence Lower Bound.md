@@ -41,6 +41,10 @@ log p(x) -1.1712  posterior [0.2258 0.7742]
 [0.226 0.774] -1.1712 + 0.0 = -1.1712
 ```
 
+## Reading the three rows
+
+For each choice of q the ELBO plus the gap gives the same −1.1712. Moving q cannot change log p(x), only how much of it the bound captures. When q equals the posterior, the gap is zero.
+
 ## The form used in practice
 
 $$\text{ELBO} = \underbrace{E_q[\log p(x\mid z)]}_{\text{reconstruction}} - \underbrace{D\big(q(z)\,\|\,p(z)\big)}_{\text{stay near the prior}}$$

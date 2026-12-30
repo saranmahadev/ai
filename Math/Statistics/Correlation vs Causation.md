@@ -33,6 +33,10 @@ hard      old 0.433  new 0.459  share given new tool 0.2
 
 Overall the new tool looks far better than the 5 points it truly adds: it was handed the easier work. With the split reversed, a helpful tool could even look harmful. A trend that reverses or changes sharply when data is grouped is **Simpson's paradox**.
 
+## Reading the reversal
+
+Within easy tickets the new tool adds about 5 points, and within hard ones about 3. Overall it seems to add 19, because the new tool was used on 80% of easy tickets and 20% of hard ones.
+
 ## The hidden third thing
 
 ![Difficulty points to both use of the new tool and whether the ticket is solved; the tool also points to solved.](_figures/confounder.svg)

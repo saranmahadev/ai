@@ -30,6 +30,10 @@ print(best, best * (10 - best))
 5.0 25.0
 ```
 
+## The fence picture
+
+You want the highest point you can reach while staying on a fence line. Walk along it until you can climb no further: there the fence runs level with the slope, so the two gradients line up.
+
 ## What λ means
 
 It is how fast the best value changes as the constraint is relaxed: a **price**. Here the best is (c/2)², with slope c/2 = 5 at c = 10.

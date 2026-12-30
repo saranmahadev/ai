@@ -23,6 +23,10 @@ print([next(g) for _ in range(18)])
 
 With only 16 states it must repeat after 16. Real generators have enormous periods: NumPy's default is PCG64, and Python's `random` uses the Mersenne Twister.
 
+## A very long printed list
+
+A seed is a page number in an enormous fixed book of digits that look random. Same page, same numbers. That is why a seeded experiment can be repeated.
+
 ## Seeds
 
 ```python

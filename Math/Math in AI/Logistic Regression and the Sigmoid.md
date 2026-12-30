@@ -8,6 +8,10 @@ $$z = Xw + b, \qquad p = \sigma(z) = \frac{1}{1+e^{-z}}$$
 
 Predicting "yes" when p ≥ 0.5 is the same as z ≥ 0, so the **decision boundary** w·x + b = 0 is a line or a flat plane.
 
+## Why squash the score
+
+A weighted sum can be any number, and a probability cannot. The sigmoid maps large positive scores near 1, large negative ones near 0 and zero to one half.
+
 ## Loss and gradient
 
 $$L = -\frac1n\sum\big[y\ln p + (1-y)\ln(1-p)\big], \qquad \nabla_w L = \frac1n X^{\mathsf T}(p-y)$$

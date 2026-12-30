@@ -11,6 +11,10 @@ A number is sign × 1.fraction × 2^exponent. The IEEE 754 standard fixes the si
 | float64 (Python's float) | 1 | 11 | 52 | 16 digits |
 | float32 | 1 | 8 | 23 | 7 digits |
 
+## Scientific notation in binary
+
+Keep a fixed number of significant digits and an exponent, as in 1.2345 × 10³. The computer does the same with binary digits. What does not fit in the digits is rounded away.
+
 ## The famous surprise
 
 0.1 in binary repeats forever, as 1/3 does in decimal, so what is stored is only near it.

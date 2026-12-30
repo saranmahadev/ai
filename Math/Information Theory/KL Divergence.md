@@ -28,6 +28,10 @@ $$-D(p\|q) = \sum p \ln\frac{q}{p} \le \sum p\left(\frac{q}{p} - 1\right) = \sum
 
 with equality only when q = p.
 
+## The price of a wrong belief
+
+The two numbers below the line add up: 1.1568 bits that nobody could avoid, plus 0.1228 bits caused by believing q. Only the second part can be reduced by improving the model.
+
 ## Not a distance
 
 D(p‖q) and D(q‖p) differ. If q gives zero probability to something p can produce, D(p‖q) is infinite.

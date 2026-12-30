@@ -39,6 +39,10 @@ for q in (0.99, 0.6, 0.1, 0.001):
 
 Being confidently wrong is punished without limit. Averaged over a dataset this is the negative log-likelihood, so minimising it is [[Maximum Likelihood]].
 
+## The wrong codebook
+
+Plan a code on the belief that q is true when p is. Common messages get long codewords and you pay for it on average. Cross-entropy is that average length; entropy is the best you could have done.
+
 ## Compute it safely
 
 Taking the log of a softmax can underflow to log 0. Work from the raw scores:

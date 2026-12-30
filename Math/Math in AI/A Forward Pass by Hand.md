@@ -36,6 +36,10 @@ loss if the truth is 1: 0.3133
 
 The first hidden unit came out negative, so ReLU switched it off.
 
+## Follow the shapes
+
+Two inputs become two hidden values, then one score, then one probability. Before reading any numbers, predict the shape at each step. Most mistakes in real code are shapes.
+
 ## Many inputs at once
 
 Stack examples as rows and the same weights serve them all.

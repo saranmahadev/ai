@@ -13,6 +13,10 @@ $$E[(\hat\theta - \theta)^2] = E[(\hat\theta - m)^2] + (m - \theta)^2 = \text{va
 
 The cross term vanishes because the average of (guess − m) is zero.
 
+## The archer
+
+Bias is arrows landing consistently left of the centre; variance is arrows scattered all round. An archer can have either, both or neither, and a slightly biased but tight group may score better than an unbiased wild one.
+
 ## Why divide by n − 1
 
 Deviations are measured from the sample mean, which sits closer to the data than the true mean does, so they come out too small. On average, dividing by n gives (n − 1)/n of the true variance.

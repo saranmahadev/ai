@@ -48,6 +48,10 @@ title: The bias–variance trade-off
 fallback: Raise the degree of fits to many noisy samples and watch bias fall and variance rise.
 ```
 
+## Reading the table
+
+Degree 0 has bias² 0.608: a flat line cannot follow the curve. Degree 12 has tiny bias but variance 0.162. The total is lowest at degree 3, about 0.111, of which the noise is an unavoidable floor near 0.09.
+
 ## What to do
 
 | Sign | Likely cause | Try |

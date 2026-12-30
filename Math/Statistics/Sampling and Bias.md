@@ -49,6 +49,10 @@ for n in (100, 10_000):
 
 A hundred times more data gives a more precise wrong answer. In 1936 the *Literary Digest* received over two million poll replies and predicted the wrong winner of the US presidential election.
 
+## The soup spoon
+
+A spoonful tells you about a pot of soup if the soup is stirred. A bigger spoon from the top of an unstirred pot only tells you more precisely about the top.
+
 ## Kinds of bias
 
 | Name | What happens |

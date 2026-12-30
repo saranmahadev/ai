@@ -39,6 +39,10 @@ print(round(float(cov), 6) + 0.0, round(MI(J), 4))
 0.0 0.9183
 ```
 
+## Overlapping circles
+
+Picture the uncertainty in X and in Y as two circles. Mutual information is the overlap: what knowing either one tells you about the other.
+
 ## Information gain
 
 A decision tree chooses the question with the most mutual information with the label.

@@ -15,6 +15,10 @@ X_train, y_train, X_test, y_test = X[:300], y[:300], X[300:], y[300:]
 sigmoid = lambda z: 1 / (1 + np.exp(-z))
 ```
 
+## Why XOR needs a hidden layer
+
+No line separates opposite-sign points from same-sign ones. Each hidden unit draws one line, and the output combines the regions, so the boundary can bend.
+
 ## The model
 
 ```python

@@ -53,6 +53,10 @@ title: Do 95% of intervals capture the truth?
 fallback: Draw many samples and count how many of their intervals contain the true value.
 ```
 
+## Reading the interval
+
+The log-time difference is −0.139 with range −0.253 to −0.026. As a ratio, the new tool takes 0.87 of the time, plausibly between 0.78 and 0.97. The interval excludes 1, so a speed-up is supported, though its size is quite uncertain.
+
 ## Proportions
 
 ```python

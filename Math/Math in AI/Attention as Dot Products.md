@@ -30,6 +30,10 @@ print(np.round(scores, 3), np.round(w, 3), np.round(w @ V, 3))
 [0.707 0.    0.707] [0.401 0.198 0.401] [0.802 0.599]
 ```
 
+## Reading one query
+
+The scores 0.707, 0 and 0.707 become weights 0.40, 0.20 and 0.40: even the unrelated item gets some weight, since softmax never gives zero. The output leans towards the values of the two matching keys.
+
 ## All queries at once
 
 ```python

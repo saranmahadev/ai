@@ -220,3 +220,8 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Math: Linear Algebra
 - [x] Math: Calculus
 - [x] Math: Probability
+- [x] Math: Statistics
+- [x] Math: Information Theory
+- [x] Math: Optimization
+- [x] Math: Numerical Computing
+- [x] Math: Math in AI

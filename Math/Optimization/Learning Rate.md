@@ -38,6 +38,10 @@ title: Too small, just right, too big
 fallback: Race several learning rates on one curve and see which crawl, converge or diverge.
 ```
 
+## Reading the three rates
+
+At 0.01 the loss is still 0.558 after 59 steps; at 0.1 it is 0.012. At 0.118, only slightly larger, it reaches 6,210. The useful range can end abruptly, so raise the rate with care.
+
 ## Finding one
 
 Try values a factor of 3 or 10 apart on a log scale. A common method is to raise the rate steadily over a short run and pick a value somewhat below where the loss blows up.

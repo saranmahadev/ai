@@ -35,6 +35,10 @@ print("below 0.05:", int((p < 0.05).sum()), " Bonferroni:", int((p < 0.005).sum(
 below 0.05: 4  Bonferroni: 1  BH: 3
 ```
 
+## Why many tries find something
+
+Each test of nothing has a small chance of looking like something. Buy enough lottery tickets and one wins; report only that one and it looks like skill.
+
 ## Peeking
 
 Testing after every batch and stopping at the first "significant" result.

@@ -27,6 +27,10 @@ for x in (-1.0, 0.0, 1.0):                      # gradient is (x^3 - x, y): zero
 (1.0, 0.0) -0.25 [1. 2.] minimum
 ```
 
+## Reading the classification
+
+The function has two minima at x = ±1 with value −0.25 and a saddle between them at the origin. The descent listed below starts near the saddle and takes about ninety steps to leave.
+
 ## Why saddles matter
 
 With thousands of directions, a flat point is a minimum only if every one curves upward. Saddles are far more common, and near them gradients are tiny, so training can seem stuck.

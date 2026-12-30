@@ -45,6 +45,10 @@ print(grid[np.argmin([np.mean(np.abs(data - c)) for c in grid])], np.median(data
 
 Accuracy cannot be followed downhill ([[Continuity]]), so we use **cross-entropy**, or **hinge** loss max(0, 1 − y·score) for margin classifiers. See [[Cross-Entropy]].
 
+## Reading the outlier
+
+One bad point supplies 99.8% of the squared loss. A model minimising it will bend everything to reduce that single error. With absolute or Huber loss the same point has a say in proportion.
+
 ## Where losses come from
 
 Each corresponds to an assumption about noise ([[Maximum Likelihood]]).

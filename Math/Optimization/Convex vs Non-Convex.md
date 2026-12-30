@@ -38,6 +38,10 @@ start  0.2  end  0.960  value  0.294
 start  2.0  end  0.960  value  0.294
 ```
 
+## Reading the four starts
+
+Starts at −2 and −0.2 end at −1.036, the deeper valley; 0.2 and 2 end at 0.960, a shallower one. The method and rate were identical. Which answer you get was decided before the first step.
+
 ## Neural networks
 
 Their losses are non-convex: swapping two hidden units gives a different set of weights with the same loss, so there are many equal minima. In practice large networks reach good solutions from many starting points; why is still partly open.

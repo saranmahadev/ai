@@ -46,6 +46,10 @@ print(round(H(J.sum(axis=0)), 3), round(H(J[1] / J[1].sum()), 3))
 0.327 1.0
 ```
 
+## Why one observation can add doubt
+
+Usually the sky is clear and rain very unlikely, so you feel sure. Seeing clouds moves you to even odds, more uncertain than before. On average over all days, looking at the sky still helps.
+
 ## Extremes
 
 If Y is determined by X, H(Y | X) = 0. If they are independent, H(Y | X) = H(Y).

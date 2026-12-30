@@ -48,6 +48,10 @@ T=100  [0.34 0.33 0.33]
 
 Language models use it to trade safety against variety ([[Generative AI]]).
 
+## Reading the temperatures
+
+At T = 0.5 the top class takes 0.86, at T = 1 0.66, at 4 only 0.42, and at 100 the three are nearly equal. The order of the classes never changes; only how decided the answer is.
+
 ## A batch
 
 ```python

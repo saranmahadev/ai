@@ -42,6 +42,10 @@ for x in (3.14159265, 70_000.0, 1e-8):
 
 float16 loses both the large and the tiny value; bfloat16 keeps their sizes and drops digits.
 
+## Range against precision
+
+With a fixed number of bits you choose how to spend them. More exponent bits reach further; more fraction bits distinguish finer differences. Training cares most about reach, so bfloat16 keeps the exponent.
+
 ## Mixed precision
 
 Keep the master weights and running sums in float32, and do the heavy matrix multiplications in 16 bits. With float16, small gradients would underflow, so the loss is multiplied by a large factor before the backward pass and the gradients divided by it afterwards (**loss scaling**).

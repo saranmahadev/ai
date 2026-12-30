@@ -37,6 +37,10 @@ print("naive", round(float(naive), 3), " adjusted", round(float(adjusted), 3), "
 naive 0.188  adjusted 0.052  truth 0.05
 ```
 
+## Reading the estimates
+
+The naive difference is 0.188; comparing within difficulty gives 0.052 and so does weighting, against a truth of 0.05. Adjustment worked **because** difficulty was the only confounder and it was recorded.
+
 ## Weighting
 
 **Inverse propensity weighting**: weight each ticket by 1 over the chance it had of getting what it got. Rare cases count more, rebuilding a balanced population.

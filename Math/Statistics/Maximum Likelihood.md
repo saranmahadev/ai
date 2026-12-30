@@ -18,6 +18,10 @@ title: Slide the parameter, watch the likelihood peak
 fallback: Move the parameter and see the likelihood of the data rise to a peak at the observed share.
 ```
 
+## The detective's rule
+
+Given what was observed, ask which explanation would have made it least surprising. Seven heads in ten flips would be unremarkable for a coin with p = 0.7 and rather unusual for p = 0.3.
+
 ## For the ticket times
 
 Model log-minutes as normal. Maximising the likelihood gives the mean of the logs, and the variance dividing by n.

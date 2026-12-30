@@ -38,6 +38,10 @@ title: What does r look like?
 fallback: Change the correlation and see how the cloud of points tightens or loosens.
 ```
 
+## Above and below average together
+
+For each point ask whether x and y are on the same side of their averages. Same side adds a positive product, opposite sides a negative one. Covariance is the average verdict.
+
 ## What r misses
 
 It measures **straight-line** association only.

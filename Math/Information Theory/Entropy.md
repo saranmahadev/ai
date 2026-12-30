@@ -35,6 +35,10 @@ fallback: Reshape a distribution and see the entropy rise as it flattens and fal
 
 ![The entropy of a coin against the chance of heads: zero at 0 and 1, rising to one bit at one half.](_figures/binary-entropy.svg)
 
+## Reading the values
+
+A fair coin is 1 bit, a 90/10 coin only 0.47, a certain one 0. A fair die has more uncertainty (2.58) than a loaded one (2.16), because the loading gives you something to bet on.
+
 ## Bounds
 
 Entropy is never negative, and is zero only for a certain outcome. With n outcomes it is at most log₂ n, reached by the uniform distribution. To see why, compare any p with the uniform: log₂ n − H(p) is a [[KL Divergence]], which cannot be negative.

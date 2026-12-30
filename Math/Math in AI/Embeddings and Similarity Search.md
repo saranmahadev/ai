@@ -26,6 +26,10 @@ print(nearest(E[words.index("king")], skip=("king",)))
 
 These coordinates are invented for illustration. Real ones have hundreds of dimensions and are learned.
 
+## A map of meanings
+
+Imagine placing words on a map so that words used alike are neighbours. Finding similar words is then looking nearby. Real maps have hundreds of directions instead of two.
+
 ## Analogies
 
 ```python

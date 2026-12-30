@@ -27,6 +27,10 @@ print(X.shape)
 (5, 2)
 ```
 
+## What the four pieces are
+
+The model is the line, the loss is the average squared miss, the gradient says how the miss changes if the slope or intercept moves, and the update moves them. Every later network has the same four parts.
+
 ## Solve it exactly
 
 ```python

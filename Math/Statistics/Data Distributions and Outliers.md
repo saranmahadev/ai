@@ -48,6 +48,10 @@ fallback: Change the number of bins and add outliers to see how the picture of t
 1. Use very few bins, then very many.
 2. Add an outlier and watch what it does to the scale.
 
+## Reading the text histogram
+
+Most tickets take under 45 minutes, and a few take over 100. The tail stretches the mean above the typical value, which is the usual sign of right skew.
+
 ## A transformation can help
 
 Logarithms turn multiplicative differences into additive ones.

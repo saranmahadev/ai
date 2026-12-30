@@ -38,6 +38,10 @@ L2 [ 1.5  0.5  0.2 -0.1]
 L1 [2.5 0.5 0.  0. ]
 ```
 
+## Reading the thresholds
+
+L2 halves every weight, keeping all four. L1 subtracts 0.5 from each size and sets the two small ones to exactly zero. One shrinks, the other selects.
+
 ## On data
 
 Two nearly identical features let the weights run to large opposite values. A small penalty prevents it.

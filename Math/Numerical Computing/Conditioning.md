@@ -26,6 +26,10 @@ title: Two almost-parallel lines
 fallback: Tilt one line towards the other and watch the crossing point become extremely sensitive.
 ```
 
+## The wobbly table
+
+A table on four legs set wide apart stays put if one leg moves slightly. On legs nearly in a line, the same nudge tips it over. The problem, not the carpenter, decides the sensitivity.
+
 ## The number
 
 For a matrix it is the ratio of the largest to the smallest **singular value**. It bounds how much a relative error in b can grow in x. As a rule of thumb you lose about log₁₀ κ digits.

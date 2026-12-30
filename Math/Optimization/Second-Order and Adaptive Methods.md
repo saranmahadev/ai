@@ -28,6 +28,10 @@ print(np.round(w, 4), round(loss(w), 4))
 [ 0.9983 -1.9761] 0.0098
 ```
 
+## Slope and bend
+
+The slope says which way to go; the bend says how far. On a tight curve take a short step, on a gentle one a long one. Newton uses the bend; adaptive methods guess it cheaply.
+
 ## Why not always
 
 With n parameters the Hessian has n² entries and solving costs about n³. Newton also heads for saddles as readily as minima, and needs a safeguard far from the answer.

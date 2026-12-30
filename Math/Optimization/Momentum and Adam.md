@@ -23,6 +23,10 @@ for t in range(1, 41):
 40 9.852
 ```
 
+## The rolling ball
+
+A ball rolling down a narrow valley does not turn on every bump. Its speed along the valley builds while the side-to-side movement averages out. That is what keeping past gradients does.
+
 ## Building Adam
 
 **1. Average the gradient** and **2. its square**, both with decaying memory:

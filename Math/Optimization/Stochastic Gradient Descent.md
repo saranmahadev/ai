@@ -30,6 +30,10 @@ batch  64  mean [-17.2   0.9]  spread [3.14 0.44]
 full [-17.1   0.9]
 ```
 
+## Asking a sample
+
+To find which way a crowd wants to go you need not poll everyone. A random handful gives roughly the right direction, and you can act on it at once and ask again.
+
 ## Train with it
 
 Shuffle, cut into batches, step on each. One pass through the data is an **epoch**.

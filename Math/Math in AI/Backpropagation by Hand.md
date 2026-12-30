@@ -13,6 +13,10 @@
 
 δ₁xᵀ is an **outer product**: one row per hidden unit, one column per input.
 
+## Who is to blame
+
+The loss is shared out backwards. Each weight receives the output's error multiplied by how much that weight influenced the output. A unit that was switched off influenced nothing and receives nothing.
+
 ## The same network
 
 ```python

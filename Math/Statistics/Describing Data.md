@@ -53,6 +53,10 @@ title: Move a point, watch the summary
 fallback: Drag one data point far away and compare how the mean and median respond.
 ```
 
+## Which centre to report
+
+Nine people earn modest salaries and a tenth earns a fortune. The mean describes nobody; the median describes the person in the middle. Report the median when a few extreme values can dominate.
+
 ## Spread
 
 * **Standard deviation:** typical distance from the mean.

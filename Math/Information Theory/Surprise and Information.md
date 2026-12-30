@@ -26,6 +26,10 @@ for p in (1, 0.5, 0.25, 0.01, 1e-6):
 1e-06 19.932
 ```
 
+## Guess the card
+
+Told a card is red, you learn little: it halves the possibilities, one bit. Told it is the queen of spades, you learn much: one in 52, about 5.7 bits.
+
 ## What a bit is
 
 One bit is the information in a fair yes/no answer. Picking one of 8 equally likely items takes 3 such questions, and −log₂(1/8) = 3. With natural logarithms the unit is the **nat**, about 1.443 bits; code libraries usually use nats.
