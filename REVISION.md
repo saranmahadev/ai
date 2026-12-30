@@ -121,7 +121,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Memory and State Management
 - [x] Multi-Agent Systems
 - [x] Reflection and Self-Improvement
-- [ ] Agent Environments and Action Spaces
+- [x] Agent Environments and Action Spaces
 - [ ] Evaluating Agents
 - [ ] Agent Safety and Governance
 - [ ] Agents in Practice

@@ -8,3 +8,4 @@ Topics in this section:
 * [[Hybrid Code-and-GUI Action Spaces]]: an agent that can both click through an interface and write code, choosing whichever fits the step.
 * [[Simulated and Game Environments]]: testing and training agents in a world built specifically to be safe to fail in.
 * [[Action-Space Design and Its Failure Modes]]: how the specific set of actions an agent is given shapes what it tends to get wrong.
+* [[Coding Agents]]: explore, edit, test and repeat on a real codebase.
