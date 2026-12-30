@@ -33,7 +33,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Data and Features
 - [x] Linear Models
 - [x] Instance and Probability Methods
-- [ ] Trees and Ensembles
+- [x] Trees and Ensembles
 - [ ] Evaluation
 - [ ] Unsupervised Learning
 - [ ] Bias, Fairness and Failure
