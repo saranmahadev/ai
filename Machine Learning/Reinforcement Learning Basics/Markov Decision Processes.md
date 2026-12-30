@@ -16,6 +16,10 @@ $$V^\pi(s) = \sum_a \pi(a|s)\sum_{s'} P(s'|s,a)\,\big[r(s,a,s') + \gamma V^\pi(s
 
 One linear equation per state, so for a small world we can solve them all at once: V = r_π + γP_πV.
 
+## What the equation says
+
+The value of where you are is what you expect to get next plus the value of where you expect to land. Every state's value is defined in terms of its neighbours', which is why they can be solved together.
+
 ## Slippery floor
 
 Now a move goes as intended with probability 0.8 and slips sideways otherwise.
@@ -76,6 +80,10 @@ always go right
 -0.30    ##  -0.82     P
 -0.84  -0.91  -0.92  -0.94
 ```
+
+## Reading the two policies
+
+Always going right is far better than wandering near the goal (+0.79 against +0.02 beside it), but in the lower rows it is worse: the agent pushes into walls and slips until the step costs pile up.
 
 ## Optimal values
 

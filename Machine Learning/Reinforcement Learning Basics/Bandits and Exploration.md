@@ -2,6 +2,10 @@ Several slot machines, each paying at an unknown rate. Pull the one that looks b
 
 **You need:** [[Rewards, States and Policies]], [[Law of Large Numbers]] and [[Expectation]].
 
+## The restaurant choice
+
+Go to the best place you know, or try a new one that might be better? Always the first and you may never find it; always the second and you eat many poor meals. Good strategies explore most where they know least.
+
 ## Three strategies
 
 * **ε-greedy:** usually the best so far, with probability ε a random one.
@@ -50,6 +54,10 @@ id: bandit-explore
 title: Explore or exploit
 fallback: Change the exploration rate and watch average reward.
 ```
+
+## Reading the regret
+
+Pure greed loses 300 on average, stuck on whatever looked best early. ε = 0.1 loses 45 but keeps paying for random pulls for ever. Thompson sampling loses 30, since it stops trying arms once it is sure they are poor.
 
 ## Where it is used
 

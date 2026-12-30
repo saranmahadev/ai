@@ -4,6 +4,10 @@ When a model has adjustable numbers and a smooth loss, it learns by a loop: **pr
 
 ![A cycle of four steps: predict, measure the loss, compute the gradient, update the parameters.](_figures/loop.svg)
 
+## Walking downhill in fog
+
+You cannot see the whole landscape of the loss, only the slope under your feet. So take a small step downhill, look again, and repeat.
+
 ## The loop in code
 
 For a line fitted by mean squared error:
@@ -62,6 +66,10 @@ fallback: Step or play the training loop on a line and change the learning rate.
 
 1. Step a few times and watch the loss.
 2. Raise the learning rate until it diverges.
+
+## Reading the steps
+
+The loss falls from 12.667 to 0.216 in one step and then creeps to 0.065. The first step fixes the large error; later ones fine-tune. A loss that stops at 0.065 rather than zero means the data does not lie exactly on a line.
 
 ## When to stop
 

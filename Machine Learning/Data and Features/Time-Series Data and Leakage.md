@@ -2,6 +2,10 @@ When rows have a time order, neighbouring rows resemble each other and the futur
 
 **You need:** [[Train, Validation and Test Sets]] and [[Feature Engineering]].
 
+## The weather picture
+
+Guessing Tuesday's temperature is easy if you are told Monday's and Wednesday's. A forecaster never has Wednesday's.
+
 ## A random split cheats
 
 A random walk, predicted by memorising the nearest time seen in training.
@@ -58,6 +62,10 @@ print(past)
 ```
 
 Each value uses only earlier days. A centred average would include today, the answer.
+
+## Reading the folds
+
+The errors are 5.20, 2.29 and 7.23: one method, very different periods. A single split would have reported one of these by luck. Report the average and the spread.
 
 ## Baselines
 

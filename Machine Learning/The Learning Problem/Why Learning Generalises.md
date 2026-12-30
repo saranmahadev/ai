@@ -2,6 +2,10 @@ A model is chosen because it did well on some examples. Why should it do well on
 
 **You need:** [[Train, Validation and Test Sets]], [[Probability Rules]] and [[Law of Large Numbers]].
 
+## The idea in plain words
+
+A poll of 800 people says more about a country than a poll of 50. But if you run a thousand polls and publish the most striking one, the sample size no longer protects you. Both effects are in the formulas below.
+
 ## One fixed model
 
 Fix a rule **before** seeing data. Its error on n independent examples is an average of 0s and 1s, so it settles on the true error. **Hoeffding's inequality** (1963) says how fast:
@@ -71,6 +75,10 @@ Averaged over **all** possible labelling functions, no learner predicts unseen p
 ## What the theory does not explain
 
 Modern deep networks can fit random labels perfectly, yet generalise well on real ones (Zhang and others, [2016](https://arxiv.org/abs/1611.03530)). Bounds based only on capacity are then far too weak to explain their success. How training methods choose among the many perfect fits is still studied.
+
+## Using the numbers
+
+With 1,000 examples and 100 candidates the guaranteed gap is 0.064; to halve it you need four times the data. Going from 100 candidates to a million only raises it from 0.064 to 0.094. Data is worth far more than restraint in the number of candidates, within these assumptions.
 
 ## Assumption underneath
 

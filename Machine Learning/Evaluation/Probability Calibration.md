@@ -37,6 +37,10 @@ table(p)
 
 ![A reliability diagram: an overconfident model's curve is flatter than the diagonal of perfect calibration.](_figures/reliability.svg)
 
+## The forecaster's test
+
+Collect all the days a forecaster said "70% rain". If it rained on about 70% of them, the forecasts can be taken at their word. If it rained on 61%, they are overconfident.
+
 ## Repair it
 
 **Temperature scaling** divides the log-odds by one number, chosen on held-out data.
@@ -63,6 +67,10 @@ temperature 2.0
 ```
 
 Accuracy and AUC are unchanged, since the order is the same.
+
+## Why one number can fix it
+
+The model's log-odds were exactly twice too large, so dividing by 2 restores them, and the error falls from 0.099 to 0.002. Real miscalibration is rarely so tidy; check the reliability table after any repair.
 
 ## Other methods, other scores
 

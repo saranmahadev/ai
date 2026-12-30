@@ -69,6 +69,10 @@ presses: [ 33 467]  estimated rates: [0.36 0.61]
 
 It occasionally tries the other button (exploration) and otherwise presses the best so far.
 
+## Why the difference matters in practice
+
+With labels you can check every answer. Without them you must judge whether the groups are useful. With rewards you only see the result of the action you took, so data collection and learning are one process.
+
 ## Choosing
 
 Ask what you will know, and when. Labels cost money, so unlabelled data is far more plentiful, which is why large language models are pretrained by self-supervision.

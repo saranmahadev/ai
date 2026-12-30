@@ -18,6 +18,10 @@ print(salaries.sum() - salaries[:4].sum())       # two totals reveal one person
 90
 ```
 
+## How an average leaks
+
+If you know the average salary of ten people, and then of nine after one leaves, simple subtraction gives the leaver's salary. Privacy must hold against combining answers, not only against reading one.
+
 ## The definition
 
 A mechanism M is **ε-differentially private** if, for any two datasets differing in one person and any set of outputs S,
@@ -45,6 +49,10 @@ epsilon  1.0: typical error    1.0
 ```
 
 Privacy costs accuracy. Repeated queries add up: the **privacy budget** is spent.
+
+## Reading the errors
+
+At ε = 1 the count is off by about 1, at 0.1 by 10, at 0.01 by 100. For a count of a million, 100 hardly matters; for a count of 50 it destroys the answer. Privacy is cheap for large groups and expensive for small ones.
 
 ## Models remember
 

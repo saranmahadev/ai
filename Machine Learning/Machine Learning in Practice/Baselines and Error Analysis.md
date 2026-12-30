@@ -35,6 +35,10 @@ logistic regression  accuracy 0.953
 
 One measurement already gets most of the way. That is worth knowing before building anything larger.
 
+## Reading the three scores
+
+Saying "majority" is right 62.6% of the time, one hand-made rule 92.4% and logistic regression 95.3%. The fair claim for the model is three points over a one-line rule, not 95%.
+
 ## Read the errors
 
 ```python

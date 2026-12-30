@@ -2,6 +2,10 @@ Logistic regression outputs a probability. Turning it into a decision needs a **
 
 **You need:** [[Linear Regression in Practice]], [[Logistic Regression and the Sigmoid]] and [[Cross-Entropy]].
 
+## Why not squared error here
+
+A confident wrong answer, saying 0.99 when the truth is 0, should cost a great deal. Squared error charges it at most 1; cross-entropy charges more and more without limit.
+
 ## Why this loss
 
 Each label is a coin flip with probability p = σ(w·x). The likelihood of the data is ∏ pʸ(1 − p)¹⁻ʸ; its negative logarithm is the **cross-entropy**. Differentiating:
@@ -76,6 +80,10 @@ id: logistic-threshold
 title: Move the threshold
 fallback: Slide the decision threshold and watch false alarms and misses trade places.
 ```
+
+## Reading the thresholds
+
+At 0.2 the model catches 94% of positives and raises 101 false alarms. At 0.8 it raises only 11 but misses 97. The model is the same in every row; only the decision rule moved.
 
 ## Is the probability right?
 

@@ -10,6 +10,10 @@ $$\nabla_\theta E[G] = E\big[(G - b)\,\nabla_\theta \ln \pi_\theta(a|s)\big]$$
 
 It follows from ∇π = π∇ln π. The **baseline** b changes nothing on average and can cut the noise greatly.
 
+## Why a baseline helps
+
+If every outcome earns something positive, every action is encouraged, only by different amounts. Subtracting the average turns that into "do more of what was better than usual and less of what was worse".
+
 ## Three arms
 
 For a softmax policy, ∇ln π(a) is one-hot(a) − π.

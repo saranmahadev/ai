@@ -10,6 +10,10 @@ $$P = \mathrm{softmax}(XW), \qquad L = -\frac1n\sum_i \ln P_{i,y_i}, \qquad \nab
 
 Y is the one-hot matrix of true classes. Shapes: X is n × d, W is d × k, P is n × k.
 
+## Why softmax
+
+Three separate scores can be anything. Softmax turns them into positive numbers summing to 1, keeping their order and exaggerating the lead of the largest, so they can be read as probabilities.
+
 ## Three classes
 
 ```python
@@ -58,6 +62,10 @@ True
 ```
 
 With two classes, only the difference w₁ − w₀ matters, and softmax regression **is** logistic regression.
+
+## Reading the run
+
+The loss starts at 1.099, ln 3, the value for equal thirds. Ten steps bring it to 0.17. Accuracy then stays near 0.97 while the loss keeps falling: the model becomes more confident without changing many decisions.
 
 ## Versus one-against-rest
 

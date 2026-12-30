@@ -2,6 +2,10 @@ A split is good if each side is **purer** than what you started with. Two measur
 
 **You need:** [[Decision Trees]] and [[Entropy]].
 
+## What "pure" means
+
+Draw two items at random from a group: Gini is the chance their classes differ. A group that is all one class gives 0, and a half-and-half group gives 0.5.
+
 ## Gini and entropy
 
 For class shares pᵢ:
@@ -58,6 +62,10 @@ id: impurity-splits
 title: Find the best cut
 fallback: Slide a split point and watch the impurity of each side and the gain.
 ```
+
+## Reading the split
+
+Before the split Gini is 0.5, an even mix. Cutting at age 27 gives a gain of 0.214, so the weighted impurity of the two sides is 0.286. Entropy picks the same cut with a gain of 0.396 bits.
 
 ## Which measure?
 

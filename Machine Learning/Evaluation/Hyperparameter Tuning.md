@@ -31,6 +31,10 @@ title: Spend a search budget
 fallback: Compare grid and random search with the same number of trials.
 ```
 
+## Why random beats the grid here
+
+Nine grid points give three values of each setting. If only one setting matters, six of the nine trials repeat information. Nine random points give nine different values of it.
+
 ## Better use of a budget
 
 * Search rates and penalties on a **logarithmic** scale.

@@ -34,6 +34,10 @@ title: One outlier, three measures
 fallback: Move one point and watch MAE, RMSE and R squared react.
 ```
 
+## Reading the two rows
+
+Both sets miss by 4 on average. When the error is concentrated in one big miss, RMSE rises from 4.00 to 8.94. Use RMSE if one large miss is worse than several small ones, and MAE if they are equivalent.
+
 ## What each one asks for
 
 The best constant prediction under squared error is the mean; under absolute error, the median.

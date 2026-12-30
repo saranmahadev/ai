@@ -50,6 +50,10 @@ size, age          typical error  20.0
 
 A held-out test set does **not** catch this leak, because the test rows have the quote too. Only knowing where each column comes from catches it.
 
+## Reading the four errors
+
+Size alone misses by 21.9 on average and size with age by 20.0. Adding the listing number makes it slightly worse, noise with nothing to offer. The agent's quote cuts the error to 2.7: a result that good from one column is a reason to investigate, not to celebrate.
+
 ## Other traps
 
 * **Identifiers** can carry accidental information, such as the order rows were collected.

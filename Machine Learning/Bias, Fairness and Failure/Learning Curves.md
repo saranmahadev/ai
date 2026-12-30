@@ -2,6 +2,10 @@ A model is not good enough. Would more data help, or is the model wrong for the 
 
 **You need:** [[Cross-Validation]], [[Overfitting in Statistics]] and [[Bias, Variance and the Whole Picture]].
 
+## Two different illnesses
+
+A student who has only one rule scores the same however many examples they see. A student who memorises does well on what they saw and badly elsewhere, but improves as there is too much to memorise. More practice helps only the second.
+
 ## Reading the shape
 
 | Curves | Diagnosis | Try |

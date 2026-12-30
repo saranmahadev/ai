@@ -2,6 +2,10 @@ Users have rated a few items. Which unrated ones would they like? **Matrix facto
 
 **You need:** [[k-Means Clustering]], [[Low-Rank Approximation and Matrix Factorisation]] and [[Gradient Descent]].
 
+## Tastes and qualities
+
+Suppose films differ in how much action and how much romance they have, and people differ in how much they like each. A rating is high when the two match. Factorisation discovers such traits from ratings alone, without names for them.
+
 ## The model
 
 $$\hat r_{ui} = \mu + b_u + b_i + p_u\cdot q_i$$

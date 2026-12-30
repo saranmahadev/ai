@@ -20,6 +20,10 @@ one-hot: Paris-Tokyo 1.414  Paris-Oslo 1.414
 
 Integers claim an order and spacing. One-hot says all differ equally. Use integers only when the order is real (S, M, L), and then check the spacing is reasonable.
 
+## The hidden claim
+
+Coding Paris, Tokyo, Oslo as 1, 2, 3 tells a model that Tokyo lies between the other two and that Oslo is three times Paris. A linear model will try to use that nonsense.
+
 ## Many categories
 
 Thousands of product IDs make thousands of columns. Options: group rare values into "other", **hash** into a fixed number of columns, learn an **embedding**, or replace each category by the average of the target (**target encoding**).
@@ -53,6 +57,10 @@ out-of-fold  correlation with the answer 0.07
 ```
 
 The naive version manufactured a strong feature out of noise: leakage. Compute each row's encoding from **other** rows.
+
+## Why the naive version leaks
+
+If a category appears once, its target average **is** that row's answer. The model reads the answer from the feature. Computing the average from other rows removes the shortcut, and the correlation drops from 0.62 to 0.07, about what noise deserves.
 
 ## Unseen categories
 

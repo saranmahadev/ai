@@ -68,6 +68,10 @@ title: Rectangles that decide
 fallback: Grow a tree deeper and watch it carve the plane into rectangles.
 ```
 
+## Reading the depths
+
+Training accuracy climbs to 1.00 at depth 20 while test accuracy peaks at 0.74 around depth 5 and falls to 0.70. The extra depth is spent carving boxes around individual mislabelled points.
+
 ## Strengths and limits
 
 Readable, needs no scaling, handles mixed kinds of feature and finds interactions. But a small change in the data can change the whole tree, diagonal boundaries need many steps, and a regression tree cannot predict beyond the values it has seen.

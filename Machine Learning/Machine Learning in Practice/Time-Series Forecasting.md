@@ -15,6 +15,10 @@ y = 100 + 0.05 * t + week[t % 7] + rng.normal(0, 3, len(t))
 train, test = slice(0, 700), slice(700, 728)
 ```
 
+## Separate what repeats from what drifts
+
+Sales rise over months and also peak every Saturday. Describe each, and what is left is the part nobody could have known.
+
 ## Baselines first
 
 ```python
@@ -44,6 +48,10 @@ regression      2.14  daily trend 0.05
 ```
 
 It recovers the pattern; what remains is noise nothing could predict.
+
+## Reading the errors
+
+Repeating yesterday misses by 4.43, the same day last week by 3.54, which shows a weekly cycle, and the trend-and-season model by 2.14. Each step explains something the one before could not.
 
 ## Say how sure
 

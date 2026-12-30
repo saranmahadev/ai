@@ -22,6 +22,10 @@ $$\hat R(\theta) = \frac1n\sum_{i=1}^{n}\ell(f_\theta(x_i), y_i)$$
 
 Choosing the θ that minimises R̂ is **empirical risk minimisation**. Most of machine learning is this, with different families, losses and search methods. The gap between R and R̂ is the whole difficulty.
 
+## Why two different errors
+
+A student who memorises last year's answers scores perfectly on last year's paper. What matters is the next paper. Empirical risk is last year's score and risk is the next one, and a method is useful only to the extent that the first tells you about the second.
+
 ## The smallest learner
 
 ```python
@@ -81,6 +85,10 @@ fallback: Set a spam threshold by hand or learn it, and compare accuracy on the 
 
 1. Set the threshold by hand, then press **Learn the threshold**.
 2. Draw fresh samples several times.
+
+## Reading the gap
+
+The learned threshold errs on 0.083 of its own 12 examples and 0.168 of fresh mail, about twice as much. The threshold was chosen to suit those 12, including their accidents. With more examples the two figures would draw together.
 
 ## When to use it
 

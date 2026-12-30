@@ -6,6 +6,10 @@ Each feature adds a dimension. Space grows so fast that data becomes sparse, and
 
 Split each axis into 10. In d dimensions there are 10ᵈ cells: 100 in 2D, ten billion in 10D. Data cannot fill them.
 
+## Why everything becomes far
+
+A point is close to another only if it is close in **every** coordinate. With a thousand coordinates, some will differ a lot by chance, for every pair. The differences average out and all pairs end up roughly equally far apart.
+
 ## Distances bunch
 
 ```python
@@ -55,6 +59,10 @@ for extra in (0, 5, 50, 500):
  50 noise features: 0.69
 500 noise features: 0.56
 ```
+
+## Reading the neighbours
+
+One useful feature gives 0.81. Adding 500 useless ones drops accuracy to 0.56, near a coin toss, although the useful feature is still there. Nearest neighbours cannot tell which columns to ignore.
 
 ## Why learning still works
 

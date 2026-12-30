@@ -18,6 +18,10 @@ accuracy 0.85 on  1000 examples: ± 0.022
 accuracy 0.85 on 10000 examples: ± 0.007
 ```
 
+## Reading the intervals
+
+On 100 examples, 0.85 could easily be 0.78 or 0.92. A half-point gap between two models needs thousands of examples to see. Knowing the size of the noise comes before reading any leaderboard.
+
 ## Pair the comparison
 
 Both models answer the **same** examples, so compare them example by example.
@@ -43,6 +47,10 @@ only A right: 44  only B right: 35
 ```
 
 Only the examples on which they **disagree** carry information (the basis of McNemar's test).
+
+## Reading the paired result
+
+The difference is −0.009 with an interval from −0.026 to 0.008, which includes zero. The models disagree on 79 examples, split 44 to 35, not far from even. The data do not show that either is better.
 
 ## Seeds and repeats
 

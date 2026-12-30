@@ -51,6 +51,10 @@ title: Cut the merge tree
 fallback: Move the cut height and watch the clusters change.
 ```
 
+## Reading the merge heights
+
+Both linkages make the same merges in the same order, but at different heights: e joins at 6.5 under single linkage and 12 under complete. The height says how unlike the joined groups are, so a large jump suggests a good place to cut.
+
 ## Strengths and limits
 
 Every k at once and any distance you like. But a merge is never undone, and storing all pairwise distances takes n² memory.

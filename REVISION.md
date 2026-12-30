@@ -203,3 +203,13 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Neural Networks: Neural Networks in Practice
 - [x] Neural Networks: Self-Organization and Competitive Learning
 - [x] Neural Networks: Spiking and Neuromorphic Computing
+- [x] Machine Learning: The Learning Problem
+- [x] Machine Learning: Data and Features
+- [x] Machine Learning: Linear Models
+- [x] Machine Learning: Instance and Probability Methods
+- [x] Machine Learning: Trees and Ensembles
+- [x] Machine Learning: Evaluation
+- [x] Machine Learning: Unsupervised Learning
+- [x] Machine Learning: Bias, Fairness and Failure
+- [x] Machine Learning: Reinforcement Learning Basics
+- [x] Machine Learning: Machine Learning in Practice

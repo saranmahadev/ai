@@ -40,6 +40,10 @@ signal, twin, noise  [0.214, 0.054, -0.001]
 
 With a near copy present, the two **share** the credit and each looks less important.
 
+## Reading the importances
+
+Shuffling the signal column costs 0.366 and shuffling noise almost nothing. Add a near copy and the signal's figure falls to 0.214 with the twin at 0.054, because the model can still lean on the other copy.
+
 ## Explaining one prediction
 
 For a linear model, each feature's contribution is its weight times its distance from the average.

@@ -37,6 +37,10 @@ title: Rotate the validation fold
 fallback: Step through the folds and watch the scores vary and average.
 ```
 
+## Reading the two outputs
+
+Single splits of the same setting range from 0.29 to 0.35, which is as large as differences you might want to detect. Averaged over folds, degree 1 is clearly worse (0.54), while 3 and 9 (0.33, 0.32) differ by less than their spread.
+
 ## Variants
 
 * **Stratified:** keep class shares equal in each fold.

@@ -2,6 +2,10 @@ With many features and little data, a linear model can fit noise with large weig
 
 **You need:** [[Logistic Regression as a Classifier]], [[Regularization as a Constraint]] and [[The Curse of Dimensionality]].
 
+## A budget on the weights
+
+Regularisation says: fit the data, but every unit of weight costs something. A weight is kept large only if it earns its price.
+
 ## The two penalties
 
 $$\text{ridge: } \|Xw - y\|^2 + \lambda\|w\|_2^2 \qquad \text{lasso: } \|Xw - y\|^2 + \lambda\|w\|_1$$
@@ -62,6 +66,10 @@ id: ridge-lasso-path
 title: Watch the weights shrink
 fallback: Raise the penalty strength and watch ridge shrink weights and lasso zero them.
 ```
+
+## Reading the rows
+
+With no penalty the test error is 3.65. Ridge shrinks all 20 weights and reaches 3.11. Lasso at 10 keeps 13 and reaches 2.63, better here because only 3 features truly matter. At 150 every weight is zero and the error jumps to 4.39.
 
 ## Using them
 

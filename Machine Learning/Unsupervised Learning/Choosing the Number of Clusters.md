@@ -53,6 +53,10 @@ title: Where is the elbow?
 fallback: Change k and compare the inertia curve and silhouette score.
 ```
 
+## Reading the two columns
+
+J drops sharply up to k = 3 (from 1484 to 378) and only gently after, and the silhouette peaks at 3 with 0.68. Two signals agree, which is as good as this evidence gets.
+
 ## Structure that is not there
 
 k-means will happily cut uniform noise into pieces.

@@ -17,6 +17,10 @@ A project is a sequence of steps, and their **order** matters as much as the cho
 | deploy | how will it be fed the same features? | training and serving differ |
 | monitor | is it still working? | silent decay |
 
+## Why order matters
+
+A decision taken late cannot repair one taken wrongly early. A perfect model of the wrong target is useless, and no tuning removes a leak built into the data.
+
 ## Frame first
 
 "Predict churn" is not yet a task. "Each Monday, rank customers by the risk of cancelling within 30 days, so the team can call the top 50" fixes the label, the timing and the metric: precision among the top 50.
@@ -35,6 +39,10 @@ print("base rate", churn.mean().round(3), " precision in top 50", churn[top].mea
 ```output
 base rate 0.055  precision in top 50 0.34
 ```
+
+## Reading the metric
+
+Only 5.5% of customers cancel. Among the 50 ranked highest, 34% do, six times the base rate. That is the figure the team can act on, far more than any accuracy.
 
 ## Look at the data
 

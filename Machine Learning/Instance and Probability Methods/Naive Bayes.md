@@ -2,6 +2,10 @@
 
 **You need:** [[Bayes Theorem]], [[Independence]] and [[Conditional Probability]].
 
+## The detective picture
+
+Start with how common each explanation is. Each clue then multiplies the odds by how much more likely it is under one explanation than the other. Independence means treating every clue as new information.
+
 ## The formula
 
 $$P(c \mid x_1,\dots,x_d) \propto P(c)\prod_{j} P(x_j \mid c)$$
@@ -54,6 +58,10 @@ class 1 means [2.   0.98]
 ```
 
 Logarithms turn the product into a sum and avoid underflow.
+
+## Reading the odds
+
+"free" takes the odds to 8, "urgent" to 28, and "meeting" cuts them back to 3.5, which is a probability of 0.778. Each word acts separately, so you can see exactly which pushed the decision.
 
 ## When independence fails
 

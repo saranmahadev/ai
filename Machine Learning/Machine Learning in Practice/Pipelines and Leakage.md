@@ -32,6 +32,10 @@ title: Find signal in pure noise
 fallback: Select features before or after splitting and watch accuracy on random data.
 ```
 
+## Why a pipeline fixes it
+
+When preparation is part of the model, cross-validation repeats it inside every split automatically. You no longer have to remember which steps saw which rows.
+
 ## A checklist
 
 | Leak | Example |

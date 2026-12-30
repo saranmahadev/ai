@@ -41,6 +41,10 @@ title: When the world moves
 fallback: Shift the inputs away from the training data and watch accuracy fall.
 ```
 
+## Why confidence rises
+
+A linear classifier grows more certain the further a point lies from its boundary, whether or not it has ever seen anything out there. Confidence is a distance, not a measure of experience.
+
 ## Learning the wrong cue
 
 A pneumonia model can learn which hospital an X-ray came from, since that predicts the illness rate, and then fail elsewhere (Zech and others, [2018](https://doi.org/10.1371/journal.pmed.1002683)). Test on sites, times and groups the model never saw.

@@ -43,6 +43,10 @@ title: Make the pattern visible
 fallback: Add squared and product features to a linear classifier and watch its boundary.
 ```
 
+## Reading the ring
+
+With x and y alone accuracy is 0.33 to 0.40, worse than guessing because the best line cannot separate inside from outside. Adding one column, the squared distance from the centre, gives 1.00. The model did not get stronger; the question got easier.
+
 ## Where good features come from
 
 Ask what an expert would compute: price **per** square metre, **days since** last purchase, **ratio** of debt to income, counts over a recent window.

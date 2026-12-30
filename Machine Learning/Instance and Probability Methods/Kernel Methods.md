@@ -39,6 +39,10 @@ One side builds the features; the other squares a number. With 1,000 inputs and 
 
 The RBF kernel's feature space is infinite-dimensional. A function is a valid kernel when its matrix of pairwise values is positive semi-definite.
 
+## Similarity is enough
+
+Many algorithms only ever ask "how alike are these two points?". A kernel answers that question as if the points had been lifted into a far richer space, so the same algorithm can draw curved boundaries.
+
 ## Kernel ridge on a ring
 
 Any method written with dot products can be kernelised. Ridge regression becomes α = (K + λI)⁻¹y.

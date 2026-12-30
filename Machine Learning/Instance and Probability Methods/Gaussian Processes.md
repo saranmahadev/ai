@@ -2,6 +2,10 @@ A **Gaussian process** predicts a value **and** how sure it is. It treats the un
 
 **You need:** [[Kernel Methods]] and [[Multivariate Gaussian]].
 
+## Many possible curves
+
+Imagine all the smooth curves you could draw. Each observation rules out those that miss it. The prediction at a new point is the average of the survivors, and the uncertainty is how much they disagree there.
+
 ## The idea
 
 Before data: every smooth function consistent with the kernel is plausible. After data: only those passing near the observations. Conditioning a joint Gaussian gives the answer in closed form:
@@ -36,6 +40,10 @@ x=  8.0  predict   0.00  uncertainty 1.00  true   0.99
 ![A predicted curve passing through observed points, with a band that narrows at the data and widens in gaps.](_figures/gp.svg)
 
 Near data the uncertainty is small. Far away it returns to the prior, and the prediction to zero: the model says it does not know.
+
+## Reading the table
+
+At observed points the uncertainty is 0.00 and the prediction exact. At 0.5, in a gap, the uncertainty is 0.91 and the prediction, −0.05, is wrong: the truth is 0.48. The model warned you. At 8.0 it returns to 0 with uncertainty 1.00.
 
 ## Choosing the kernel
 

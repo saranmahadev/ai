@@ -57,6 +57,10 @@ a miss costs 20 false alarms: best threshold 0.2, total cost 1022
 
 The dearer a miss, the lower the threshold.
 
+## Reading the four counts
+
+Of 210 real positives the model finds 124 and misses 86. It also flags 134 negatives. Accuracy, 0.89, is slightly below the 0.895 from flagging nothing, yet the model is far more useful if finding positives is the job.
+
 ## More than two classes
 
 The matrix becomes k × k and shows which classes are confused. **Macro** averaging treats classes equally; **micro** averaging treats examples equally.

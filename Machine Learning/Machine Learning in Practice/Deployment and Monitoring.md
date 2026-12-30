@@ -8,6 +8,10 @@ A shipped model meets a changing world. It must be served, watched and, when nee
 * **Online:** answer requests as they come, within a time limit.
 * **On device:** private and offline, with tight limits.
 
+## Why a shipped model decays
+
+The model is fixed on the day it was trained. Customers, prices and habits carry on changing. Monitoring is how you learn that the gap has grown too wide.
+
 ## Release carefully
 
 **Shadow** mode runs the new model silently beside the old; a **canary** gets a small share of traffic; an **A/B test** compares outcomes. Keep a way back.
@@ -48,6 +52,10 @@ id: drift-monitor
 title: Watch the inputs
 fallback: Drift the incoming data and see which alarms fire before labels arrive.
 ```
+
+## Reading the weeks
+
+The index stays near zero in weeks 1 and 2, rises to 0.046 in week 3 and passes the alert level in week 4 at 0.264. It measures how different the inputs look, not whether answers are wrong, so an alert is a reason to check labels.
 
 ## Feedback loops
 

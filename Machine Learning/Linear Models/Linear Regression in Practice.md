@@ -2,6 +2,10 @@
 
 **You need:** [[Least Squares]], [[Feature Engineering]] and [[The Learning Loop]].
 
+## A price tag for each feature
+
+A linear model says the price is a starting amount, plus so much per square metre, plus or minus so much per year of age. Training finds the amounts that make the total miss as little as possible.
+
 ## Where the solution comes from
 
 Put a column of ones in X for the intercept. The loss is L(w) = ‖Xw − y‖². Its gradient is 2Xᵀ(Xw − y). Setting it to zero gives the **normal equations**:
@@ -62,6 +66,10 @@ fallback: Move points and watch the fitted line, residuals and R squared respond
 ```
 
 Squared error lets a single distant point swing the line. Inspect it; if it is real, consider a loss that grows more slowly, such as absolute error or Huber's.
+
+## Reading the two fits
+
+Both runs give a sum near 2, yet the separate weights are 3.7 and −1.7 in one and 9.8 and −7.8 in the other. Predictions barely differ. Do not read a meaning into a single weight when features move together.
 
 ## Correlated features
 

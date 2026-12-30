@@ -6,6 +6,10 @@ A whole project on real data: the **Wisconsin Diagnostic Breast Cancer** set, 56
 
 Predict whether a tumour is malignant. A missed cancer is far worse than a false alarm, so: **catch at least 98% of malignant cases**, then keep false alarms low.
 
+## Why this threshold rule
+
+The two errors are not equal, so "most accurate" is the wrong goal. Writing the requirement as a number before modelling stops you adjusting it afterwards to suit the result.
+
 ## 2. Look, then lock the test set away
 
 ```python

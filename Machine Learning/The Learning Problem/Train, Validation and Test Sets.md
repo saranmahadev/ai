@@ -4,6 +4,10 @@ A model must be judged on data it did not learn from. So data is split: **traini
 
 ![A dataset divided into training, validation and test parts, each with its job.](_figures/split.svg)
 
+## The exam picture
+
+Training examples are the homework, validation the practice exam you use to decide how to study, and test the real exam. A practice exam taken twenty times stops measuring what you know.
+
 ## Why three
 
 Training error rewards memorising. Validation error is used to pick settings, and by picking the best you fit them to the validation set a little. The test set stays untouched so that one number is still honest.
@@ -60,6 +64,10 @@ best of 1000 useless models: 0.66
 ```
 
 Pure luck looks like skill. This is why the final number comes from data that played no part in choosing.
+
+## Reading the coin flips
+
+Every candidate is truly 50% right. The best of 1000 scores 66% on 100 examples purely by luck. The more options you try, the more the winning validation score flatters you, which is why the test set must play no part in choosing.
 
 ## Split the way you will be used
 

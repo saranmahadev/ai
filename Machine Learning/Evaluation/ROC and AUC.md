@@ -45,6 +45,10 @@ print(round(auc(score), 4), round(auc(1 / (1 + np.exp(-score))), 4), round(auc(s
 
 So AUC says nothing about whether the scores are good **probabilities** ([[Probability Calibration]]).
 
+## Reading AUC
+
+0.8844 means that if you pick one positive and one negative at random, the positive gets the higher score about 88 times in 100. It needs no threshold, which is its strength and also why it says nothing about any particular decision.
+
 ## With rare classes
 
 The false positive rate divides by the many negatives, so it stays small while false alarms swamp the few positives. Look at the precision–recall curve too.

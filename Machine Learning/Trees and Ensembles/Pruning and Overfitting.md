@@ -9,6 +9,14 @@ A tree grown until every leaf is pure has memorised the data, mistakes and all. 
 
 Stopping early can miss a split that only pays off one level later, as in XOR. Pruning afterwards can see it.
 
+## A rule too detailed to be true
+
+"Customers aged 34 with 3 orders on a Tuesday cancel" may describe one person in the data. Pruning removes rules that too few examples support.
+
+## What the two rows show
+
+The full tree has 71 leaves, perfect training accuracy and 0.70 on test. Pruned to 15 leaves it gets only 0.87 on training and 0.79 on test. Giving up fit to the training data bought nine points where it counts.
+
 ## Post-pruning with validation data
 
 ```python

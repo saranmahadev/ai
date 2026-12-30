@@ -33,6 +33,10 @@ print(perceptron(np.array([[1.0, 3], [3, 1]]), [1, -1]))
 (array([-2.,  2.]), 0.0, 2, 2)
 ```
 
+## Learning from mistakes only
+
+A correct answer changes nothing. A wrong one tilts the line towards getting that point right. It is perhaps the simplest learning rule that provably works, when a separating line exists.
+
 ## The convergence theorem
 
 If some line separates the data with margin γ, and every point has norm at most R, the number of mistakes is at most (R/γ)² (Novikoff, 1962). Narrow gaps take longer.
@@ -68,6 +72,10 @@ finished: False  mistakes after 1000 passes: 4000
 ```
 
 Minsky and Papert's 1969 book *Perceptrons* made limits of this kind well known. Layers of units remove them ([[Neural Networks]]).
+
+## Reading the gaps
+
+Mistakes rise from 2 to 14 as the gap between classes narrows from 1.0 to 0.05, matching the bound's dependence on the margin. On XOR it makes 4,000 mistakes in 1,000 passes and would continue for ever: each fix undoes another.
 
 ## Weaknesses
 

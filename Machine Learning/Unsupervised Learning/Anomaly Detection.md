@@ -2,6 +2,10 @@ Fraud, faults and errors are rare and often new. With few labelled examples, mod
 
 **You need:** [[Gaussian Mixtures and EM]], [[Data Distributions and Outliers]] and [[Covariance and Correlation]].
 
+## Unusual together
+
+In a table of people, 190 cm is not strange and 50 kg is not strange, but both at once is. Checking columns one at a time misses it.
+
 ## Distance that knows the shape
 
 Height and weight move together. A tall, light person is unusual even if each number alone is ordinary. The **Mahalanobis distance** accounts for this:

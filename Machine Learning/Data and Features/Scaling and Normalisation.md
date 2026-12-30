@@ -2,6 +2,10 @@ Features in different units have very different sizes. Methods that add or compa
 
 **You need:** [[Missing Values and Cleaning]], [[Norms and Distance]] and [[Variance and Standard Deviation]].
 
+## The units problem
+
+Measure height in metres and income in rupees, and a difference of 1,000 in income outweighs any difference in height. Nothing about the world says income matters more; only the units do.
+
 ## The common scalers
 
 | Scaler | Formula | Result |
@@ -60,6 +64,10 @@ print(np.round((new - train.mean()) / train.std(), 2))
 ```output
 [2.45]
 ```
+
+## Reading the three rows
+
+With one value of 100 among 1 to 4, min-max squeezes the ordinary values into 0 to 0.03 and standardising bunches them near −0.5. Robust scaling keeps them evenly spread and leaves the outlier visibly far off at 48.5.
 
 ## Who needs it
 

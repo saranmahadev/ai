@@ -2,6 +2,10 @@
 
 **You need:** [[Kinds of Learning]], [[Norms and Distance]] and [[Scaling and Normalisation]].
 
+## Placing depots
+
+Put k depots on a map, send each customer to the nearest, move each depot to the middle of its customers, and repeat. Customers change depot as the depots move, until nothing changes.
+
 ## What it minimises
 
 $$J = \sum_i \|x_i - \mu_{c_i}\|^2$$

@@ -55,6 +55,10 @@ lunch now     with smoothing 0.33   without 0.0
 
 Without smoothing, "free meeting" is impossible under both classes and there is no answer.
 
+## Reading the table
+
+Without smoothing, "lunch now" gets probability 0 of spam because "lunch" never appeared in spam: one unseen word overrules all others. With smoothing it gets 0.33, a judgement rather than a veto.
+
 ## Refinements
 
 Count presence instead of frequency for short texts, keep word pairs ("not good"), drop very rare words, and down-weight words common to everything.

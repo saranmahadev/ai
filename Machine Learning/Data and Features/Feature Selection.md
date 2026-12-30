@@ -61,6 +61,10 @@ select inside each fold:           0.55
 
 The truth is 50%. **Selection is part of training** and must be repeated inside every split.
 
+## Why the first estimate was so wrong
+
+Among 10,000 columns of noise, some agree with the labels by chance, including the labels of the rows later held out. Selecting before splitting lets the test rows help choose the features. Cross-validating the whole procedure reports the honest 0.55.
+
 ## Cautions
 
 A selected feature is not a cause. Among strongly correlated features the choice is close to arbitrary and may change from sample to sample.

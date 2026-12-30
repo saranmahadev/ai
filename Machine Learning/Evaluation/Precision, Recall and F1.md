@@ -2,6 +2,10 @@
 
 **You need:** [[Accuracy and the Confusion Matrix]], [[Continuous Distributions]] and [[Logistic Regression as a Classifier]].
 
+## The fishing net
+
+A wide net catches most of the fish you want and much else besides: high recall, low precision. A narrow one brings up mostly the right fish but lets many swim past.
+
 ## Definitions
 
 $$\text{precision} = \frac{TP}{TP+FP}, \quad \text{recall} = \frac{TP}{TP+FN}, \quad F_1 = \frac{2PR}{P+R}$$
@@ -53,6 +57,10 @@ share 0.01: recall 0.60  precision 0.08
 ```
 
 Recall barely moves; precision collapses. A test that looks good in a balanced study can mostly raise false alarms in the field.
+
+## Why precision collapsed
+
+At a share of 0.01 there are 99 negatives for each positive. Even a small rate of false alarms among so many negatives outnumbers the true detections, so only 8% of alarms are real.
 
 ## Weighting
 

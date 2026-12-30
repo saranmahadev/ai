@@ -4,6 +4,10 @@ In reinforcement learning no one says which action was right. An agent acts, the
 
 ![An agent sends an action to the environment, which returns a new state and a reward.](_figures/loop.svg)
 
+## Learning to ride a bicycle
+
+Nobody tells you the right angle for your wrists. You act, you wobble or you stay up, and you adjust. The feedback is late, partial and depends on what you chose to try.
+
 ## The words
 
 * **State** s: what the agent knows about the situation.

@@ -2,6 +2,10 @@ A **generative** classifier models how each class produces data, then applies Ba
 
 **You need:** [[Naive Bayes]] and [[Logistic Regression as a Classifier]].
 
+## Two ways to tell languages apart
+
+One person learns to speak French and Spanish, then judges which a sentence sounds like. Another only learns the tell-tale differences. The first learned more, and could also compose sentences; the second spent all effort on the boundary.
+
 ## The difference
 
 | | Generative | Discriminative |

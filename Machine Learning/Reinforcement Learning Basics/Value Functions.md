@@ -79,6 +79,10 @@ title: Watch values spread
 fallback: Sweep value iteration on a grid and watch values flow back from the goal.
 ```
 
+## Reading the sweeps
+
+After one sweep only the square next to the goal knows anything (+1.00). Each sweep carries the news one step further, and by sweep 6 every square has its value. The arrows then just point towards the better neighbour.
+
 ## Policy iteration
 
 Alternative: evaluate the current policy exactly, make it greedy with respect to those values, repeat. It usually needs very few rounds.

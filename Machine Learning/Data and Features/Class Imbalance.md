@@ -51,11 +51,19 @@ plain, threshold 0.1     recall 0.54   precision 0.27
 
 Weighting the rare class and lowering the threshold both trade precision for recall. Often the threshold alone does the job ([[Precision, Recall and F1]]).
 
+## Two errors, two prices
+
+A missed fraud loses money; a false alarm annoys a customer. No setting removes both, so decide which you can afford. The three rows below are three such decisions from the same data.
+
 ## Resampling
 
 Copying rare cases (**oversampling**) or dropping common ones (**undersampling**) resembles weighting. Methods such as SMOTE (Chawla and others, 2002) create synthetic rare cases.
 
 Rules: resample **only the training data**, and report results on data with the real proportions. Reweighted or resampled models output probabilities that are too high for the rare class, so recalibrate if you need the probability itself.
+
+## Reading the three rows
+
+The plain model catches 14% of rare cases with 73% of its alarms right. Weighting catches 85%, but only 9% of alarms are right: eleven false alarms for each real case. Lowering the threshold to 0.1 sits between, at 54% and 27%.
 
 ## Choose by cost
 

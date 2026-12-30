@@ -2,6 +2,10 @@ A **Gaussian mixture** says the data came from several bell-shaped groups, and g
 
 **You need:** [[k-Means Clustering]], [[Continuous Distributions]] and [[Maximum Likelihood]].
 
+## Soft membership
+
+k-means insists every point belongs to one group. A point halfway between two groups is better described as half in each, and a mixture model does that.
+
 ## The model
 
 $$p(x) = \sum_{k} \pi_k\, \mathcal N(x; \mu_k, \sigma_k^2), \qquad \sum_k \pi_k = 1$$
@@ -52,6 +56,10 @@ id: gaussian-mixture-em
 title: Soft clusters
 fallback: Step through EM and watch the bell curves move to fit the points.
 ```
+
+## Reading the iterations
+
+At step 1 the two components are nearly identical. By step 20 the means have separated to −2.18 and 2.53, and by 100 they are close to the truth. The log-likelihood rises at every step, as the theory guarantees.
 
 ## Cautions
 

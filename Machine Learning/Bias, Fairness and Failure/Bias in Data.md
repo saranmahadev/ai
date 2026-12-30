@@ -49,6 +49,10 @@ title: Who is in the training data?
 fallback: Change a group's share of the data and watch its error.
 ```
 
+## Reading the shares
+
+With equal shares the single model is equally mediocre for both groups, about 0.75. As group B shrinks to 2%, group A gets 0.99 and group B 0.51. The model did exactly what it was asked: minimise the average, and B barely counts in it.
+
 ## Three documented cases
 
 * **Face analysis.** *Gender Shades* (Buolamwini and Gebru, [2018](https://proceedings.mlr.press/v81/buolamwini18a.html)) measured commercial gender classifiers: error up to 34.7% for darker-skinned women and 0.8% for lighter-skinned men.

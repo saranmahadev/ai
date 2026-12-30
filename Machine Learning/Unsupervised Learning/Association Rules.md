@@ -30,6 +30,10 @@ milk   → bread   support 0.38  confidence 0.60  lift 0.96
 
 Lift above 1 means together more often than chance. "milk → bread" has a respectable confidence and lift below 1: bread is simply common.
 
+## Why lift is needed
+
+If nearly everyone buys bread, then "whatever you buy, you also buy bread" looks confident. Lift asks whether A changes the chance of B at all.
+
 ## Finding rules efficiently
 
 **Apriori** (Agrawal and Srikant, 1994): a set cannot be frequent unless all its subsets are, so prune early.

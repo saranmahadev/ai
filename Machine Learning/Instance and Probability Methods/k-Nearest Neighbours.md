@@ -40,6 +40,10 @@ title: Who are your neighbours?
 fallback: Change k and watch the decision regions go from jagged to smooth.
 ```
 
+## Reading the values of k
+
+At k = 1 training accuracy is 1.00 and test 0.93. Between 5 and 15 test accuracy peaks at 0.94. At 151 it falls to 0.73: the vote covers so much of the data that it mostly reports which class is common.
+
 ## Choices that matter
 
 * **Scale** the features, or one dominates the distance.

@@ -7,6 +7,10 @@ One deep tree is accurate on average and unstable. A **random forest** (Leo Brei
 1. **Bagging:** each tree sees a **bootstrap** sample, drawn with replacement.
 2. **Random features:** each split may only choose among a random subset.
 
+## The committee picture
+
+A hundred people who all read the same newspaper make the same mistakes, and their vote adds little. Members with different information make different mistakes, which cancel. Both sources of randomness exist to make the trees disagree.
+
 ## Why averaging helps, and how far
 
 For B trees, each with variance σ², and correlation ρ between pairs:
@@ -87,6 +91,10 @@ print("average share of rows each tree sees:", round(float(share.mean()), 2))
 60 trees  test 0.800
 average share of rows each tree sees: 0.63
 ```
+
+## Reading the forest
+
+One tree scores 0.660, five 0.764, twenty 0.781 and sixty 0.800. Most of the gain comes early, as the formula predicts: the term that shrinks with more trees is soon small and only the shared part is left.
 
 ## Out-of-bag error
 
