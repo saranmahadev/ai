@@ -2,6 +2,10 @@ Neurons are arranged in **layers**, each feeding the next with no loops. This is
 
 **You need:** [[The Artificial Neuron and Activation Functions]] and [[Matrix Multiplication]].
 
+## What a layer does
+
+Each unit in a layer looks at all the outputs of the layer before and forms its own combination. Stacking layers lets later units combine the patterns earlier ones found.
+
 ## One layer is a matrix
 
 $$h^{(l)} = f\big(W^{(l)}h^{(l-1)} + b^{(l)}\big)$$
@@ -42,6 +46,10 @@ fallback: Change the inputs and follow the numbers through the layers.
 ## Cost
 
 One forward pass costs about one multiply-and-add per weight per example. Memory must hold the weights and, during training, every layer's outputs.
+
+## Reading the shapes
+
+The batch size, 32, stays in front throughout; only the width changes, 784 to 128 to 64 to 10. The first layer holds 100,480 of the 109,386 parameters, because it connects every pixel to every unit. Doubling the image side would multiply that by four.
 
 ## What an MLP ignores
 

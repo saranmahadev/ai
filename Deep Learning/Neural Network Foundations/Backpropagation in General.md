@@ -2,6 +2,10 @@
 
 **You need:** [[The Multilayer Feedforward Network]], [[Backpropagation by Hand]] and [[Matrix Calculus for Machine Learning]].
 
+## The idea before the symbols
+
+To know how a weight affects the loss, you need to know how the unit it feeds affects the loss, which depends on the units that one feeds, and so on to the end. Starting at the end and working backwards computes each of those once and reuses it.
+
 ## The recursion
 
 With z⁽ˡ⁾ = H⁽ˡ⁻¹⁾W⁽ˡ⁾ + b⁽ˡ⁾ and δ⁽ˡ⁾ = ∂L/∂z⁽ˡ⁾:
@@ -92,6 +96,10 @@ step 2000  batch loss 0.000  test accuracy 1.000
 ```
 
 This is a complete deep-learning system: data, model, loss, gradient, optimiser and held-out evaluation.
+
+## Why check the gradient
+
+A wrong gradient rarely crashes: the network just learns badly. Nudging one weight by a tiny amount and watching the loss gives the same number without using any of the backward code: here both give 0.024136. Check a few weights in every layer whenever you write gradients by hand.
 
 ## Memory
 

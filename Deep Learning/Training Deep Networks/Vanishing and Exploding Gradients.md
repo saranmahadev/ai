@@ -10,6 +10,10 @@ $$\delta^{(l-1)} = \big(\delta^{(l)}W^{(l)\top}\big)\odot f'(z^{(l-1)})$$
 
 A sigmoid's slope is at most 0.25, so ten layers shrink by up to 0.25¹⁰ ≈ 10⁻⁶ before the weights are counted.
 
+## Why early layers suffer
+
+The last layer's gradient passes through nothing. The first layer's has been multiplied by a factor for every layer above it, so any systematic shrinking or growth accumulates there.
+
 ## Measure it
 
 Gradient size at each layer of a 12-layer network:
@@ -56,6 +60,10 @@ With sigmoid, the first layer receives almost nothing: it barely learns while th
 | --- | --- | --- |
 | loss | stalls early | jumps, then `nan` |
 | gradients | tiny in early layers | huge |
+
+## Reading the three networks
+
+In the sigmoid network layer 1 receives 3.3e-07 against 6.43 at layer 12, twenty million times less. With ReLU and He initialisation the layers are within a small factor of each other. With weights too large all are around 10¹². Printing the gradient size per layer is a cheap check when a deep model will not train.
 
 ## Remedies
 

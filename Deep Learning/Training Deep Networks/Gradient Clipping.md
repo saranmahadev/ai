@@ -2,6 +2,10 @@ One unlucky batch can produce a huge gradient and throw the weights far away. **
 
 **You need:** [[Vanishing and Exploding Gradients]] and [[Gradient Descent]].
 
+## Why the length and not the direction
+
+The direction of a huge gradient is still informative about which way is downhill. Its length is what would fling the weights to a distant place where the model has learned nothing.
+
 ## By norm
 
 If the gradient's length exceeds τ, scale it down to length τ. The direction is kept.
@@ -46,6 +50,10 @@ for clip in (None, 1.0):
 clip None: [2.52, 2.22, -17.78, -14.03, -11.02, -8.62]
 clip 1.0: [2.8, 2.7, 2.6, 2.5, 2.4, 2.3]
 ```
+
+## Reading the cliff
+
+Without clipping, one steep point sends the value from 2.22 to −17.78, and progress is undone. With clipping at 1.0 and the rate used here, each step moves by 0.1, and the value descends steadily.
 
 ## Choosing τ
 

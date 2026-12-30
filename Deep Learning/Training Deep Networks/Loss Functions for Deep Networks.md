@@ -2,6 +2,10 @@ The loss is what the network is really being asked to do. Choose it to match the
 
 **You need:** [[Loss Functions]], [[Softmax and Cross-Entropy in Practice]] and [[Vanishing and Exploding Gradients]].
 
+## The loss is the instruction
+
+Training does exactly what lowers the loss, including things you did not intend. If large errors are squared, the network will bend far to shrink one outlier.
+
 ## By task
 
 | Task | Output | Loss |
@@ -42,6 +46,10 @@ squared error gradient -0.00034    cross-entropy gradient -0.99966
 ```
 
 Cross-entropy cancels the sigmoid's slope, so being badly wrong gives a strong signal.
+
+## Reading the gradients
+
+For an output that is badly wrong, squared error after a sigmoid gives a gradient of −0.00034: the sigmoid is flat there, so the network barely learns from its worst mistakes. Cross-entropy gives −0.99966, almost the full strength. The difference is three thousandfold.
 
 ## Work from logits
 

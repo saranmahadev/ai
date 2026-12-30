@@ -2,6 +2,10 @@ One wide layer can represent almost anything, yet practical networks are deep. F
 
 **You need:** [[Universal Approximation]] and [[The Multilayer Feedforward Network]].
 
+## The paper-folding picture
+
+Fold a strip of paper, then fold the folded strip. Each fold doubles the layers, so ten folds make 1,024, far more than ten separate cuts would. A layer of a network can fold its input in the same sense, and the next layer acts on the folded result.
+
 ## Folding
 
 A "tent" function made from two ReLUs folds the interval in half. Apply it again and the folds double.
@@ -38,6 +42,10 @@ id: depth-vs-width
 title: Deep or wide?
 fallback: Compare the pieces produced by adding layers with adding units.
 ```
+
+## Reading the table
+
+At depth 8, 16 units give 256 straight pieces; a single hidden layer would need about 255 units. The gap doubles with every further layer. This is an argument for particular functions built by repetition. For other functions depth may give much less.
 
 ## Composition
 

@@ -4,6 +4,10 @@
 
 The code here is not run by the site's checks; the outputs shown were produced with PyTorch 2 on a CPU, and yours may differ in the last digits.
 
+## What the library does for you
+
+As your code runs, PyTorch notes each operation and its inputs. Calling `backward` walks that record in reverse and applies the chain rule, the same procedure as [[Backpropagation in General]].
+
 ## Gradients without writing them
 
 ```python no-run
@@ -65,6 +69,10 @@ parameters 4482   test accuracy 0.998
 ## The five lines of every training loop
 
 forward → loss → zero the gradients → backward → step.
+
+## Why each line is there
+
+`backward` **adds** to the stored gradients, so they must be cleared each step or old batches leak into the update. The forward pass builds the record, `backward` reads it, and `step` changes the weights using what it found. Leaving out any one of the five fails quietly: the loss just behaves oddly.
 
 ## Common mistakes
 

@@ -184,3 +184,5 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Transformers: Scaling the Block
 - [x] Transformers: Transformers Beyond Text
 - [x] Transformers: Transformers in Practice
+- [x] Deep Learning: Neural Network Foundations
+- [x] Deep Learning: Training Deep Networks

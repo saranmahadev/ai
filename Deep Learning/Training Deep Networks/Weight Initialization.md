@@ -2,6 +2,10 @@ Before the first training step, the random starting weights already decide wheth
 
 **You need:** [[The Multilayer Feedforward Network]] and [[Variance and Standard Deviation]].
 
+## A chain of amplifiers
+
+Each layer multiplies the signal's variance by about n·s². A factor of 2 over 20 layers is a million; a factor of one half is a millionth. Only a factor near 1 keeps numbers usable.
+
 ## Why scale matters
 
 A unit adds n weighted inputs. If weights have variance s², the sum's variance is about n·s² times the inputs'. That factor is applied again at every layer.
@@ -51,6 +55,10 @@ id: weight-init-depth
 title: Signal scale across ten random layers
 fallback: Change the initialisation scale and watch the signal explode, hold or vanish layer by layer.
 ```
+
+## Reading the five rows
+
+With s = 1 the activations reach 1.2e+24 by layer 20; with s = 0.1/√n they shrink to 1e-20. Only 1/√n holds steady for a linear network. Put ReLU in and that same choice fades to 6.83e-04, while √(2/n) stays near 1. The right scale depends on the activation.
 
 ## The rest
 

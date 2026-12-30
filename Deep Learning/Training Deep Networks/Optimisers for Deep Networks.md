@@ -11,6 +11,10 @@ The optimiser turns gradients into weight changes. In practice the choice is mos
 | RMSProp | running g² | η g / √s |
 | Adam | both, bias-corrected | η m̂ / (√v̂ + ε) |
 
+## The narrow valley
+
+Picture a long valley with steep sides. The gradient points mostly across it, so plain descent bounces from side to side and creeps along the floor. A step small enough not to overshoot the sides is far too small for the floor.
+
 ## Why adaptivity helps
 
 A loss that is 1,000 times steeper in one direction than the other:
@@ -46,6 +50,10 @@ adam      lr 0.05    loss after 100 steps 8.88e-03
 ```
 
 SGD's step is limited by the steep direction, so the flat one crawls. Momentum builds speed along it, and Adam rescales each direction by its own gradient size.
+
+## Reading the three runs
+
+After the same 100 steps, SGD is at 0.34, momentum at 0.020 and Adam at 0.0089. Adam ran with a different rate, so this compares reasonable settings, not identical ones. On real networks the ranking varies by task, which is why it is worth tuning the rate for whichever you use.
 
 ## AdamW
 

@@ -2,6 +2,10 @@ Each step estimates the gradient from a **batch**. Batch size sets how noisy tha
 
 **You need:** [[Stochastic Gradient Descent]] and [[Learning Rate Schedules and Warmup]].
 
+## What a batch is for
+
+The true gradient is the average over all the data. A batch estimates it from a sample. A bigger sample is more accurate and costs more per step, so you get fewer steps for the same compute.
+
 ## Noise falls slowly
 
 The standard deviation of an average of B samples is σ/√B.
@@ -29,6 +33,10 @@ id: batch-noise
 title: Batch size and the noisiness of a training run
 fallback: Change the batch size and watch how much the path towards the minimum wobbles.
 ```
+
+## Reading the spreads
+
+The measured values track σ/√B closely: 4.971, 1.249, 0.630, 0.313. From 64 to 256 costs four times the work and only halves the noise. Early in training, when the direction is obvious, noisy cheap steps make faster progress.
 
 ## In practice
 

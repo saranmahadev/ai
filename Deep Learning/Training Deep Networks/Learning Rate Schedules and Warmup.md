@@ -4,6 +4,10 @@ The best step size changes during training: cautious at the very start, large in
 
 ![Three schedules over training: step decay, cosine decay, and warmup followed by cosine.](_figures/schedules.svg)
 
+## Why one rate is not enough
+
+A large rate covers ground quickly and then keeps jumping around the bottom. A small one settles accurately and takes too long to arrive. A schedule uses each when it suits.
+
 ## The common shapes
 
 * **Step decay:** cut the rate at fixed points.
@@ -38,6 +42,10 @@ step  550  lr 1.50e-04
 step  775  lr 4.39e-05
 step 1000  lr 0.00e+00
 ```
+
+## Reading the schedule
+
+The rate climbs from 0 to its peak of 3e-4 at step 100, then follows half a cosine down to 0 at step 1,000. Note that the total number of steps is built into the shape: if you decide to train longer, the schedule must change too.
 
 ## Finding the peak rate
 

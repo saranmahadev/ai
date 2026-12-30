@@ -51,6 +51,10 @@ The large rate spikes again and again. Push it to 8 and the run does not recover
 
 With two balanced classes and no knowledge, the loss should be about ln 2 = 0.69 (ln K for K classes). A starting loss far above that means outputs that are confidently wrong: look at the initialisation or the input scale.
 
+## Why this test works
+
+A network with thousands of weights can easily store eight examples. If training cannot drive the loss to zero on them, something between input and update is broken, and the problem is small enough to inspect by hand.
+
 ## Overfit a handful
 
 ```python

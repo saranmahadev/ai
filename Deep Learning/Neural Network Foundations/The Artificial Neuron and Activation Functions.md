@@ -2,6 +2,10 @@ An **artificial neuron** takes a weighted sum, adds a bias and applies an **acti
 
 **You need:** [[From Linear Models to Neural Networks]] and [[Dot Product]].
 
+## The two parts of a neuron
+
+The weighted sum measures how strongly the input matches a pattern set by the weights; the bias moves the point at which it starts to respond. The activation then bends the result, and without that bend layers would add nothing.
+
 ## The common choices
 
 ![Plots of the sigmoid, tanh and ReLU functions.](_figures/activations.svg)
@@ -30,6 +34,10 @@ ReLU slope    [0 0 0 1 1]
 ```
 
 A sigmoid **saturates**: far from zero its slope is nearly nothing, so little gradient gets through.
+
+## Reading the slopes
+
+The sigmoid's slope is at most 0.25, reached only at zero, and about 0 at the ends. Multiply 0.25 by itself 20 times and a gradient of 1 arrives as 9.1e-13, too small to change anything. This is the arithmetic that made deep sigmoid networks hard to train.
 
 ## Why that matters in depth
 

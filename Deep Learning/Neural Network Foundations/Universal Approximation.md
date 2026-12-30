@@ -35,6 +35,10 @@ title: Build a curve from bumps
 fallback: Add hidden units and watch the approximation tighten.
 ```
 
+## Reading the errors
+
+Going from 5 to 20 to 80 bumps lowers the worst error from 1.088 to 0.348 to 0.088: more units, closer fit. Here the bumps were placed and sized by hand-written rules. The theorem promises that good weights **exist**, which is a different matter from finding them.
+
 ## What the theorem does not say
 
 * how many units are needed (it can be astronomically many),

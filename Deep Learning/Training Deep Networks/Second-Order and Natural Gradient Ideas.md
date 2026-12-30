@@ -2,6 +2,10 @@ The gradient gives the slope. **Second-order** methods also use curvature, to de
 
 **You need:** [[Hessian]] and [[Gradient Descent]].
 
+## What curvature adds
+
+The gradient says which way is down. Curvature says how quickly the slope itself is changing, which tells you how far you can go before it turns upward again.
+
 ## Newton's method
 
 $$w \leftarrow w - H^{-1}g$$
@@ -41,6 +45,10 @@ gradient: 0.4 GB    Hessian: 40 petabytes
 ```
 
 Solving with it costs far more still. And away from a minimum, curvature can be negative, so Newton may head for a saddle.
+
+## Reading the two sizes
+
+The gradient has one number per weight, 0.4 GB here. The Hessian has one per **pair** of weights: a hundred million times more, 40 petabytes. That squared growth is why practical methods keep only a diagonal, a few recent steps or per-layer blocks.
 
 ## Cheaper approximations
 

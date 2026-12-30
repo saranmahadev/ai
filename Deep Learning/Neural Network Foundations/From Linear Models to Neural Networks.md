@@ -2,6 +2,10 @@ A linear model can only cut its input space with a flat boundary. A **neural net
 
 **You need:** [[The Perceptron]] and [[Logistic Regression as a Classifier]].
 
+## Why a line cannot do it
+
+Place the four inputs on a square. The two that should answer "true" sit on opposite corners, and so do the two that should answer "false". Any straight line that puts both true corners on one side drags a false corner with them.
+
 ## The problem no line can solve
 
 XOR is true when exactly one input is true. Two hidden units solve it, with weights we can choose by hand.
@@ -26,6 +30,10 @@ XOR:    [0, 1, 1, 0]
 ![The four XOR inputs cannot be split by one line; in the space of the two hidden units they can.](_figures/xor.svg)
 
 The hidden layer **re-describes** the inputs so that a single cut now works. That is the central idea of deep learning: learn the description instead of designing it by hand ([[Feature Engineering]]).
+
+## Reading the hidden values
+
+One hidden unit counts "at least one input is on" and the other "both are on". The inputs (1, 0) and (0, 1) become the **same** point, (1, 0), and in that new picture one line separates the answers: at least one, but not both.
 
 ## Why the non-linearity is essential
 
