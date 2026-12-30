@@ -175,3 +175,7 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Generative AI: Evaluating Generative Models
 - [x] Generative AI: Risks and Responsible Generation
 - [x] Generative AI: Generative AI in Practice
+- [x] Transformers: Tokenization
+- [x] Transformers: Embeddings and Masking
+- [x] Transformers: The Transformer Block
+- [x] Transformers: Positional Information Beyond Sinusoids

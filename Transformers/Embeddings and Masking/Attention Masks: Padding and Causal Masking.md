@@ -2,6 +2,10 @@ A **mask** says which positions each position may look at. It is applied to the 
 
 **You need:** [[Encoder-Decoder Architectures with Attention]].
 
+## Why the causal mask is essential
+
+Training predicts every next token in one pass. Without a mask, position 3 could read token 4, which is its own target, and "predict" it by copying. The mask makes parallel training give the same result as generating one token at a time.
+
 ## Two reasons to hide
 
 * **Padding:** sequences in a batch are padded to equal length, and the padding must not be attended to.
@@ -48,6 +52,10 @@ fallback: Switch between causal and padding masks and see which attention weight
 ```
 
 Setting a score to −∞ gives it weight exactly zero, and the rest still sum to one. Zeroing weights **after** the softmax would not.
+
+## Reading the two matrices
+
+The batch's second sequence has only two real tokens. Every row is allowed to look at columns 1 and 2 only as far as causality permits, never at the padding columns. Row 1 puts all its weight on itself. Rows 3 and 4 are padding positions that still produce weights, which is harmless as long as the loss ignores them.
 
 ## Traps
 

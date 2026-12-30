@@ -24,6 +24,10 @@ Both work on **one position at a time**, so they behave identically in training 
 
 RMSNorm was proposed in [2019](https://arxiv.org/abs/1910.07467) and is used in LLaMA and many later models.
 
+## Reading the two vectors
+
+LayerNorm subtracts the mean first, so its output is centred: −1.342 to 1.342, mean 0. RMSNorm keeps the sign and ordering of the input around zero, and its mean here is 0.913. Doubling the input changes neither result's direction, and RMSNorm's output not at all. In practice the difference in quality is small, and the saving is one pass over the numbers at every sublayer of every layer.
+
 ## Practise
 
 <details><summary>Which learned parameter does RMSNorm usually drop besides the mean subtraction?</summary>

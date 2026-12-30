@@ -27,6 +27,10 @@ same once positions are added: False
 
 Without positions, "dog bites man" and "man bites dog" give each word the same result.
 
+## Why addition works at all
+
+Token and position are added into one vector, which sounds like mixing them beyond recovery. With hundreds of dimensions there is room for the two to occupy largely separate directions, and training arranges that.
+
 ## A second table
 
 ```python
@@ -45,6 +49,10 @@ fallback: Pick positions and compare their vectors.
 ```
 
 BERT and GPT-2 use learned positions.
+
+## Reading the two checks
+
+Without positions, shuffling the words only shuffles the outputs, so the model literally cannot tell the order. Adding a position vector breaks the symmetry. The table costs 393,216 numbers here, small beside the rest of the model; the real cost is the hard limit on length.
 
 ## The limit
 

@@ -4,6 +4,10 @@ What usually matters is **how far apart** two words are. **Rotary position embed
 
 ![Two vectors are each turned by an angle proportional to position; only the difference of the angles affects their dot product.](_figures/rope.svg)
 
+## The clock picture
+
+Give each token's query and key a hand on a clock face, turned further the later the token appears. How well two line up depends on the angle **between** them, which depends only on how many positions apart they are.
+
 ## The rotation
 
 Take the numbers of a query or key in pairs. For position p, turn each pair by angle pθ:
@@ -49,6 +53,10 @@ id: rope-relative
 title: Rotate two vectors
 fallback: Move two positions together and see the score stay the same.
 ```
+
+## Reading the scores
+
+Positions (2, 5), (10, 13) and (1000, 1003) all differ by 3 and give exactly −1.62843. Positions (2, 9) differ by 7 and give another value. A single speed would repeat after one turn and confuse distant positions with near ones, which is why each pair of dimensions turns at its own rate.
 
 ## Many speeds
 

@@ -28,11 +28,19 @@ each position independent: True
 width 512: attention 1,050,624 parameters, feed-forward 2,099,712
 ```
 
+## Why attention is not enough
+
+Attention forms weighted averages of value vectors. Averaging mixes information and does little to **transform** it. The non-linear layer after it does the transforming, the same way at every position.
+
 ## What it does
 
 Expand, apply a non-linearity, contract. Studies suggest these layers store much factual association, acting somewhat like a key–value memory ([Geva and others, 2020](https://arxiv.org/abs/2012.14913)).
 
 The original used ReLU; GPT and BERT use GELU; many recent models use gated forms ([[Modern Feed-Forward Variants: SwiGLU and GeGLU]]).
+
+## Reading the counts
+
+At width 512 the feed-forward part has 2.1 million parameters to attention's 1.05 million, twice as many, from the 4× hidden width. The independence check matters in practice: because positions do not interact here, this sublayer can be computed for all of them at once, and during generation only for the newest one.
 
 ## Practise
 

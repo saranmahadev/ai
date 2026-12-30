@@ -2,6 +2,10 @@ A token id is only a number on a list. The **embedding table** gives each id a v
 
 **You need:** [[Byte Pair Encoding]] and [[Vector Operations]].
 
+## Why vectors
+
+The id 512 is not "bigger" than id 3 in any useful sense. A vector can place a token near others used like it, along hundreds of directions at once, and can be adjusted by gradient descent.
+
 ## A lookup
 
 A table with one row per vocabulary entry. Looking up a sequence of ids gives a matrix of shape (length, width):
@@ -40,6 +44,10 @@ typical size of a position entry:   0.547
 ```
 
 Whether a model needs this depends on its initialisation and on how position is supplied; many current models do not add positions to embeddings at all ([[Relative Position and RoPE]]).
+
+## Reading the sizes
+
+An embedding entry of 0.035 next to a position entry of 0.547 means the sum is mostly position, and the word's identity is faint. Multiplying by √512, about 22.6, brings the embedding to 0.798, so that both are visible.
 
 ## What is learned
 

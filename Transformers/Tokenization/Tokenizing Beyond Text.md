@@ -4,6 +4,10 @@ A Transformer needs a sequence of vectors. Images, sound and more can be cut int
 
 ![An image is cut into square patches, and the patches become a sequence.](_figures/patches.svg)
 
+## The common move
+
+Attention only needs a list of vectors. For any kind of data, the question is what one piece should be: small enough to keep detail, large enough to keep the list short.
+
 ## Continuous patches
 
 Cut an image into squares and flatten each:
@@ -25,6 +29,10 @@ image (8, 8, 3) → 4 patches of 48 numbers
 ```
 
 A linear layer maps each patch to the model's width ([[Vision Transformers]]).
+
+## Reading the counts
+
+Doubling the image side gives four times as many patches, from 196 to 4,096 here for about 4.6 times the side, and attention compares every pair. Patches go **into** a model as continuous vectors. To get images **out** by next-token prediction, there must be a finite list to choose from, which is what the codebook provides, losing some detail in the rounding.
 
 ## Discrete codes
 

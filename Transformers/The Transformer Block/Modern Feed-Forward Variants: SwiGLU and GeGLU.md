@@ -19,6 +19,10 @@ relu : [0. 0. 0. 1. 4.]
 swish: [-0.072 -0.269  0.     0.731  3.928]
 ```
 
+## What the gate does
+
+In a plain layer each hidden value depends on one weighted sum passed through a fixed function. With a gate, a second weighted sum decides **for each value** how much to let through, so the layer can switch features on and off depending on the input. The printed swish values show it is smooth and slightly negative near zero, unlike ReLU's sharp corner.
+
 ## Keeping the size fair
 
 Three matrices instead of two, so the hidden width is reduced to about ⅔ for the same parameter count:

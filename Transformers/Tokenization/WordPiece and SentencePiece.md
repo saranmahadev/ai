@@ -2,6 +2,10 @@ Other tokenizers choose pieces differently. **WordPiece** merges the pair that c
 
 **You need:** [[Byte Pair Encoding]].
 
+## What the score favours
+
+Raw counts favour pairs made of very common symbols, which would be adjacent often just by chance. Dividing by the separate counts asks instead: do these two appear together **more than their frequencies predict**?
+
 ## WordPiece: a different score
 
 $$\text{score}(a,b) = \frac{\text{count}(ab)}{\text{count}(a)\,\text{count}(b)}$$
@@ -28,6 +32,10 @@ WordPiece would merge first: ('##g', '##s') 5 occurrences
 ```
 
 Encoding with WordPiece takes the **longest matching piece** first; a word with no valid split becomes `[UNK]`. BERT uses it.
+
+## Reading the comparison
+
+BPE picks "##u ##g" for occurring 20 times. WordPiece picks "##g ##s", only 5 times, because "##s" rarely appears anywhere else, so the two are strongly tied. The unigram method works in the opposite direction from both: start with many pieces and remove those that help least, then split each word in the most probable way.
 
 ## The unigram alternative
 

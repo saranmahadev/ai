@@ -2,6 +2,10 @@ Models read **tokens**, not characters or words. **Byte pair encoding (BPE)** bu
 
 **You need:** [[Vector Operations]].
 
+## Why not words or letters
+
+With whole words as units, any word not in the list cannot be represented, and the list would be enormous. With single letters, sequences become very long and the model must relearn every word from spelling. Frequent chunks sit between the two.
+
 ## The algorithm
 
 1. Split every word into characters.
@@ -74,6 +78,10 @@ id: bpe-merges
 title: Merge by merge
 fallback: Step through the merges of a small text and watch tokens grow.
 ```
+
+## Reading the merges
+
+The first merges are the commonest pairs: the end-of-word marker after "e", then "th", then "the". No one told the algorithm about English; frequency did. "Lowest" comes out as "lo" + "west", not at the boundary a linguist would pick. "Zebra" was never seen and falls back to letters, which still works and costs five tokens.
 
 ## Bytes and spaces
 

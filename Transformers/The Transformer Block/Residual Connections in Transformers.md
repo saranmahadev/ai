@@ -2,6 +2,10 @@ Each sublayer **adds** its result to what came in, instead of replacing it: x + 
 
 **You need:** [[Multi-Head Attention]] and [[Vanishing and Exploding Gradients]].
 
+## Why add instead of replace
+
+If each layer replaced its input, information from early layers would survive only if every later layer preserved it, which it would have to learn to do. With addition, keeping it is the default.
+
 ## The residual stream
 
 Think of one running vector per position. Every sublayer reads it and writes a correction into it. A sublayer that has nothing to add can output nearly zero.
@@ -25,6 +29,10 @@ A correction can lengthen the vector or shorten it: it is added, with its direct
 $$\frac{\partial (x + f(x))}{\partial x} = I + \frac{\partial f}{\partial x}$$
 
 The identity term carries the error straight back, whatever f does.
+
+## Why the identity matters for training
+
+The gradient reaching an early layer is a product of one factor per layer above it. Without the I, those factors can all be small, and their product across dozens of layers vanishes. With it, there is always a term that passes through unchanged.
 
 ## What happens without it
 

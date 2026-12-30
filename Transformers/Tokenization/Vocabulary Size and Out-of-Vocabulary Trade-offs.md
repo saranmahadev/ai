@@ -2,6 +2,10 @@ A larger vocabulary means shorter sequences but a bigger embedding table and rar
 
 **You need:** [[Byte Pair Encoding]].
 
+## What is being traded
+
+Every entry in the vocabulary costs a row in the table and needs enough examples to be learned. Every entry that is missing costs extra tokens wherever that text appears.
+
 ## Measure the trade-off
 
 ```python
@@ -80,6 +84,10 @@ vocabulary 128,000: embedding table   524 million parameters
 ```
 
 Rare tokens are seen too seldom to be learned well. Under-trained tokens can make models behave strangely ([Land and Bartolo, 2024](https://arxiv.org/abs/2405.05417)).
+
+## Reading both tables
+
+In the tiny corpus, 100 merges give one token per word, and 16 of the 31 distinct tokens are then seen only once, too few to learn anything about them. At 40 merges there are more tokens per word and they are shared more. The second table is the cost of rows: a 128,000-word table of this width holds about half a billion parameters before the model has any layers.
 
 ## Out-of-vocabulary
 

@@ -4,6 +4,10 @@ At the output, the model scores every vocabulary entry against its final vector.
 
 ![One table is used at the input to look up vectors and at the output to score every token.](_figures/tying.svg)
 
+## Why one table can serve both
+
+At the input the table answers "what vector stands for this token?". At the output the question is reversed: "which token does this vector stand for?". A good set of vectors for one is a reasonable set for the other.
+
 ## The two uses
 
 ```python
@@ -23,6 +27,10 @@ highest: 5
 ```
 
 The score is a dot product with each token's vector: the output asks which token's embedding the final state resembles.
+
+## The catch
+
+Sharing forces one set of vectors to do two jobs. It saves the most in **small** models, where the table is a large part of all parameters: about 23 million of BERT-base's 110 million or so. In a model of tens of billions, the same saving hardly matters.
 
 ## What it saves
 

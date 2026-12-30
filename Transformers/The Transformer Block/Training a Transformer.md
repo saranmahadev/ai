@@ -2,6 +2,10 @@ Training is: take stretches of text, predict every next token at once, and adjus
 
 **You need:** [[Assembling One Transformer Block]] and [[Learning Rate Schedules and Warmup]].
 
+## One window, many lessons
+
+A window of 64 tokens is not one example but 64: predict token 2 from token 1, token 3 from the first two, and so on. The causal mask lets all of them be computed in one pass without any seeing its answer.
+
 ## The ingredients
 
 * **Data:** random windows of length T from a long stream of tokens. The target is the same window shifted by one, so one window gives T training examples.

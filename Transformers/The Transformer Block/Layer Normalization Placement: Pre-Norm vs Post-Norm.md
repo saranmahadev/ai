@@ -15,6 +15,10 @@ title: Two placements
 fallback: Stack layers with each placement and compare the size of the running vector.
 ```
 
+## What normalising does
+
+LayerNorm rescales a vector to a standard spread. It keeps numbers in a range where the next sublayer behaves well, whatever happened below. The only question is whether the main path goes **through** it.
+
 ## In the residual stream
 
 ```python
@@ -37,6 +41,10 @@ layer 12: post-norm length   8.0   pre-norm length  17.4
 ```
 
 Post-norm resets the scale each time. In pre-norm the stream grows as corrections pile up, which is why pre-norm models add one last normalisation before the output.
+
+## Why this affects gradients
+
+In pre-norm the path from output to input is plain additions, so the gradient travels unchanged. In post-norm every layer's normalisation sits on that path and rescales it each time, which makes early layers sensitive to the learning rate, hence the warm-up in the original paper.
 
 ## The practical difference
 

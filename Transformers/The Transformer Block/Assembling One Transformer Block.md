@@ -4,6 +4,10 @@ A block is two sublayers, each with a normalisation and a residual addition: **a
 
 ![A vector passes through normalisation and attention, is added back, then through normalisation and a feed-forward layer, and is added back again.](_figures/block.svg)
 
+## The order of operations
+
+Read the block as two rounds. First, normalise, let positions **exchange** information, add the result back. Second, normalise, let each position **process** what it gathered, add back.
+
 ## The whole block in NumPy
 
 ```python
@@ -61,6 +65,10 @@ positions whose output changed: [3, 4]
 ```
 
 Only positions from the changed one onwards differ: the block is causal. (Change one number, not the whole vector by the same amount: LayerNorm removes a constant shift, so attention would never see it.)
+
+## Why the tests are worth writing
+
+A block with a broken mask or a missing residual still returns the right shape and still trains somewhat. The test states a property that must hold, that a change at one position cannot affect earlier ones, and checks it. Write the same kind of test for padding, and for equal results when generating one token at a time.
 
 ## Stacking
 

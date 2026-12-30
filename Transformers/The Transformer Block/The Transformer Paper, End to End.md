@@ -8,6 +8,10 @@
 
 Recurrent translators processed words one after another, which is slow to train and strains long-range links ([[Why Attention Replaced Recurrence]]). The paper removed recurrence and convolution altogether.
 
+## How a translation flows
+
+The encoder reads the whole source sentence once, every word attending to every other. The decoder writes the target one word at a time: it looks back at what it has written, then looks across at the encoder's output to decide what to say next.
+
 ## The architecture
 
 * **Encoder:** 6 layers, each self-attention then feed-forward.
@@ -59,6 +63,10 @@ step 100000: 1.40e-04
 ## Results
 
 On WMT 2014 the large model reached BLEU 28.4 for English→German and 41.8 for English→French, ahead of the best previous systems, at lower training cost: 3.5 days on eight GPUs.
+
+## Reading the schedule
+
+The rate rises for 4,000 steps from near zero to 6.99e-04 and then falls with the square root of the step. The warm-up protects the post-norm network while its weights are still random; the decay lets it settle.
 
 ## What has changed since
 

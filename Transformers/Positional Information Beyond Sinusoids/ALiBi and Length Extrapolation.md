@@ -2,6 +2,10 @@
 
 **You need:** [[Relative Position and RoPE]] and [[Multi-Head Attention]].
 
+## The idea
+
+Instead of telling the model where each token is, tell attention to prefer nearby ones, by different amounts in different heads. A penalty of 0.5 per token means a key 10 back starts 5 points behind, a large handicap before the softmax.
+
 ## The bias
 
 For head h, query position i and key position j ≤ i:
@@ -33,6 +37,10 @@ id: alibi-slopes
 title: Distance penalties
 fallback: Compare how quickly each head's attention fades with distance.
 ```
+
+## Reading the three heads
+
+With equal content scores, head 1 places 90% of its attention within 5 tokens, head 4 within 37 and head 8 within 590. The model therefore has short- and long-sighted heads at once. A very strong content match can still overcome the penalty; a weak one from far away cannot.
 
 ## Extrapolation
 
