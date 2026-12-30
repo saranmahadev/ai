@@ -2,6 +2,10 @@ Training and serving use electricity and water. Estimates are possible if the as
 
 **You need:** [[Building a Generative Product]].
 
+## The chain of multiplication
+
+Energy is chips × power each × hours × data-centre overhead. Emissions are energy × the carbon intensity of the grid. Each factor can be checked and changed separately, and a figure quoted without them cannot be.
+
 ## From chips to carbon
 
 ```python
@@ -26,6 +30,10 @@ id: compute-carbon-cost
 title: Estimate a run
 fallback: Change hardware, hours and grid intensity and see energy and emissions.
 ```
+
+## Reading the two rows
+
+The large run is about 600,000 times the fine-tune. Per person, adapting an existing model is cheap; training from scratch is not. Both figures would change several-fold with a different grid.
 
 ## Serving can dominate
 

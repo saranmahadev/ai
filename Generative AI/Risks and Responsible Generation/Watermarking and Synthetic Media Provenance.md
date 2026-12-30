@@ -2,6 +2,10 @@ How can anyone tell that something was generated? Two approaches: hide a **signa
 
 **You need:** [[Memorization and Training Data Leakage]].
 
+## How detection works
+
+Without the watermark, about half of the words would fall in the green half by chance. The detector counts green words and asks how unlikely that count is. No model is needed, only the key.
+
 ## A text watermark
 
 Use the previous word to split the vocabulary into a "green" and a "red" half, and nudge generation towards green ([Kirchenbauer and others, 2023](https://arxiv.org/abs/2301.10226)):
@@ -44,6 +48,10 @@ id: watermark-detect
 title: Find the signal
 fallback: Change the watermark strength and length and see the detection score.
 ```
+
+## Reading the z values
+
+With strength 0 the values stay near 0. With the watermark, 20 words give z = 3.1, already unusual, and 200 words give 10.3, practically impossible by chance. Stronger nudging is easier to detect and bends the text more. Text with little choice in it, such as code or quotations, can carry little signal.
 
 ## Limits
 

@@ -4,6 +4,10 @@
 
 $$\text{perplexity} = \exp\Big(-\frac1N \sum_{i=1}^{N} \log p(w_i \mid \text{previous})\Big)$$
 
+## Reading the formula
+
+It is the average surprise per word, turned back into "how many equally likely choices". A perplexity of 10 means the model was as unsure as picking among 10 words.
+
 ## Compute it
 
 A bigram model trained on a few sentences:
@@ -34,6 +38,10 @@ stuck in a loop     2.0
 ```
 
 The loop scores **best**. Perplexity rewards predictability, and repetition is predictable.
+
+## Reading the four lines
+
+A sensible sentence scores 2.4 and a new but sensible one 7.2, so unfamiliarity raises it even when the text is fine. Scrambled words score 36.1. The loop, at 2.0, beats everything. So it can rank a model's fluency on fixed text, and cannot be used to pick the best **output**.
 
 ## Use and limits
 

@@ -4,6 +4,10 @@ If images can be turned into **tokens**, a single next-token model can read and 
 
 ![Text tokens and image codes share one vocabulary and one sequence.](_figures/unified.svg)
 
+## The idea
+
+A next-token model does not care what a token stands for. If image codes are given their own range of ids after the text ids, the same training objective covers both.
+
 ## One vocabulary
 
 ```python
@@ -22,6 +26,10 @@ vocabulary size: 58,192
 ```
 
 An image becomes hundreds or thousands of codes from a learned codebook ([[Tokenizing Beyond Text]]); a decoder turns generated codes back into pixels.
+
+## Reading the sequence
+
+The vocabulary of 58,192 holds text pieces and image codes side by side, and the sequence moves from text to image and back. The model learns when to switch from the order seen in training, usually marked by special begin and end tokens.
 
 ## Trade-offs
 

@@ -5,6 +5,10 @@ These compare generated text with a **reference** by counting shared word sequen
 * **BLEU:** what share of the candidate's n-grams are in the reference (precision), with a penalty for being short.
 * **ROUGE:** what share of the reference's n-grams are in the candidate (recall), used for summaries.
 
+## What counting words can see
+
+The measure knows nothing about meaning: two sentences are close if they share word sequences.
+
 ## Where they mislead
 
 ```python
@@ -36,6 +40,10 @@ opposite meaning  BLEU 0.76
 ```
 
 One added word reverses the meaning and barely lowers the score, while a correct paraphrase scores almost nothing.
+
+## Reading the three scores
+
+Identical text scores 1.00. A faithful paraphrase scores 0.00, because no long sequence of words is shared. The reversed meaning scores 0.76, because all but one word match. Averaged over many sentences with several references these problems shrink, and they do not disappear.
 
 ## When to use them
 

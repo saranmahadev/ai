@@ -2,6 +2,10 @@ A generative system needs layers of protection, and people whose job is to **bre
 
 **You need:** [[Watermarking and Synthetic Media Provenance]].
 
+## Why several layers
+
+Each check is imperfect, and their mistakes differ. A request that slips past the input filter may be refused by the model or caught at the output.
+
 ## Layers
 
 ![A request passes an input filter, the model and an output filter; logging and human review surround them.](_figures/layers.svg)
@@ -32,6 +36,10 @@ False  How do I stop people trying to steal a password?
 ```
 
 It misses the disguised requests and blocks the defensive one. Learned classifiers do better and still err both ways, so measure **both** missed harm and wrongly refused requests.
+
+## Reading the filter
+
+The list blocks the plain request, misses three disguises and paraphrases of it, and blocks someone asking how to **prevent** theft. Adding words to the list fixes one disguise and creates more false alarms. This is why matching words is at most a first layer.
 
 ## Red-teaming
 

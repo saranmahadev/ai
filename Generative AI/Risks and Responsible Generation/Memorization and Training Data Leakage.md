@@ -2,6 +2,10 @@ Models sometimes reproduce training data **word for word**, including personal i
 
 **You need:** [[Copyright and Training Data Provenance]] and [[Perplexity as a Generation Metric]].
 
+## Why it is a privacy problem
+
+A model is often shared far more widely than its training data. Anything it can recite has effectively been shared with everyone who can query it, and it cannot easily be removed afterwards.
+
 ## It comes from repetition
 
 ```python
@@ -32,6 +36,10 @@ A string seen once can be recalled exactly if nothing else competes with it.
 Researchers extracted verbatim text, including contact details, from GPT-2 ([Carlini and others, 2021](https://arxiv.org/abs/2012.07805)) and near copies of training images from diffusion models ([2023](https://arxiv.org/abs/2301.13188)). Duplicated data is memorised far more often.
 
 A **membership inference** attack asks whether a given record was in the training set, using the fact that training examples tend to get unusually low loss.
+
+## Reading membership inference
+
+The attacker does not need the text to be recited. If the model finds a record noticeably less surprising than similar records it never saw, that is evidence it was trained on. Merely learning that someone's record was in a medical data set can itself be harmful.
 
 ## Defences
 

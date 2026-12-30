@@ -2,6 +2,10 @@ An **any-to-any** system accepts and produces several kinds of data: text, image
 
 **You need:** [[Unified Multimodal Generation]].
 
+## Why a hub
+
+Translating through a shared representation means each new modality needs one way in and one way out, instead of a new model for every partner.
+
 ## Pairs grow quickly
 
 ```python
@@ -16,6 +20,10 @@ for m in (2, 3, 5):
 ```
 
 Building one model per direction does not scale. A **shared core** with one encoder and decoder per modality does.
+
+## Reading the growth
+
+With five modalities there are 25 input-to-output directions and only 10 encoders and decoders. The saving is in parts to build, not in data: each direction still needs training examples or must be learned indirectly, and untested directions are where surprises appear.
 
 ## What is hard
 

@@ -12,6 +12,10 @@ Text condition in, image out: a model that draws the digit you ask for, trained 
 | sampling | 50 small steps from noise |
 | evaluation | a separately trained classifier, and variety across samples |
 
+## Predict first
+
+What will the classifier say about digits generated with guidance 0? With 1? What happens to variety as guidance grows?
+
 ## The program
 
 ```python no-run
@@ -107,6 +111,10 @@ a generated 3:
 * Variety is reported separately, because a model drawing one perfect 3 every time would pass the first test.
 
 The judge is a simple classifier, so "correct" means "looks correct to it".
+
+## What is missing from a real system
+
+The condition here is one of ten labels. A text-to-image model replaces it with a sentence, encoded into vectors and read by cross-attention, and works in a latent space at far higher resolution. The training target, the dropped condition and the guidance step are the same ideas. The "variety" column does not fall steadily here, which is a reminder that small runs give noisy numbers: repeat with other seeds before reading a trend.
 
 ## Extend it
 

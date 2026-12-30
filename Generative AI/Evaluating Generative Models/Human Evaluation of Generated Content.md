@@ -2,6 +2,10 @@ For quality, people are the reference. Asking them well is a method of its own.
 
 **You need:** [[Distributional Metrics (FID, Inception Score and CLIP Score)]].
 
+## From wins to ratings
+
+Each system gets a number so that the gap between two predicts how often one is preferred. A 400-point gap on the Elo scale means about 10 to 1; an 83-point gap, A against B here, means about 62% to 38%.
+
 ## Compare in pairs
 
 "Which of these two is better?" is easier and more consistent than "score this out of ten". Ratings are then fitted from the wins:
@@ -34,6 +38,10 @@ id: human-eval-elo
 title: Ratings from votes
 fallback: Record which of two outputs wins and watch the ratings move.
 ```
+
+## What the ratings hide
+
+They say which system people preferred on **these** prompts, judged by **these** people. They do not say either system is good, or why. Read comments and failures beside the number, and report how many comparisons it rests on.
 
 ## Get it right
 

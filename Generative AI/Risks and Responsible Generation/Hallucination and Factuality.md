@@ -8,6 +8,10 @@ A generative model produces **plausible** text. When what is plausible is not tr
 * Rare facts are seen too few times to be learned well.
 * Common evaluations score a guess above "I don't know", so models learn to guess ([Kalai and others, 2025](https://arxiv.org/abs/2509.04664)).
 
+## The arithmetic of guessing
+
+If a right answer scores 1 and a wrong one −t, answering with confidence c is worth c − (1 − c)·t. Saying nothing is worth 0. So answer only when c > t/(1 + t).
+
 ## Guessing and abstaining
 
 ```python
@@ -27,6 +31,10 @@ penalty 3: at confidence 0.2, 0.6, 0.9 → ['abstain', 'abstain', 'answer']
 ```
 
 With no penalty for being wrong, answering always wins.
+
+## Reading the table
+
+With no penalty the threshold is 0, so even 20% confidence should answer. With a penalty of 1 the threshold is 0.5, and of 3 it is 0.75. A system graded like the first row learns to guess. The sums assume the confidence is accurate, and a model's stated confidence often is not, so check it against outcomes.
 
 ## Reducing it
 

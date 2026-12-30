@@ -4,6 +4,10 @@ A **vision-language model** answers questions about images. The common recipe: a
 
 ![Image patches pass through a vision encoder and a projector into the language model alongside the question.](_figures/vlm.svg)
 
+## Why build on a language model
+
+A trained language model already knows how to answer, explain and follow instructions. Only the ability to read images has to be added, which needs far less data than training everything from scratch.
+
 ## The connector
 
 The vision encoder's vectors have a different width and meaning from word embeddings. A small **projector** translates them:
@@ -26,6 +30,10 @@ image share of the tokens: 98%
 ```
 
 Training often goes in stages: first the projector with the rest frozen, then fine-tuning on image–instruction data ([LLaVA, 2023](https://arxiv.org/abs/2304.08485); [Flamingo, 2022](https://arxiv.org/abs/2204.14198) used cross-attention instead).
+
+## Reading the counts
+
+The image becomes 588 vectors of the language model's width, 98% of all tokens in this example. A short question is a small part of the input, and image detail is limited by the number of patches: tiny text in a large picture may never be legible to the model.
 
 ## Where they fail
 

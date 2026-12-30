@@ -2,6 +2,10 @@ A generator can produce excellent samples that are **all alike**. Quality and va
 
 **You need:** [[Distributional Metrics (FID, Inception Score and CLIP Score)]].
 
+## Two questions
+
+Precision asks: are the outputs realistic? Coverage asks: does the generator produce all the kinds of thing that exist? A single score mixes them.
+
 ## Precision and coverage
 
 ```python
@@ -36,6 +40,10 @@ id: mode-collapse-diversity
 title: Quality against variety
 fallback: Change how many modes a generator covers and watch precision and diversity.
 ```
+
+## Reading the three generators
+
+Healthy: 96% of samples lie on a real mode and all 8 modes appear. Collapsed: every sample is good and 6 of the 8 kinds never occur, which looking at a handful of samples would not reveal. Sloppy: all kinds appear and most samples are poor.
 
 ## Causes
 

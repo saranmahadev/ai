@@ -4,6 +4,10 @@ Models learn from enormous amounts of text and images, much of it protected by c
 
 *This lesson describes the position at the end of 2026. It is not legal advice.*
 
+## Why keep them apart
+
+Training might be lawful while a particular output still infringes, and the reverse argument also arises. Users of a model can be responsible for what they publish, whatever the position on training.
+
 ## Two separate questions
 
 1. **Training:** may protected works be used to train?
@@ -42,6 +46,10 @@ print(longest_shared("she said it was the best of times for trade", source), "wo
 ```output
 6 words copied in a row
 ```
+
+## Reading the copying check
+
+The check found six words in a row also present in a source. That is a prompt for a person to look, not a verdict: short common phrases match by chance, and copying with small changes is missed. Images need different comparisons.
 
 ## Provenance
 

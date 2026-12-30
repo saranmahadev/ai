@@ -2,6 +2,10 @@ To give a large model a new style or voice, train **a few new numbers** and leav
 
 **You need:** [[Voice Cloning and Speaker Adaptation]].
 
+## Why a small correction can be enough
+
+A new style is usually a narrow change to what the model already does, so it can be expressed with a matrix of low rank, far fewer numbers than the weight itself.
+
 ## LoRA: a small correction
 
 Add to a frozen matrix W the product of two thin ones:
@@ -35,6 +39,10 @@ rank 8: 1024 trained numbers of 4096, 0% of the gap remains
 ```
 
 At the rank of the needed change, the gap closes. B starts at zero, so training begins from the original model.
+
+## Reading the ranks
+
+The change needed in this example has a rank between 1 and 4. At rank 1, 72% of the gap remains; at rank 4 it closes with an eighth of the numbers; rank 8 buys nothing more. With real models the right rank is not known in advance: start small and raise it while held-out results improve.
 
 ## In practice
 

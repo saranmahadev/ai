@@ -2,6 +2,10 @@ Images have no single right answer, so compare **collections**: does the set of 
 
 **You need:** [[n-gram Overlap Metrics (BLEU and ROUGE)]].
 
+## Why compare sets
+
+One generated picture of a dog cannot be wrong by comparison with one particular real dog. What can be checked is whether, over thousands of samples, the kinds of things and their variety match.
+
 ## Fréchet Inception Distance
 
 Turn every image into features with a fixed network, fit a Gaussian to each set, and measure the distance:
@@ -37,6 +41,10 @@ real against only four outputs:  0.000
 ```
 
 A generator that only ever produces four things scores almost perfectly.
+
+## Reading the failure
+
+Four outputs repeated have, by construction, the same mean and covariance as the real data, so the distance is 0.000. The case is contrived to show the principle: a few summary numbers cannot capture a whole distribution. Look at samples, and pair the metric with a coverage measure.
 
 ## The others
 

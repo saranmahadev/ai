@@ -2,6 +2,10 @@ To connect pictures and words, train two encoders so that **matching pairs are c
 
 **You need:** [[Multimodal Transformers as an Architecture Pattern]] and [[Contrastive Learning]].
 
+## How one batch teaches
+
+In a batch of N pairs, each image has one right caption and N − 1 wrong ones that come free. The loss raises the right pair's similarity and lowers the others', in both directions. Larger batches give harder negatives.
+
 ## Train it
 
 Synthetic "images" and "captions" are two different views of a hidden meaning:
@@ -42,6 +46,10 @@ right caption out of 100, after:  100%
 ```
 
 The test pairs were never trained on: the encoders learned a shared space, not a lookup.
+
+## Reading the result
+
+Before training the right caption is chosen 1 time in 100, which is chance; afterwards every time. The task here is clean by construction. Real captions are loose descriptions, and models trained this way are known to be weak at word order: "a dog biting a man" and "a man biting a dog" can score alike.
 
 ## Why it matters
 

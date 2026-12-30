@@ -2,6 +2,10 @@ Models learn the associations in their data, including unfair ones, and generati
 
 **You need:** [[Any-to-Any Generative Models]].
 
+## What the number is
+
+The score is the word's similarity to one group of words minus its similarity to the other. Positive leans one way, negative the other, and near zero neither.
+
 ## Measure an association
 
 Compare how close a word is to two groups of words:
@@ -30,6 +34,10 @@ These vectors were written to show the method. Real embeddings trained on web te
 ## In generators
 
 Ask for images of "a doctor" or "a criminal" many times and count who appears. Studies have found image generators amplifying stereotypes ([Bianchi and others, 2022](https://arxiv.org/abs/2211.03759)). Other harms: some groups depicted less well, or erased.
+
+## Why generation raises the stakes
+
+A biased classifier affects the cases it is asked about. A generator **produces** pictures and text that people then see, repeating a skew many times over. Counting across many samples is essential, since any single output can look entirely reasonable.
 
 ## Reducing it
 

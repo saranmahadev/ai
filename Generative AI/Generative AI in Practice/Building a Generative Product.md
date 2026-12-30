@@ -2,6 +2,10 @@ A model is one part of a product. The rest decides whether it is useful, afforda
 
 **You need:** [[Parameter-Efficient Adaptation for Generation]] and [[Content Safety and Red-Teaming]].
 
+## Why evaluation comes second
+
+Without a set of cases, every change is judged by impression, and a fix for one complaint quietly breaks something else.
+
 ## The order of work
 
 1. Name the user's task and how you will know it worked.
@@ -30,6 +34,10 @@ long context  2.200 cents a request,   33,000 a month
 ```
 
 Long contexts, retries and unbounded output are the usual surprises.
+
+## Reading the costs
+
+The same number of requests costs 1,950 or 33,000 a month, a factor of 17, because of context length alone. Estimate with your expected traffic before choosing a design, and set limits on output length and retries so that one faulty loop cannot run up the bill.
 
 ## Design for errors
 

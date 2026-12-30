@@ -171,3 +171,7 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Generative AI: Image Generation and Editing
 - [x] Generative AI: Audio and Speech Generation
 - [x] Generative AI: Video, 3D and Code Generation
+- [x] Generative AI: Multimodal Generation
+- [x] Generative AI: Evaluating Generative Models
+- [x] Generative AI: Risks and Responsible Generation
+- [x] Generative AI: Generative AI in Practice
