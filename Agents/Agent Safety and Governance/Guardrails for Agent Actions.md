@@ -2,6 +2,10 @@ Checks that run **between** the model's request and the real action.
 
 **You need:** [[Guardrails and Deployment-Time Safety Filters]] and [[Tool Result Verification]].
 
+## Why a gate
+
+It is one place, outside the model, where every action can be inspected, limited, logged and refused. It does not depend on the model understanding or obeying the rule.
+
 ## A gate every call passes
 
 ```python
@@ -32,6 +36,12 @@ drop_table  → blocked: tool not allowed
 ```
 
 Note the **cumulative** limit: each refund was reasonable, the total was not.
+
+## Reading the calls
+
+800 of a 900 order is fine. 9,000 exceeds the order and is blocked. The next 900 passes, bringing the day's total to 1,700; the following 500 would reach 2,200, so it is held. An unlisted tool never runs.
+
+Look at what the gate trusts: it takes `order_total` from the model's arguments. An attacker who can steer the model can lie about it. A real gate must **look up** the order itself, and also check that this user owns it and that it has not already been refunded.
 
 ## Layers
 

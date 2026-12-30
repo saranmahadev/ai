@@ -2,6 +2,10 @@
 
 **You need:** [[Agent Benchmarks and Task Suites]].
 
+## What an average hides
+
+Two agents at 70% may be very different. One always fails the same 30% of tasks: predictable, and you can avoid those. The other fails any task 30% of the time: nothing is safe. Repeating each task several times tells them apart.
+
 ## One success is not reliability
 
 pass@k asks if **any** of k attempts succeeds; pass^k asks if **all** do:
@@ -22,6 +26,10 @@ per try 70%, k=8: pass@8 100.0%   pass^8   5.8%
 ```
 
 (Assuming independent tries.) Customers meet pass^k. The [τ-bench](https://arxiv.org/abs/2406.12045) authors (2024) introduced it and reported pass^8 under 25% in their retail setting.
+
+## Reading the table
+
+At 90% per try, which sounds good, eight tries all succeed only 43% of the time. At 70% it is under 6%. A customer service agent handles the same request type thousands of times, so the pass^k column is closer to what people experience. The pass@k column matters only when you can tell a good result from a bad one and pick it, as with code that has tests.
 
 ## Also hidden
 

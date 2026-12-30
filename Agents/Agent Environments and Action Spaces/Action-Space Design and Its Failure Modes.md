@@ -2,6 +2,10 @@ What the agent **can** do shapes what it does, well or badly.
 
 **You need:** [[Kinds of Environments]].
 
+## The designer's main choice
+
+The set of actions defines what the agent can express and what it can break. It is often easier to improve an agent by changing its actions than its model.
+
 ## Granularity
 
 ```python
@@ -22,6 +26,10 @@ id: action-space-granularity
 title: Big actions or small
 fallback: Change the size of each action and compare success.
 ```
+
+## Reading the numbers
+
+Thirty primitive moves at 99% each succeed 74% of the time; one high-level booking action succeeds 93%. But `book_train` only books trains. When the user wants to change a seat, the high-level set has no answer. Practical designs offer a few strong actions for the common work and a general one, under tighter control, for the rest.
 
 ## A casebook of failures
 

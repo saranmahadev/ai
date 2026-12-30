@@ -2,6 +2,10 @@ An agent can improve by **keeping notes** about what went wrong and reading them
 
 **You need:** [[Prompting and In-Context Learning]].
 
+## What "learning" means here
+
+The behaviour changes because the next prompt contains something the last one did not. It is immediate, readable and reversible: you can open the notes, see what the agent "learned" and delete a wrong line. Training a model offers none of that, and costs far more.
+
 ## Notes between attempts
 
 ```python
@@ -25,6 +29,10 @@ trial 2: failures []
 ```
 
 [Reflexion](https://arxiv.org/abs/2303.11366) (2023) works this way: the agent turns a **feedback signal**, such as test results, into written reflections kept in memory. Its authors report 91% on the HumanEval coding benchmark against 80% for GPT-4 alone at the time.
+
+## Reading the two trials
+
+The first rule treats every fourth year as a leap year and fails on 1900. The failure names the case, a note records the missing century rule, and the second trial passes all three tests. The note here was chosen by the program; a model writing its own reflection may draw the wrong lesson ("1900 is special") that passes the known test and nothing else. Test with cases the reflection never saw.
 
 ## Limits
 

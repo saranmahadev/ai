@@ -2,6 +2,10 @@ A **verifier** that is not the generator checks each step or answer, and the loo
 
 **You need:** [[Evaluator-Optimizer Loops]].
 
+## Why checking can be easier than solving
+
+Solving x² − 5x + 6 = 0 takes a method; checking a proposed x takes two operations. The same gap holds for many tasks: running tests against code, replaying a plan in a simulator, checking a proof step by step. Where it holds, a weak proposer plus a strict checker can be useful.
+
 ## Generate many, keep what verifies
 
 Finding is hard; checking can be easy:
@@ -27,6 +31,10 @@ print(sorted(found), "after", tries, "proposals")
 ```
 
 A poor generator plus an exact checker gives **correct** answers.
+
+## Reading the search
+
+Blind guessing needed 1,401 proposals to find both roots among about 2,000 integers. Nothing wrong was ever accepted, however bad the guesses, but effort grows with how rarely a guess is right. A better proposer, or a verifier that says **how** close a failure was, cuts the work sharply.
 
 ## How good is the verifier?
 

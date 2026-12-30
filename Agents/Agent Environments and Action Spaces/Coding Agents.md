@@ -4,6 +4,10 @@ A coding agent reads a repository, edits files, runs tests and iterates. It is t
 
 ![Explore, plan, edit, test; a failing test sends it back.](_figures/coding.svg)
 
+## Finding the right place
+
+In a real repository the hard part is often not writing the fix but knowing where it goes. Agents search for names, read the failing test, follow imports and read project instructions before editing. Time spent reading is usually well spent: a fix in the wrong layer passes one test and breaks others.
+
 ## The loop on a real bug
 
 A tiny repository, a failing test and scripted edits; the tests really run:
@@ -31,6 +35,12 @@ after edit: all pass
 ## What makes one work
 
 Search before editing; small changes; run tests often; keep the diff reviewable; say what was not done. Project instructions in the repository help it follow local rules.
+
+## Reading the run
+
+The code subtracted 10 rupees where 10 **per cent** was meant. The test states the expected result, so the agent sees 140 against 135, edits and runs again. The test is what made success checkable. Without one, a good agent writes it first: reproduce the bug, then fix it, then keep the test.
+
+Notice also the second case, a zero discount, which passed both before and after. One passing case tells little; the pair rules out the obvious wrong fixes.
 
 ## How they are measured
 

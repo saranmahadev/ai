@@ -9,6 +9,10 @@ Decide **per action** how much a person must be involved, by how much harm it co
 | approve exceptions | is asked above a limit | refunds under 500 rupees pass |
 | monitor | can stop, reviews later | tidy a test environment |
 
+## Why tiers
+
+Asking about everything makes the agent useless and trains people to click "yes". Asking about nothing lets one mistake run unchecked. Tiers spend human attention where it changes outcomes: on actions that are costly, visible to others or irreversible.
+
 ## A policy in code
 
 ```python
@@ -29,6 +33,12 @@ for a in (("read",), ("refund", 200), ("refund", 5000), ("delete", 0, False)):
 ('refund', 5000) → ask a person first
 ('delete', 0, False) → ask a person first
 ```
+
+## Reading the policy
+
+Reads pass. A small refund passes and is logged. A large refund and a deletion wait for a person. The **order of the rules** matters: "read" is allowed first, then anything irreversible or large is held, and only the rest goes through.
+
+One weakness to close: a limit per action can be passed by many small actions, so add limits per day and per user. Autonomy can also be raised over time as logs show an action type is handled well, and lowered again after an incident.
 
 ## Approval that means something
 

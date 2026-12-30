@@ -2,6 +2,10 @@ One goal, carried through decomposition, tools, state, oversight, verification a
 
 **You need:** [[Goal Decomposition into Subtasks]], [[Tool Selection Among Many Candidates]], [[Shared State Across a Multi-Step Task]], [[Trajectory-Level Evaluation]], [[Autonomy Levels and Human Oversight Tiers]] and [[Cost and Latency of Agent Loops]].
 
+## Before you run it
+
+The goal is "refund every delayed order". There are two delayed orders, one small and one large, and one delivered order that must not be touched. Predict what should be refunded, what should wait and how many steps it takes, then compare.
+
 ## The program
 
 ```python
@@ -129,6 +133,12 @@ delivered order untouched: True
 large refund held, not made: True
 steps used: 3 of 8
 ```
+
+## Reading the verification
+
+The first check compares the refunds with exactly what was expected, so an extra or missing one fails. The second and third name the two things that would hurt most: refunding a delivered order, and paying a large sum without a person. All come from the state of the world, never from the agent's own report.
+
+What this program does not yet handle: a tool that fails, an order list too long for the context, two users at once, and a real model that may choose something unexpected. Each has a lesson in this course, and adding them one at a time is the best way to learn it.
 
 ## Where each idea appears
 

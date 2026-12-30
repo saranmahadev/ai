@@ -2,6 +2,10 @@ The agent sees **screenshots** and controls mouse and keyboard, so it can use an
 
 **You need:** [[Web-Browsing Agents]] and [[Deep Learning Across Modalities]].
 
+## Why use the screen at all
+
+Many programs offer no API. The screen, mouse and keyboard work with all of them, which is the attraction. The cost is that the agent must see correctly, locate precisely and act in the right order, and any of the three can fail.
+
 ## Grounding: from words to coordinates
 
 The screenshot is often resized before the model sees it, so its answer must be mapped back:
@@ -27,6 +31,10 @@ id: gui-grounding-click
 title: Hit the target
 fallback: Change the target size and aiming error and see the hit rate.
 ```
+
+## Reading the numbers
+
+The model saw an image at half the screen's size, so each coordinate must be doubled. Forget it and the click lands at a quarter of the screen's area from the true target, on something else entirely. Similar traps come from display scaling and multiple monitors. Errors like these look like poor reasoning in a trace, so check the coordinate conversion first.
 
 ## The loop
 

@@ -2,6 +2,10 @@ Record every model call, tool call and decision, so that a run can be **understo
 
 **You need:** [[Anatomy of an Agent Architecture]].
 
+## Why ordinary logging is not enough
+
+When an agent misbehaves, the question is "what did it see when it chose that?" A line saying a tool was called does not answer it. A trace keeps the whole chain: each decision, its input, its output and how long and how much it cost, tied together by a run identifier.
+
 ## A trace is a list of spans
 
 ```python
@@ -33,6 +37,10 @@ id: observability-tracing
 title: Read a trace
 fallback: Change how much is logged and see what can still be explained.
 ```
+
+## Reading the trace
+
+Four spans, 2,580 ms in all. The final answer is the slowest and also used the most tokens, so that is where to look for savings. The search failed once and succeeded on retry: harmless here, but a rising rate of such errors is an early warning that only shows when you **aggregate** traces. Useful dashboards track success, steps per task, cost, latency and error rates over time, by version.
 
 ## What to record
 

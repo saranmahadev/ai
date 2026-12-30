@@ -4,6 +4,10 @@ Around the loop, a production agent needs a queue, saved state, permissions, lim
 
 ![A request is queued, the agent loop calls a model and gated tools, and state and traces are stored.](_figures/production.svg)
 
+## What changes outside the notebook
+
+A demo runs once, for one person, to completion. A service runs thousands of tasks, some for hours, while machines restart, APIs fail, users cancel and new versions are deployed. The loop stays the same; everything around it is ordinary, careful engineering.
+
 ## Survive a crash
 
 Long runs get interrupted. Save after every step and **do not repeat actions**:
@@ -36,6 +40,12 @@ id: agent-loop-latency
 title: Where the time goes
 fallback: Change steps and per-step time and see the total.
 ```
+
+## Reading the recovery
+
+The first run charged the card, saved that fact and crashed. The second run skipped the completed step and did the other two. Without the checkpoint the card would have been charged twice.
+
+Save the **result** of each step too, not only that it happened, since later steps may need it. And version your saved state: a run started under the old code may resume under the new.
 
 ## Also
 

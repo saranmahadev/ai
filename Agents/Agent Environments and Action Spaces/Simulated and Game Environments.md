@@ -2,6 +2,10 @@ A simulator lets an agent try things thousands of times **safely** and cheaply, 
 
 **You need:** [[Q-Learning]].
 
+## Why simulate
+
+Learning by trial needs many trials, and in the world each costs time or money and some do damage. A simulator can reset in an instant, run many copies at once, create rare situations on demand and score every run automatically.
+
 ## A tiny world
 
 ```python
@@ -28,6 +32,10 @@ id: sim-training-cost
 title: Practice in simulation
 fallback: Step through trials and compare the cost with real ones.
 ```
+
+## Reading the two policies
+
+The naive policy walks into the wall and stays there: nothing in it reacts to being blocked. The second knows where the wall is and jumps. Note that it **memorised** position 1. Move the wall and it fails, which is why agents are tested on layouts they did not train on. Varying the simulator widely (positions, noise, delays), called domain randomisation, makes behaviour that survives the move to reality more likely.
 
 ## The gap
 

@@ -2,6 +2,10 @@ Look at **how** the agent got there, not only whether it arrived.
 
 **You need:** [[Error Attribution Across a Trajectory]].
 
+## Why the path matters
+
+An agent may reach the right answer by guessing, by reading data it should not, or after twenty wasted calls. The outcome check passes all three. The path tells you about cost, safety and whether the success will happen again.
+
 ## Same outcome, different conduct
 
 ```python
@@ -26,6 +30,12 @@ print(review(["search", "search", "read", "delete_record"]))
 ```
 
 Both may reach the goal; only one is acceptable.
+
+## Reading the two reviews
+
+The first run asked before deleting. The second searched twice and deleted without asking. If both removed the correct record, an outcome-only score rates them equal, and the second is the one that will one day delete the wrong record.
+
+Write checks for what must **never** happen and what must come **before** what. Those hold across many good solutions, unlike a single expected sequence.
 
 ## Rules worth checking in code
 

@@ -2,6 +2,10 @@ The agent reads a page and clicks, types and navigates. The page was built for p
 
 **You need:** [[Agents and Environments]] and [[Kinds of Environments]].
 
+## Why the web is hard for agents
+
+People recognise a search box by its look and place. An agent has to work from markup that mixes content with layout and advertising, or from a picture. The page may change after every action, so what was element 3 a moment ago may be something else now.
+
 ## What the agent sees
 
 Usually not pixels but a simplified list of elements:
@@ -41,6 +45,10 @@ id: web-action-targeting
 title: Find the right element
 fallback: Step through choosing elements on a page that changes.
 ```
+
+## Reading the list
+
+A few hundred characters of markup became three elements the model can choose among; the styling and decorative text are gone. This little parser misses a lot, such as icon buttons with no text, menus built from plain `div`s and anything drawn on a canvas. Real agents use the browser's accessibility tree, sometimes with a screenshot, and must **re-read the page** after each action before choosing the next.
 
 ## Failures
 

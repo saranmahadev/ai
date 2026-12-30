@@ -143,3 +143,8 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Agents: Tool Use and Function Calling
 - [x] Agents: Memory and State Management
 - [x] Agents: Multi-Agent Systems
+- [x] Agents: Reflection and Self-Improvement
+- [x] Agents: Agent Environments and Action Spaces
+- [x] Agents: Evaluating Agents
+- [x] Agents: Agent Safety and Governance
+- [x] Agents: Agents in Practice

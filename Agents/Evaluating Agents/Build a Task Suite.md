@@ -2,6 +2,10 @@ A small evaluation you can run after every change: tasks, a fresh world for each
 
 **You need:** [[Agent Benchmarks and Task Suites]] and [[Success-Rate Metrics and Their Blind Spots]].
 
+## Three decisions that make it trustworthy
+
+**A fresh copy of the world** for every trial, so runs cannot help or hurt each other. **Comparison of the whole state**, so unwanted changes fail the task. **Many trials**, because a single run of a variable agent tells you little.
+
 ## The harness
 
 The agent is a deliberately flaky script, seeded so the run repeats:
@@ -40,6 +44,12 @@ evaluate()
 cancel 7               pass 92%   estimated all of 4 tries 72%
 cancel and refund 8    pass 66%   estimated all of 4 tries 19%
 ```
+
+## Reading the results
+
+The simple task passes about 92% of the time and the two-step task 66%, although the only extra fault is forgetting the refund one time in ten. It also shows the order mistake, which happens in both. The estimated chance of four successes in a row for the second task is below one in five.
+
+The script's error rates are 20% and 10%, so the true pass rates are 80% and 72%. Fifty trials gave 92% and 66%: that is the size of the noise at this sample size. Do not report a small difference between two agents from so few runs; see [[How Much to Trust a Test Score]].
 
 ## Make it yours
 

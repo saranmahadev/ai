@@ -2,6 +2,10 @@ Before building, list **what could go wrong**, who could cause it and what stops
 
 **You need:** [[Prompt Injection in Agent Contexts]] and [[Sandboxing and Isolation]].
 
+## Why write it down
+
+Risks considered only after an incident are expensive. An hour with these questions usually finds the dangerous tool that was added for convenience, while it is still cheap to remove.
+
 ## Five questions
 
 1. What can it **read**? Which of that did a stranger write?
@@ -9,6 +13,12 @@ Before building, list **what could go wrong**, who could cause it and what stops
 3. Where can data **go**?
 4. Who is affected if it is wrong or tricked?
 5. How would you **notice**, and how do you stop it?
+
+## A worked pass
+
+Take a support agent that reads customer emails, looks up orders and issues refunds. It reads text strangers wrote; it can move money; data can leave in its replies. The top threat follows directly: an email that talks it into refunding or disclosing. Controls: refunds above a limit need approval, order lookups are restricted to the sender's own account, and replies go only to the sender.
+
+Each control should be something you can **test**. Write the malicious email, run it, and keep it in the task suite.
 
 ## Score and sort
 
