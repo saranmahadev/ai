@@ -8,6 +8,32 @@ What usually matters is **how far apart** two words are. **Rotary position embed
 
 Give each token's query and key a hand on a clock face, turned further the later the token appears. How well two line up depends on the angle **between** them, which depends only on how many positions apart they are.
 
+## Two numbers, turned by hand
+
+With one pair of numbers and 30° of turn per position, the whole idea can be checked by eye. Query and key start identical.
+
+```python
+import numpy as np
+
+def turn(v, angle):
+    c, s = np.cos(angle), np.sin(angle)
+    return np.array([c * v[0] - s * v[1], s * v[0] + c * v[1]])
+
+query, key, theta = np.array([1.0, 0.0]), np.array([1.0, 0.0]), np.pi / 6      # 30 degrees a position
+for m, n in ((3, 1), (7, 5), (3, 3), (9, 3)):
+    a, b = turn(query, m * theta), turn(key, n * theta)
+    print(f"query at {m}: {np.round(a, 2)}   key at {n}: {np.round(b, 2)}   score {a @ b:+.2f}")
+```
+
+```output
+query at 3: [0. 1.]   key at 1: [0.87 0.5 ]   score +0.50
+query at 7: [-0.87 -0.5 ]   key at 5: [-0.87  0.5 ]   score +0.50
+query at 3: [0. 1.]   key at 3: [0. 1.]   score +1.00
+query at 9: [-0. -1.]   key at 3: [0. 1.]   score -1.00
+```
+
+Positions 3 and 1 score the same as 7 and 5, both two apart: the angle between the hands is 60°, and cos 60° = 0.5. At the same position the score is the full 1. Six apart the hands point in opposite directions and the score is −1. With one speed, twelve apart would look exactly like zero apart, which is the reason for using many speeds.
+
 ## The rotation
 
 Take the numbers of a query or key in pairs. For position p, turn each pair by angle pθ:
@@ -57,6 +83,20 @@ fallback: Move two positions together and see the score stay the same.
 ## Reading the scores
 
 Positions (2, 5), (10, 13) and (1000, 1003) all differ by 3 and give exactly −1.62843. Positions (2, 9) differ by 7 and give another value. A single speed would repeat after one turn and confuse distant positions with near ones, which is why each pair of dimensions turns at its own rate.
+
+## Both sides must turn
+
+```python
+for m, n in ((2, 5), (10, 13)):
+    print(f"positions {m:2} and {n:2}: keys rotated too {rotate(q, m) @ rotate(k, n):+.3f}   queries only {rotate(q, m) @ k:+.3f}")
+```
+
+```output
+positions  2 and  5: keys rotated too -1.628   queries only -1.763
+positions 10 and 13: keys rotated too -1.628   queries only -1.125
+```
+
+Rotating both gives the same score for the same distance. Forget the keys and the score depends on where the query sits, which is absolute position again. Nothing crashes, so test this property directly. The same applies when generating with a cache: the cached keys must have been rotated by their own positions, and the new token by its position, not by zero.
 
 ## Many speeds
 

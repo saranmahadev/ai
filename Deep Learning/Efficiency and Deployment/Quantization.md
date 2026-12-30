@@ -34,6 +34,33 @@ title: Choose the number of bits
 fallback: Change the bit width and watch the rounding error of a set of weights.
 ```
 
+## When the values are all on one side
+
+The mapping above is **symmetric**: zero maps to zero and the range is equal on both sides. Activations after a ReLU are never negative, so half the integers would be wasted. An **asymmetric** mapping adds a **zero point**, the integer that stands for 0.
+
+```python
+import numpy as np
+a = np.array([0.0, 0.2, 1.5, 3.0, 6.0])          # activations after a ReLU: never negative
+
+sym = np.abs(a).max() / 127                      # signed range, half of it unused
+asym = (a.max() - a.min()) / 255                 # unsigned range fitted to the data
+zero_point = int(round(-a.min() / asym))
+stored = np.round(a / asym).astype(int) + zero_point
+print("symmetric step ", round(float(sym), 4))
+print("asymmetric step", round(float(asym), 4), " zero point", zero_point)
+print("stored         ", stored)
+print("recovered      ", np.round((stored - zero_point) * asym, 3))
+```
+
+```output
+symmetric step  0.0472
+asymmetric step 0.0235  zero point 0
+stored          [  0   8  64 128 255]
+recovered       [0.    0.188 1.506 3.012 6.   ]
+```
+
+The step is half as large, so the worst error halves, for the price of one extra number to store and apply. Weights are usually roughly centred on zero and are quantized symmetrically; activations often are not. Their range is not known in advance, so it is measured by running sample data through the model, called **calibration**. If the samples are unlike real inputs, the range is wrong and accuracy drops only in use.
+
 ## Outliers
 
 One large value stretches the scale and ruins precision for everyone else:
@@ -53,6 +80,27 @@ one value of 100  scale 0.787   average error of the ordinary values 0.200
 ```
 
 So give each row or channel **its own scale**.
+
+Another answer is to **clip**: choose a smaller range on purpose and let the rare large values saturate.
+
+```python
+r = np.random.default_rng(1)
+x = np.append(r.normal(0, 1, 10000), [40.0, -35.0])
+for limit in (40.0, 8.0, 3.0, 1.0):
+    s = limit / 127
+    back = np.clip(np.round(x / s), -127, 127) * s
+    print(f"clip at {limit:4}: typical error of ordinary values {np.abs(x - back)[:-2].mean():.4f}, "
+          f"error on the largest outlier {abs(x[-2] - back[-2]):5.1f}")
+```
+
+```output
+clip at 40.0: typical error of ordinary values 0.0773, error on the largest outlier   0.0
+clip at  8.0: typical error of ordinary values 0.0157, error on the largest outlier  32.0
+clip at  3.0: typical error of ordinary values 0.0069, error on the largest outlier  37.0
+clip at  1.0: typical error of ordinary values 0.1655, error on the largest outlier  39.0
+```
+
+A tighter limit makes ordinary values more accurate and outliers worse, and clipping too hard (at 1) damages ordinary values as well, since many of them exceed the limit. Whether an outlier may be clipped depends on the model: in large language models a few very large activations often matter a great deal, which is why the methods below treat them separately.
 
 ## How few bits can a network take?
 

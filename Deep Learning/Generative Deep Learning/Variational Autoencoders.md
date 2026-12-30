@@ -20,6 +20,36 @@ The first term asks for good reconstruction. The second keeps the codes close to
 
 Write z = μ + σε with ε standard normal. The randomness is now an input, so gradients flow to μ and σ (the **reparameterisation trick**).
 
+## One point, followed
+
+The encoder does not output a code. It outputs a centre μ and a spread σ (as ln σ², so that any number is valid). A code is then drawn from that cloud.
+
+```python
+import numpy as np
+
+x = np.array([2.0, 0.0])                       # a data point
+mu, logv = np.array([1.2, -0.3]), np.array([-2.0, -1.0])    # what an encoder might output
+sigma = np.exp(logv / 2)
+eps = np.array([0.5, -1.0])                    # fresh noise
+z = mu + sigma * eps
+print("spread  ", np.round(sigma, 2))
+print("sample z", np.round(z, 2))
+kl = 0.5 * (mu ** 2 + sigma ** 2 - 1 - logv)
+print("KL cost per code number", np.round(kl, 2), " total", round(float(kl.sum()), 2))
+```
+
+```output
+spread   [0.37 0.61]
+sample z [ 1.38 -0.91]
+KL cost per code number [1.29 0.23]  total 1.52
+```
+
+The decoder would now turn z back into a point, and the reconstruction term would measure how far it lands from (2, 0). The KL term charges for two things: a centre far from zero (μ²) and a spread different from 1. For two normal distributions it has this exact form, so no sampling is needed to compute it:
+
+$$\mathrm{KL} = \tfrac12 \sum_j \big(\mu_j^2 + \sigma_j^2 - 1 - \ln \sigma_j^2\big)$$
+
+The first code number pays more, mainly because its centre sits at 1.2.
+
 ## Train it
 
 Every lesson in this chapter learns the same target, eight small blobs in a ring, so the methods can be compared. The shared code:
@@ -108,6 +138,18 @@ fallback: Move the mean and spread of a code and watch what is decoded.
 ## Reading the three settings
 
 At β = 0.01 reconstruction is nearly perfect (0.001) and random codes hit only one blob: the codes sit far from where we later sample. At 1.0 all 8 blobs appear and 56% of samples lie on one. At 20 little changes but reconstruction is worse. Good reconstruction and good generation are different goals.
+
+## Push β until it breaks
+
+```python
+vae(200.0)
+```
+
+```output
+beta 200.0 recon 3.966 KL 0.01 | samples on a blob 0%, blobs covered 0/8
+```
+
+Now the KL is close to zero: every input is encoded as almost the same cloud, the standard normal itself. The code carries no information about the input, so the best the decoder can do is produce an average, which for a ring of blobs is the empty middle. This is **posterior collapse**. The warning sign is a KL near zero together with a poor reconstruction. A very strong decoder, one that can model the data without any code, can collapse even at β = 1. A common remedy is to raise β gradually from zero during training.
 
 ## Character
 
