@@ -19,12 +19,12 @@ def worker(file, task):
 
 for request in (("login", "charge"), ("render",)):
     files = orchestrate(request)
-    print(f"{len(files)} workers:", [worker(f, request) for f in files])
+    print("workers:", len(files), [worker(f, request) for f in files])
 ```
 
 ```output
-2 workers: ['auth.py: add input validation to login()', 'billing.py: add input validation to charge()']
-1 workers: ['ui.py: add input validation to render()']
+workers: 2 ['auth.py: add input validation to login()', 'billing.py: add input validation to charge()']
+workers: 1 ['ui.py: add input validation to render()']
 ```
 
 ## Costs

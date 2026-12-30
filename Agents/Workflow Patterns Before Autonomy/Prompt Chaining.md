@@ -32,7 +32,7 @@ The **gate** is ordinary code. It stops a bad intermediate result from being bui
 
 ## Cost and reliability
 
-If each of k steps succeeds with probability p, the chain succeeds with about pᵏ, unless checks catch failures and retry:
+If each of k steps succeeds with probability p, the chain succeeds with about pᵏ, unless checks catch failures and retry (the last column assumes the check catches every failure):
 
 ```python
 for p in (0.95, 0.85):
