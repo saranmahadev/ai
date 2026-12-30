@@ -72,6 +72,30 @@ fallback: Grow a tree deeper and watch it carve the plane into rectangles.
 
 Training accuracy climbs to 1.00 at depth 20 while test accuracy peaks at 0.74 around depth 5 and falls to 0.70. The extra depth is spent carving boxes around individual mislabelled points.
 
+
+
+## How stable is the tree?
+
+Grow the same depth-3 tree on six random halves of the data:
+
+```python
+for seed in range(1, 7):
+    keep = np.random.default_rng(seed).choice(300, 150, replace=False)     # a random half of the rows
+    tree = grow(X[keep], y[keep], 3)
+    print(f"sample {seed}: first question  x{tree[0]} <= {tree[1]:.2f}   test {accuracy(tree, T, t):.2f}")
+```
+
+```output
+sample 1: first question  x1 <= 0.82   test 0.69
+sample 2: first question  x0 <= 0.82   test 0.73
+sample 3: first question  x0 <= 0.86   test 0.68
+sample 4: first question  x1 <= 0.26   test 0.72
+sample 5: first question  x0 <= 0.82   test 0.71
+sample 6: first question  x0 <= 0.82   test 0.72
+```
+
+Most halves open with a cut near 0.82 on one of the two features, but which feature changes, and one sample asks something quite different. Everything below the first question depends on it, so the trees differ throughout even where their accuracy is similar. Do not read much into which feature a single tree chose. Averaging many such unstable trees is what [[Random Forests]] do.
+
 ## Strengths and limits
 
 Readable, needs no scaling, handles mixed kinds of feature and finds interactions. But a small change in the data can change the whole tree, diagonal boundaries need many steps, and a regression tree cannot predict beyond the values it has seen.

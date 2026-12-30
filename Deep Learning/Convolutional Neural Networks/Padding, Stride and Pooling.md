@@ -59,6 +59,26 @@ average: [[4.0, 1.0], [1.0, 6.0]]
 
 Max pooling keeps "was it here at all?" and tolerates small shifts. It has no weights. Many modern networks downsample with strided convolutions instead, and end with **global average pooling**: one number per channel, which accepts any input size.
 
+## How much shift does pooling forgive?
+
+```python
+def pool(row):
+    return [int(max(row[i:i + 2])) for i in range(0, len(row), 2)]
+
+for shift_by in (0, 1, 2):
+    row = np.zeros(8, dtype=int)
+    row[2 + shift_by] = 9                                   # one bright spot
+    print(f"spot at {2 + shift_by}: pooled {pool(row)}")
+```
+
+```output
+spot at 2: pooled [0, 9, 0, 0]
+spot at 3: pooled [0, 9, 0, 0]
+spot at 4: pooled [0, 0, 9, 0]
+```
+
+Moving the spot from 2 to 3 changes nothing, since both fall in the same pair. Moving it on to 4 changes the output. So pooling tolerates small shifts **only within a window**, and a one-pixel move across a boundary can change the result. Stacked layers add some tolerance, but a CNN is not fully insensitive to position, which is why training images are usually shifted at random ([[Data Augmentation]]).
+
 ## Practise
 
 <details><summary>n = 32, k = 5, p = 0, s = 1: output?</summary>

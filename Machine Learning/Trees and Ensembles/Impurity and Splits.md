@@ -75,6 +75,34 @@ They usually choose the same splits; Gini avoids a logarithm. Measures based on 
 
 Features with many distinct values, such as IDs, offer many cuts and can win by chance.
 
+
+
+## Seeing the bias
+
+Features that are pure noise, shuffled at random against the same ten labels:
+
+```python
+def best_gain(feature, labels):
+    parent = impurity(labels, gini)
+    gains = []
+    for cut in np.unique(feature)[:-1]:                    # cut only between different values
+        left, right = labels[feature <= cut], labels[feature > cut]
+        gains.append(parent - (len(left) * impurity(left, gini) + len(right) * impurity(right, gini)) / len(labels))
+    return max(gains, default=0.0)
+
+r_ = np.random.default_rng(0)
+for name, feature in (("2 distinct values", np.arange(10) % 2), ("10 distinct values", np.arange(10))):
+    gains = [best_gain(r_.permutation(feature), buy) for _ in range(2000)]
+    print(f"a random feature with {name}: average best gain {np.mean(gains):.3f}")
+```
+
+```output
+a random feature with 2 distinct values: average best gain 0.055
+a random feature with 10 distinct values: average best gain 0.151
+```
+
+Neither feature knows anything, yet the one with more distinct values finds a much bigger "gain", because it can try more cuts. This is why importance scores from trees can rank ID-like columns highly. Judge a feature on data the tree did not use ([[Cross-Validation]]).
+
 ## Practise
 
 <details><summary>Gini of a group split 3 to 1?</summary>

@@ -66,6 +66,35 @@ fallback: Add boosting rounds and watch the fitted curve follow the data.
 
 At rate 1.0 test error is lowest near 100 rounds (0.125) and rises by 1,000. At rate 0.1 it is still falling at 1,000 and reaches 0.118. Smaller steps go further before overfitting.
 
+## Three rounds by hand
+
+Five points, stumps, and a rate of 0.5:
+
+```python
+x5 = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+y5 = np.array([1.0, 1.2, 3.0, 3.2, 3.1])
+F = np.full(5, y5.mean())
+print("start   ", np.round(F, 2))
+for m in (1, 2, 3):
+    residual = y5 - F
+    cut, a, b = stump(x5, residual)
+    F = F + 0.5 * np.where(x5 <= cut, a, b)
+    print(f"round {m}: residuals {np.round(residual, 2)}  split at {cut:.0f}, adds {0.5 * a:+.2f} / {0.5 * b:+.2f}")
+    print("         prediction", np.round(F, 2))
+```
+
+```output
+start    [2.3 2.3 2.3 2.3 2.3]
+round 1: residuals [-1.3 -1.1  0.7  0.9  0.8]  split at 2, adds -0.60 / +0.40
+         prediction [1.7 1.7 2.7 2.7 2.7]
+round 2: residuals [-0.7 -0.5  0.3  0.5  0.4]  split at 2, adds -0.30 / +0.20
+         prediction [1.4 1.4 2.9 2.9 2.9]
+round 3: residuals [-0.4 -0.2  0.1  0.3  0.2]  split at 2, adds -0.15 / +0.10
+         prediction [1.25 1.25 3.   3.   3.  ]
+```
+
+The first stump separates the two low values from the three high ones and closes half of the gap. The second round finds what is left of the same gap and halves it again. With a rate of 0.5, each round removes only part of the error it sees, leaving room for later trees to disagree.
+
 ## Against forests
 
 | | Random forest | Boosting |

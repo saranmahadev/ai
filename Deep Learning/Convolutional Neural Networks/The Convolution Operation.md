@@ -49,6 +49,46 @@ fallback: Move a filter across an image and watch each output value being comput
 
 The input has dark columns then bright ones. The filter gives 3 where its window straddles the boundary and 0 where the window sees one flat colour. The nine numbers of the filter are the same everywhere, so an edge is found wherever it lies.
 
+## One output number, worked
+
+```python
+window = image[0:3, 1:4]                            # the patch under the filter, one step in
+print("patch:")
+print(window)
+print("patch x filter:")
+print(window * edge)
+print("sum:", np.sum(window * edge))
+```
+
+```output
+patch:
+[[0 0 1]
+ [0 0 1]
+ [0 0 1]]
+patch x filter:
+[[0 0 1]
+ [0 0 1]
+ [0 0 1]]
+sum: 3
+```
+
+Nine multiplications and a sum give one number. The left column of the patch is multiplied by −1, the right by +1, so the result is "right side minus left side".
+
+## What one filter cannot see
+
+```python
+across = image.T                                     # the same edge, now horizontal
+print("horizontal edge, vertical-edge filter:  ", conv2d(across, edge).ravel().tolist())
+print("horizontal edge, horizontal-edge filter:", conv2d(across, edge.T).ravel().tolist())
+```
+
+```output
+horizontal edge, vertical-edge filter:   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+horizontal edge, horizontal-edge filter: [0, 0, 0, 3, 3, 3, 3, 3, 3, 0, 0, 0]
+```
+
+Turned on its side, the same edge is invisible to this filter. Weight sharing gives position for free, but not rotation or size: a network needs a different filter for each orientation, and learns them, many per layer ([[Filters, Feature Maps and Channels]]).
+
 ## Why not a dense layer
 
 ```python

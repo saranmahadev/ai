@@ -48,6 +48,40 @@ Single splits of the same setting range from 0.29 to 0.35, which is as large as 
 * **Time series:** walk forward ([[Time-Series Data and Leakage]]).
 * **Leave-one-out:** k = n; expensive.
 
+## The leak, measured
+
+The data here is noise, so no method can truly beat 0.50.
+
+```python
+r_ = np.random.default_rng(1)
+noise = r_.normal(size=(100, 5000))                       # 5,000 features of pure noise
+coin = r_.integers(0, 2, 100)                             # labels: coin flips
+
+def pick(rows):
+    gap = noise[rows][coin[rows] == 1].mean(0) - noise[rows][coin[rows] == 0].mean(0)
+    return np.argsort(-np.abs(gap))[:20], np.sign(gap)
+
+def score(select_inside):
+    right = 0
+    everything = pick(np.arange(100))
+    for fold in np.array_split(r_.permutation(100), 5):
+        train = np.setdiff1d(np.arange(100), fold)
+        cols, sign = pick(train) if select_inside else everything
+        cut = np.median(noise[train][:, cols] @ sign[cols])
+        right += np.sum((noise[fold][:, cols] @ sign[cols] > cut) == coin[fold])
+    return right / 100
+
+print(f"choose features on all the data first: accuracy {score(False):.2f}")
+print(f"choose features inside each fold:      accuracy {score(True):.2f}")
+```
+
+```output
+choose features on all the data first: accuracy 0.94
+choose features inside each fold:      accuracy 0.55
+```
+
+Choosing the 20 "best" features before splitting lets the validation rows help choose them. The score looks excellent and means nothing. Done inside each fold, the result is close to a coin toss, which is the truth.
+
 ## Two rules
 
 Every step that learns from data (scaling, selection, encoding) goes **inside** the fold. And if you use cross-validation to choose settings, the winning score is optimistic: use **nested** cross-validation or a final test set.

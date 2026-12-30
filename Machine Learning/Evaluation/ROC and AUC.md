@@ -31,6 +31,27 @@ title: Every threshold at once
 fallback: Change how well separated the classes are and watch the ROC curve bend.
 ```
 
+## Six examples, one threshold at a time
+
+```python
+labels = [1, 1, 0, 1, 0, 0]                  # already sorted by score, highest first
+tp = fp = 0
+for rank, label in enumerate(labels, 1):
+    tp, fp = tp + label, fp + (1 - label)
+    print(f"flag the top {rank}: true positive rate {tp / 3:.2f}, false positive rate {fp / 3:.2f}")
+```
+
+```output
+flag the top 1: true positive rate 0.33, false positive rate 0.00
+flag the top 2: true positive rate 0.67, false positive rate 0.00
+flag the top 3: true positive rate 0.67, false positive rate 0.33
+flag the top 4: true positive rate 1.00, false positive rate 0.33
+flag the top 5: true positive rate 1.00, false positive rate 0.67
+flag the top 6: true positive rate 1.00, false positive rate 1.00
+```
+
+Each step down the list moves the curve **up** if the next example is a positive and **right** if it is a negative. A perfect ranking goes straight up first and then across. Here one negative slipped above a positive, which cuts one small square off the area: AUC is 8/9.
+
 ## Only the order matters
 
 ```python
@@ -52,6 +73,22 @@ So AUC says nothing about whether the scores are good **probabilities** ([[Proba
 ## With rare classes
 
 The false positive rate divides by the many negatives, so it stays small while false alarms swamp the few positives. Look at the precision–recall curve too.
+
+Here is the same ROC point, 80% of positives found at 5% false alarms, with common and with rare positives:
+
+```python
+for share in (0.5, 0.01):
+    positives, negatives = 100_000 * share, 100_000 * (1 - share)
+    tp, fp = 0.80 * positives, 0.05 * negatives          # the same point on the ROC curve
+    print(f"positives {share:4.0%}: {tp:,.0f} found, {fp:,.0f} false alarms, precision {tp / (tp + fp):.2f}")
+```
+
+```output
+positives  50%: 40,000 found, 2,500 false alarms, precision 0.94
+positives   1%: 800 found, 4,950 false alarms, precision 0.14
+```
+
+The ROC curve cannot tell these apart, since both rates are computed within one class. A user of the flags certainly can.
 
 ## Practise
 
