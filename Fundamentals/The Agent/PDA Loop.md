@@ -1,56 +1,90 @@
-The **Perception → Decision → Action loop** is the heartbeat of every intelligent system. It **perceives** what is happening, **decides** what to do about it, **acts**, and then perceives again, this time seeing the result of its own action.
+The **perceive, decide, act loop** is how an agent operates. It senses the situation, chooses an action, carries it out, and then senses again, now seeing the result of what it just did. That return path, **feedback**, is what lets an imperfect agent succeed in an unpredictable world.
 
 **You need:** [[Agents and Environments]].
 
-## The question it answers
-
-What does an agent actually *do*, moment to moment? It does not sense once and act once. It runs a loop, and the loop is where intelligent behaviour comes from.
-
 ## The three phases
 
-### Perception: "What is happening?"
+| Phase | Question | Delivery robot | What can go wrong |
+| --- | --- | --- | --- |
+| Perceive | What is happening? | "Something is 40 cm ahead" | noisy or missing readings, misreading them |
+| Decide | What should I do? | "A person: stop and wait" | a poor rule or model, too slow |
+| Act | Do it | brake | wheels slip, the command arrives late |
 
-The agent collects information from its environment and turns it into an understanding of the situation. The senses can be cameras, microphones, sensors, or text and data from files and websites.
+A failure in any phase spoils the whole pass, and the symptom can look the same. A robot that drives into a door may not have seen it, may have decided the door was open, or may have tried to stop and skidded.
 
-**Example:** a self-driving car's camera detects a pedestrian at the kerb.
+## Open loop and closed loop
 
-### Decision: "What should I do?"
+An **open-loop** controller decides everything in advance and never looks: a toaster on a timer. A **closed-loop** controller keeps checking: a thermostat.
 
-The agent analyses the situation and chooses an action. The choice may rest on rules, goals, previous experience, a learned model, or predictions of what might happen next.
+Here is a room that is heated toward 20 °C. The open-loop plan was worked out for a normal day: heat for 3 steps, then stop. Then someone leaves a window open, so the room loses heat faster.
 
-**Example:** the car judges that the pedestrian is likely to step into its path, and decides to slow down and stop.
+```python
+def simulate(controller, loss, steps=12, temp=16.0):
+    history = []
+    for t in range(steps):
+        heating = controller(t, history[-1] if history else temp)
+        temp += (2.0 if heating else 0.0) - loss
+        history.append(temp)
+    return history
 
-### Action: "Do it"
+def open_loop(t, measured):          # fixed schedule, ignores the sensor
+    return t < 3
 
-The agent carries out the decision and changes the world. It might move a robot arm, apply brakes, speak, or show a recommendation.
+def closed_loop(t, measured):        # looks every time
+    return measured < 20
 
-**Example:** the car applies the brakes.
-
-## Why it is a loop
-
-Acting changes the environment, so the next perception is different. That feedback is what lets an agent correct itself:
-
-```text
-   ┌─────────────── Environment ───────────────┐
-   ▼                                           │
-Perceive ──▶ Decide ──▶ Act ───────────────────┘
+for loss in (0.5, 1.0):
+    print(f"heat loss {loss} per step")
+    print("  open   end:", simulate(open_loop, loss)[-1])
+    print("  closed end:", simulate(closed_loop, loss)[-1])
 ```
 
-Robotics has long used the same idea under the name **sense–plan–act**. Compare a system that acts once and never looks again (an *open loop*, like a toaster on a timer) with one that keeps checking (a *closed loop*, like a thermostat). The closed loop copes with surprises, and the open loop does not.
+```output
+heat loss 0.5 per step
+  open   end: 16.0
+  closed end: 20.0
+heat loss 1.0 per step
+  open   end: 10.0
+  closed end: 20.0
+```
 
-## A worked example: three trips round the loop
+The open-loop plan ends far from the target either way, and worse when conditions change. The closed loop was never told about the window. It simply keeps correcting what it sees.
 
-A thermostat, target 20 °C:
+## When the loop is slow: delay
 
-| Loop | Perceive | Decide | Act |
-| --- | --- | --- | --- |
-| 1 | 17 °C | too cold: heat | heating on |
-| 2 | 19 °C | still cold: keep heating | heating stays on |
-| 3 | 20.5 °C | warm enough: stop | heating off |
+Feedback only helps if it is fresh. Suppose the thermometer reports the temperature from a few steps ago. The controller keeps heating a room that is already warm, then keeps waiting in a room that is already cold.
 
-Each decision depends on the perception that the previous action helped produce. Nothing is decided in advance about *how long* to heat. The loop finds out.
+```python
+def delayed(lag, steps=40):
+    temps, temp = [], 16.0
+    for t in range(steps):
+        seen = temps[t - 1 - lag] if t - 1 - lag >= 0 else 16.0
+        temp += (2.0 if seen < 20 else 0.0) - 1.0
+        temps.append(temp)
+    return temps
 
-## Bench
+for lag in (0, 2, 5):
+    settled = delayed(lag)[10:]
+    print(f"delay {lag}: swings between {min(settled)} and {max(settled)}")
+```
+
+```output
+delay 0: swings between 19.0 and 20.0
+delay 2: swings between 17.0 and 22.0
+delay 5: swings between 14.0 and 25.0
+```
+
+![Temperature over time. With no delay it stays close to the 20 degree target; with a delay of five steps it swings widely above and below.](_figures/thermostat-delay.svg)
+
+The rule is identical in all three runs. Only the age of the information changed. This is why self-driving systems care so much about how many milliseconds pass between a camera frame and the brakes, and why an assistant working from an out-of-date file can confidently do the wrong thing.
+
+## Thinking before acting, or reacting at once
+
+Early robots such as Stanford Research Institute's Shakey followed **sense, plan, act**: build a model of the room, plan a route through it, then drive. Planning was slow, and the room could change while it ran. In 1986 Rodney Brooks proposed the opposite, layers of simple reflexes such as *avoid obstacles* and *wander*, running at once with little internal model. Such **reactive** behaviour is quick and robust but cannot plan far.
+
+Most current systems are **layered**: a fast reflex loop (stop before hitting something) runs many times for each pass of a slower **deliberative** loop (choose which corridor to take).
+
+## Watch the loop run
 
 ```bench
 id: pda-grid-loop
@@ -60,46 +94,29 @@ fallback: A small grid world with an agent, a wall and a goal. Each press of Ste
 
 **Try this**
 
-1. Press **Step** repeatedly with no noise. Name what the agent does in each phase.
-2. Turn **Remember where it has been** off, then run again. What happens when the agent meets the wall?
-3. Turn memory back on and raise the sensor noise to 30–40%. What changes? What does a bump tell you about the perception phase?
-4. Use **New run with different noise** a few times. Is every run the same?
+1. Press **Step** repeatedly with no noise and name what happens in each phase.
+2. Turn **Remember where it has been** off and run again. What happens at the wall?
+3. Turn memory back on and raise the sensor noise to 30 or 40%. What does a bump tell you about the perception phase?
 
-**What you should notice:** a bad perception makes a bad decision even when the decision rule is fine, and without memory a simple agent can get stuck repeating one mistake. The loop is only as good as its weakest phase.
+**What you should notice:** a bad perception produces a bad decision even when the decision rule is fine, and without memory a simple agent can repeat one mistake for ever.
 
-## Where it appears in AI
+## The same loop elsewhere
 
-This loop returns in every later subject. A learned model usually lives inside the *decide* phase. Reinforcement learning is about improving the decisions over many trips round the loop. In the [[Agents]] subject, a language model perceives text and tool results, decides what to do next, and acts by calling a tool, and then the loop runs again.
-
-## Common pitfalls
-
-* **It is not one pass.** The value is in repetition and feedback.
-* **Perception is not passive.** The agent has to interpret raw signals, and can misread them.
-* **Deciding is not acting.** A perfect plan is useless if the actuators fail, and a good actuator is useless with a bad plan.
-* **Delay matters.** If the world changes faster than the loop runs, the agent acts on stale information.
+In reinforcement learning, an agent improves its decisions across many passes round the loop. In the [[Agents]] course, a language model reads text and tool results, decides, calls a tool, and reads what came back.
 
 ## Quick check
 
-<details><summary>1. In the thermostat example, why is the loop needed at all?</summary>
-The right amount of heating is not known in advance. Each perception shows the effect of the last action, so the agent can keep adjusting until the goal is met.
-</details>
-
-<details><summary>2. A robot perceives a wall that is not there and refuses to move. Which phase failed?</summary>
+<details><summary>A robot sees a wall that is not there and refuses to move. Which phase failed?</summary>
 Perception. The decision rule may be perfectly sensible; it was given wrong input.
 </details>
 
-<details><summary>3. What is the difference between an open loop and a closed loop?</summary>
-An open loop acts without checking the result, like a timer. A closed loop perceives the result and adjusts, like a thermostat.
+<details><summary>Why did the delayed thermostat swing even though its rule was correct?</summary>
+It acted on old readings, so it went on heating after the room had already warmed, and went on waiting after it had cooled.
 </details>
 
 ## Key terms
 
-* **Perception:** turning raw signals into an understanding of the situation.
-* **Decision:** choosing an action based on that understanding and the goal.
-* **Action:** carrying out the choice and changing the world.
-* **Feedback:** the effect of an action coming back as the next perception.
-* **Closed loop:** a system that checks the results of its actions and adjusts, unlike an open loop that acts blindly.
-
-## Related
-
-[[Agents and Environments]] · [[Goals, Utility and Rationality]] · [[Kinds of Environments]] · [[Agents]]
+* **Feedback:** information about the effect of past actions, used to choose the next one.
+* **Open loop:** control that never checks the result.
+* **Closed loop:** control that keeps measuring and correcting.
+* **Reactive:** responding directly to percepts, with little or no planning.

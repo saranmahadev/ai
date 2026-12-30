@@ -1,87 +1,86 @@
-Some AI problems are easy and others are brutal, and much of the difference lies in the **environment**. Five yes-or-no questions about an environment, such as whether the agent can see everything and whether other agents act in it, predict how hard the problem is and which techniques it needs.
+Some AI problems are easy and others are brutal, and much of the difference lies in the **environment**. A handful of questions about it, such as whether the agent can see everything and whether anything is left to chance, predict which techniques a problem will need.
 
 **You need:** [[Agents and Environments]], [[PDA Loop]] and [[State and Representation]].
 
-## The question it answers
+## Seven questions
 
-Why can a program beat every human at chess yet struggle to drive down a street? The rules of the task are not the whole story. The *kind of world* the agent lives in changes everything.
+These distinctions come from Russell and Norvig's textbook.
 
-## The five questions
+| Question | Easier | Harder | What the harder case demands |
+| --- | --- | --- | --- |
+| Can the agent see everything relevant? | fully observable | partly observable | memory and beliefs |
+| Does an action have one certain result? | deterministic | stochastic | probabilities and checking |
+| Do decisions affect later ones? | episodic | sequential | planning ahead |
+| Does the world wait while the agent thinks? | static | dynamic | speed |
+| Are states, time and actions countable? | discrete | continuous | approximation and control |
+| Does it act alone? | single agent | multi-agent | anticipating others |
+| Are the rules of the world known? | known | unknown | learning them by trying |
 
-The following properties come from Russell and Norvig's textbook *Artificial Intelligence: A Modern Approach*, which lists more; these five are enough to see the pattern.
+[[Partial Observability and Belief States]] shows how those beliefs work.
 
-| Question | Easier | Harder |
-| --- | --- | --- |
-| Can the agent see everything relevant? | **Fully observable**: the state is visible | **Partly observable**: parts are hidden or sensors are noisy |
-| Is the next state fully determined by the current state and the action? | **Deterministic** | **Stochastic**: chance is involved |
-| Do decisions affect later ones? | **Episodic**: each decision stands alone | **Sequential**: today's choice shapes tomorrow's options |
-| Does the world change while the agent thinks? | **Static** | **Dynamic** |
-| How many agents act in it? | **Single agent** | **Multi-agent**: others cooperate or compete |
+Two of these are easy to confuse. **Observable** is about what the agent can see *now*. **Known** is about whether it understands *how things work*. Solitaire is partly observable (cards face down) with fully known rules. A new video game may show the whole screen while you have no idea what the buttons do.
 
-A rough rule: each "harder" answer adds a demand on the agent. Partly observable means it needs **memory and guesswork**. Stochastic means it needs **probabilities**. Sequential means it must **plan ahead**. Dynamic means it must be **fast**. Multi-agent means it must **anticipate others**.
+## What chance does to a plan
 
-## A worked example: chess versus taxi driving
+The delivery robot needs 8 moves to reach a desk. On a smooth floor each move succeeds. On a slippery one it succeeds 90% of the time, and otherwise the robot stays put.
 
-| Property | Chess (untimed) | Taxi driving |
-| --- | --- | --- |
-| Observable? | fully | partly (you cannot see round the corner) |
-| Deterministic? | yes | no (other drivers, weather, pedestrians) |
-| Episodic or sequential? | sequential | sequential |
-| Static or dynamic? | static | dynamic |
-| Agents | multi (an opponent) | multi (all other road users) |
+A robot that follows 8 moves blindly arrives only if all 8 work. A robot that looks after each move simply tries again.
 
-Chess has two "hard" properties (it is sequential and has an opponent), while driving has all five. The taxi problem is harder because *the world is harder*, even though a chess program is deeply impressive.
-
-## Bench
-
-```bench
-id: environment-classifier
-title: How hard is this environment?
-fallback: Eight environments, from crosswords to taxi driving. For each you answer five questions about it, then check against the textbook classification and see how many of the five hard properties it has.
+```python
+p, moves = 0.9, 8
+print(f"blind plan arrives:      {p ** moves:.0%}")
+print(f"looking after each move: always arrives, {moves / p:.1f} moves on average")
 ```
 
-**Try this**
+```output
+blind plan arrives:      43%
+looking after each move: always arrives, 8.9 moves on average
+```
 
-1. Classify the **Crossword puzzle** and **Poker**, then check. What do the extra hard properties in poker force a player to do?
-2. Do **Backgammon** next. Which single property separates it from chess?
-3. Find the environment with all five hard properties. What kind of agent would it need?
-4. The **Classifying a single photo** environment is the easiest here. Is that why image recognition is easier to solve than driving?
+A 10% chance of failure per step turns a perfect plan into one that usually fails, while less than one extra move on average fixes it, provided the robot can see where it is. Stochastic environments are why the [[PDA Loop]] matters.
 
-**What you should notice:** difficulty is not one number. Different properties call for different tools, which is why so many AI methods exist.
+## Four environments compared
 
-## Where it appears in AI
+| | Crossword | Chess with a clock | Poker | Taxi driving |
+| --- | --- | --- | --- | --- |
+| Observable | fully | fully | partly | partly |
+| Deterministic | yes | yes | no | no |
+| Sequential | yes | yes | yes | yes |
+| Static | yes | semi | yes | no |
+| Discrete | yes | yes | yes | no |
+| Agents | one | two, competing | several | many, mixed |
+| Known | yes | yes | yes | mostly |
 
-These properties explain why some subjects exist. Hidden state and chance lead to [[Probability]]. Sequential decisions with feedback lead to planning and reinforcement learning. Multi-agent settings lead to game-playing methods. The [[Agents]] subject returns to dynamic, partly observable, multi-agent worlds.
+**Semi-dynamic** means the world does not change while you think, but your score does: a chess clock keeps running.
 
-## Common pitfalls
+## Classify these
 
-* **Labels can depend on how you frame it.** Chess with a clock is more dynamic than untimed chess. State your assumptions.
-* **Stochastic is not the same as unpredictable to you.** It means the outcome involves chance, even if the odds are known.
-* **Hard for humans is not hard for machines.** Chess is hard for people and easy on these five measures. Walking is easy for people and hard for robots.
-* **Real environments rarely tick every "easy" box.** Most interesting ones are partly observable, stochastic, sequential and dynamic.
+Decide the hard properties before opening each answer.
 
-## Quick check
-
-<details><summary>1. Why is poker partly observable?</summary>
-The other players' cards are hidden, so the agent cannot see the whole state.
+<details><summary>Is sorting photos of cats and dogs, one at a time, sequential?</summary>
+No, it is episodic: labelling one photo does not change the next. That is a large part of why it is one of the easier settings, although seeing what is in a photo is hard for other reasons.
 </details>
 
-<details><summary>2. Which property means today's choice affects tomorrow's options?</summary>
-Sequential (as opposed to episodic).
+<details><summary>Backgammon differs from chess mainly in which property?</summary>
+It is stochastic: dice decide which moves are available.
 </details>
 
-<details><summary>3. Why is taxi driving harder than chess on these measures?</summary>
-It has all five hard properties: it is partly observable, stochastic, sequential, dynamic and multi-agent, while chess is fully observable, deterministic and static.
+<details><summary>A chatbot holding a conversation: fully or partly observable?</summary>
+Partly. It sees the words but not the person's knowledge, mood or intentions.
 </details>
+
+<details><summary>A robot vacuum in a flat with a cat: which properties make it hard?</summary>
+Partly observable, stochastic (wheels slip, the cat moves), sequential, dynamic, continuous and multi-agent, and it starts without a map, so parts of the world are unknown.
+</details>
+
+## Difficulty is not one number
+
+These properties say which tools you need, not how hard the problem is overall. Go is fully observable, deterministic and discrete, yet stayed beyond computers for decades because of the sheer number of positions. Labelling a single photo is episodic and static, yet took deep learning to do well. Ask both questions: what kind of world is this, and how big is it?
 
 ## Key terms
 
-* **Fully or partly observable:** whether the agent can see everything relevant.
-* **Deterministic or stochastic:** whether outcomes are fixed by the state and action, or involve chance.
-* **Episodic or sequential:** whether decisions stand alone or shape later options.
-* **Static or dynamic:** whether the world waits for the agent or keeps changing.
-* **Multi-agent:** an environment in which other agents also act, cooperating or competing.
-
-## Related
-
-[[Agents and Environments]] · [[State and Representation]] · [[PDA Loop]] · [[Probability]] · [[Agents]]
+* **Deterministic:** the current state and action fix the next state.
+* **Stochastic:** the next state involves chance.
+* **Episodic:** each decision stands alone.
+* **Sequential:** decisions affect later situations.
+* **Dynamic:** the world changes while the agent is deciding.

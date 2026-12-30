@@ -10,7 +10,7 @@ from xml.sax.saxutils import escape
 VAULT = pathlib.Path(__file__).resolve().parents[2]
 C = {"card": "#fffdf8", "oat": "#f4ecdd", "crust": "#e5d9c5", "ink": "#2e1b10", "muted": "#7a5c45", "orange": "#e8690f", "link": "#b04a08"}
 v = lambda name: f"var(--{name},{C[name]})"
-STYLES = {"plain": ("card", "crust"), "soft": ("oat", "crust"), "accent": ("card", "orange")}
+STYLES = {"plain": ("card", "crust"), "soft": ("oat", "crust"), "accent": ("card", "orange"), "fill": ("orange", "orange")}
 
 
 class Figure:
