@@ -1,84 +1,70 @@
-Two RAG systems can score identically on an overall end-to-end quality check and still be broken in completely different places — one failing at retrieval, the other at generation. A single pass/fail number can't tell them apart; a full scorecard, broken out by stage, can.
+A single score cannot say **what** to fix. Measure retrieval and generation **separately**, on one fixed set of questions.
 
-**You need:** [[Retrieval Metrics: Precision, Recall, MRR and NDCG]], [[Faithfulness and Answer Relevancy Metrics]].
+**You need:** [[Retrieval Metrics: Precision, Recall, MRR and NDCG]] and [[Faithfulness and Answer Relevancy Metrics]].
 
-## The question it answers
+## Evaluate the handbook system
 
-"How do you combine retrieval-side and generation-side metrics into one evaluation that actually localizes problems?" An end-to-end framework runs a scorecard of several metrics at once — retrieval metrics like context precision and context recall, generation metrics like faithfulness and answer relevancy — and looks at the *lowest* score to identify which specific stage of the pipeline is actually weak, rather than relying on one blended number that could hide the problem.
+```python
+docs = {
+    "leave":    "Employees get 24 days of paid leave each year. Unused leave of up to 5 days carries over to March.",
+    "remote":   "Staff may work remotely up to 3 days a week. Remote work abroad needs approval from HR.",
+    "expenses": "Meals on business travel are reimbursed up to 1500 rupees a day. Submit receipts within 30 days.",
+    "laptop":   "Lost or stolen laptops must be reported to the security desk within 24 hours.",
+    "parental": "New parents receive 26 weeks of paid parental leave.",
+    "training": "Each employee has an annual learning budget of 40000 rupees for courses and books.",
+}
 
-## Intuition
+from sklearn.feature_extraction.text import TfidfVectorizer
+import numpy as np
+names = list(docs)
+vec = TfidfVectorizer(stop_words="english")
+index = vec.fit_transform(docs.values())
 
-A car that fails inspection on exactly one system — brakes, say — needs the same single clear flag whether every other system passed with flying colors or barely scraped by. A combined "67% roadworthy" score tells you nothing about which system to actually fix; a full checklist, item by item, does.
+tests = [  # (question, the passage that answers it or None, the expected fact)
+    ("How many days of paid leave do I get?", "leave", "24"),
+    ("Who do I tell about a stolen laptop?", "laptop", "security"),
+    ("What is the daily meal limit when travelling?", "expenses", "1500"),
+    ("What is my holiday entitlement?", "leave", "24"),
+    ("Is there a gym allowance?", None, "not found"),
+]
 
-## Definition and notation
+def system(question, threshold=0.1):
+    scores = (index @ vec.transform([question]).T).toarray().ravel()
+    best = int(np.argmax(scores))
+    if scores[best] < threshold:
+        return None, "not found"
+    return names[best], docs[names[best]]                  # stand-in generator: quotes the passage
 
-```text
-scorecard = { contextPrecision, contextRecall, faithfulness, answerRelevancy, ... }
-weakest_stage = the metric with the lowest score, and whichever pipeline stage it belongs to
+retrieved = correct = 0
+for question, gold, fact in tests:
+    name, answer = system(question)
+    hit, right = name == gold, fact in answer
+    retrieved += hit; correct += right
+    print(f"retrieval {'ok  ' if hit else 'MISS'} answer {'ok  ' if right else 'FAIL'} | {question}")
+print(f"retrieval {retrieved}/{len(tests)}, answers {correct}/{len(tests)}")
 ```
 
-## A worked example
-
-Two systems, each strong on one half of the pipeline and weak on the other:
-
-```text
-System A: contextPrecision 0.90, contextRecall 0.85, faithfulness 0.30, answerRelevancy 0.90
-  → weakest metric: faithfulness (0.30) → retrieval is fine, generation is the problem
-
-System B: contextPrecision 0.40, contextRecall 0.35, faithfulness 0.90, answerRelevancy 0.85
-  → weakest metric: contextRecall (0.35) → generation is fine, retrieval is the problem
+```output
+retrieval ok   answer ok   | How many days of paid leave do I get?
+retrieval ok   answer ok   | Who do I tell about a stolen laptop?
+retrieval MISS answer FAIL | What is the daily meal limit when travelling?
+retrieval MISS answer FAIL | What is my holiday entitlement?
+retrieval ok   answer ok   | Is there a gym allowance?
+retrieval 3/5, answers 3/5
 ```
 
-Both systems could easily land at a similar *average* score across all four metrics — but their weakest individual metric points at completely different places to fix. System A's retrieval is working well; its generation stage is ignoring good context. System B's generation is working well; it's simply not finding enough of the right context to work with in the first place.
+Read the failures, not only the totals: each points at a stage. The meal question fails because "meal" and "travelling" do not match "Meals" and "travel", and "holiday" shares no word with the leave passage. [[Dense Retrieval|Dense]] or [[Query Expansion and Rewriting|expanded]] search would address both. And the unanswerable question shows whether the system declines.
 
-## Bench
+## Tools
 
-```bench
-id: rag-scorecard
-title: The lowest score names the broken stage
-fallback: Compare two RAG systems' full metric scorecards and spot which pipeline stage is actually weak in each.
-```
+[RAGAS](https://docs.ragas.io) and similar libraries compute judged metrics over such a set. The value is in the **test questions**, which only you can write.
 
-**Try this**
+## Practise
 
-1. Look at System A's full scorecard and find its weakest metric.
-2. Switch to System B and find its weakest metric.
-3. Imagine averaging all four metrics for each system — would that average alone tell you where to look?
-
-**What you should notice:** the weakest individual metric, not the average, is what actually tells you which stage of the pipeline needs attention — the two systems' averages could be deceptively similar despite having opposite problems.
-
-## Where it appears in AI
-
-* **This combines exactly [[Retrieval Metrics: Precision, Recall, MRR and NDCG]] and [[Faithfulness and Answer Relevancy Metrics]]** into one scorecard — the framework's value is in combining them, not in any new metric of its own.
-* **Diagnosing System A's problem (good retrieval, bad generation) points directly at [[Grounded Generation and Faithfulness]] as the place to fix it; System B's problem points at the retrieval strategies covered across this subject's earlier sections.**
-* **[[Common RAG Failure Modes]] catalogs the specific symptoms each kind of weak metric tends to produce**, giving a faster first guess before running the full scorecard.
-
-## Common pitfalls
-
-* **Reporting a single blended quality score for a RAG system.** The worked example's two systems show exactly how this can mask which stage actually needs work, even when the overall averages look deceptively similar.
-* **Running only generation-side metrics because they're easier to compute.** System B's problem is entirely on the retrieval side — a generation-only evaluation would never surface it, and might even look reasonably healthy.
-* **Treating the scorecard as a one-time evaluation rather than a recurring check.** A system that scores well today can regress in just one metric after a change (a new embedding model, an index rebuild) — only re-running the full scorecard would catch which specific metric moved.
-
-## Quick check
-
-<details><summary>1. In the worked example, why does focusing on the lowest-scoring metric matter more than averaging all four?</summary>
-Averaging can produce similar-looking overall scores for systems with completely different underlying problems, while the lowest individual metric directly identifies which stage is actually failing.
-</details>
-
-<details><summary>2. What does System A's scorecard suggest about where to focus improvement effort?</summary>
-Its context precision and recall are both strong, meaning retrieval is finding good context; its faithfulness is weak, meaning the generation stage isn't actually using that good context well — the fix belongs in generation, not retrieval.
-</details>
-
-<details><summary>3. Could a system score well on every metric and still produce a bad answer?</summary>
-In principle a system could still produce answers a human judges unsatisfying for reasons none of these specific metrics capture (tone, completeness, formatting) — the scorecard measures the dimensions it's designed to measure, not every possible way an answer can fall short.
+<details><summary>Retrieval is right and the answer wrong. Which stage?</summary>
+Assembly or generation: the evidence arrived.
 </details>
 
 ## Key terms
 
-* **End-to-end evaluation framework:** a combined scorecard covering both retrieval-side and generation-side metrics.
-* **Context precision/recall:** retrieval-side metrics measuring how much of the retrieved context is relevant, and how much of the relevant content was retrieved.
-* **Stage localization:** identifying which specific pipeline stage (retrieval vs. generation) a low score points to.
-
-## Related
-
-[[Retrieval Metrics: Precision, Recall, MRR and NDCG]] · [[Faithfulness and Answer Relevancy Metrics]] · [[Common RAG Failure Modes]]
+* **Component evaluation:** measuring each stage separately.

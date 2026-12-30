@@ -109,7 +109,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Retrieval Strategies
 - [x] Advanced RAG Patterns
 - [x] Generation with Retrieved Context
-- [ ] Evaluating RAG Systems
+- [x] Evaluating RAG Systems
 - [ ] RAG in Practice
 
 ## Agents
