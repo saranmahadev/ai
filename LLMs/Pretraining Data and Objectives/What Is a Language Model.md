@@ -35,6 +35,12 @@ the cat sat on the cat saw the rug .
 
 It writes new sentences by predicting one word at a time. An LLM does the same, using **all** the preceding context instead of one word.
 
+## Reading the tiny model
+
+After "the", four words are equally likely, because each followed it once. Having seen only the previous word, the model cannot know whether "the" came after "sat on", so it can produce "the cat saw the rug" and could as easily wander in circles. Longer context is what separates this from an LLM: with all the preceding words in view, the probabilities depend on who did what, the topic and the style.
+
+The model holds **probabilities**, not a list of facts or sentences. Generation is repeated sampling: pick a token, append it, ask again.
+
 ## From predicting to being useful
 
 | Stage | Result |

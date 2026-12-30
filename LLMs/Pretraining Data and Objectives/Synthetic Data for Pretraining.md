@@ -2,6 +2,10 @@ Models now generate training data for models. Used with care it helps; recycled 
 
 **You need:** [[Continued Pretraining and Domain Adaptation]] and [[Diversity and Mode Collapse in Generation]].
 
+## Why sampling loses the tail
+
+A finite sample cannot include every rare word. The next generation estimates frequencies from that sample, so a missing word gets probability zero and can never return. Common words survive; the variety that made the original useful drains away.
+
 ## Collapse in miniature
 
 Each generation learns word frequencies from a finite sample written by the one before:
@@ -33,6 +37,10 @@ id: synthetic-data-collapse
 title: Recycle the data
 fallback: Train generation after generation on the previous one's output and watch the variety shrink.
 ```
+
+## Reading the generations
+
+Of 100 words, 84 survive one generation and 28 survive thirty. The loss is fastest at first, when the many rare words go. A bigger sample slows the process without stopping it. Keeping **real data in every generation** is what restores the lost words, because the tail is sampled again from the true source.
 
 ## When it works
 

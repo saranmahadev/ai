@@ -2,6 +2,10 @@ The web repeats itself. Training on copies wastes compute and encourages memoris
 
 **You need:** [[Pretraining Corpora and Data Curation]] and [[n-gram Overlap Metrics (BLEU and ROUGE)]].
 
+## Why exact matching is not enough
+
+The same article is republished with a new header, a different date or one edited sentence. Byte-for-byte comparison calls these different. Shingles overlap heavily when most of the text is the same, and hardly at all for unrelated text.
+
 ## Near-copies
 
 Describe a document by its set of word triples (**shingles**) and compare sets:
@@ -29,6 +33,10 @@ id: dedup-jaccard
 title: How alike
 fallback: Edit two sentences and watch their overlap score.
 ```
+
+## How the signature works
+
+Apply a random hash function to every shingle in a document and keep the smallest value. Two documents share that smallest value with probability exactly equal to their Jaccard similarity J, because the winner is equally likely to be any shingle in the union, and they agree only if it is one they share. Repeating with many hash functions and counting agreements therefore estimates J: here 0.84 against a true 0.85.
 
 ## At scale: MinHash
 

@@ -2,6 +2,10 @@ The same sentence costs different numbers of tokens in different languages, so s
 
 **You need:** [[Byte Pair Encoding]] and [[Data Mixture and Domain Weighting]].
 
+## Why scripts differ
+
+Text is stored as bytes. In UTF-8, basic Latin letters take 1 byte each, Greek letters 2 and Devanagari and Japanese characters 3. A byte-level tokenizer builds longer tokens only by merging sequences it saw often, so the heavily represented language ends up with whole words as single tokens and others stay near one token per byte or character.
+
 ## Bytes before any merges
 
 ```python
@@ -24,6 +28,10 @@ A byte-level tokenizer starts from these lengths and shortens them only where it
 ## The effect
 
 Studies of commercial tokenizers found some languages needing many times more tokens than English for the same content ([Petrov and others, 2023](https://arxiv.org/abs/2305.15425); [Ahia and others, 2023](https://arxiv.org/abs/2305.13707)). That means higher price, slower replies and less context, and usually lower quality too.
+
+## Reading the table
+
+The Hindi phrase is shorter than the English one in characters (15 against 21) and nearly twice as long in bytes (39 against 21). These are starting lengths, not final token counts: merges shrink all of them, by different amounts. To compare languages fairly, tokenize **the same content** in each with the tokenizer you will use.
 
 ## Remedies
 

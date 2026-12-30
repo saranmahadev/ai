@@ -2,6 +2,10 @@ Given a fixed training budget, should you train a **bigger** model, or a smaller
 
 **You need:** [[Causal Language Modeling as a Pretraining Objective]].
 
+## The question behind it
+
+Training compute is roughly 6 × parameters × tokens. With the budget fixed, doubling the model means halving the data. Small test runs that vary both let you fit a curve and choose before spending the large budget.
+
 ## Loss follows a power law
 
 Test loss falls smoothly and predictably as models, data and compute grow ([Kaplan and others, 2020](https://arxiv.org/abs/2001.08361)). The Chinchilla study fitted
@@ -9,6 +13,10 @@ Test loss falls smoothly and predictably as models, data and compute grow ([Kapl
 $$L(N, D) = E + \frac{A}{N^{\alpha}} + \frac{B}{D^{\beta}}, \qquad \alpha \approx 0.34,\; \beta \approx 0.28$$
 
 with N parameters and D training tokens, and training cost about C ≈ 6ND operations.
+
+## Reading the formula
+
+E is the loss that no model of this kind removes, the unpredictability of text itself. The other two terms shrink as the model (N) and data (D) grow, each with diminishing returns: ten times more parameters cuts its term by a factor of about 2.2.
 
 ## Spend a budget
 
@@ -47,6 +55,10 @@ id: chinchilla-optimal
 title: Divide the budget
 fallback: Change the compute budget and find the model size with the lowest loss.
 ```
+
+## Reading the sweep
+
+The best choice is in the middle, and the curve is flat there: 16 and 70 billion parameters differ by 0.001. A flat optimum gives room to choose for other reasons, such as the cost of serving the model.
 
 ## Cautions
 

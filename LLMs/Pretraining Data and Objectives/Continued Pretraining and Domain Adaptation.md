@@ -2,6 +2,10 @@ A general model can be trained **further** on text from one field, such as law o
 
 **You need:** [[Causal Language Modeling as a Pretraining Objective]] and [[Perplexity as a Generation Metric]].
 
+## Why not train from scratch
+
+A general model already knows the language. A small amount of domain text can then teach terms and style, which would be far too little to build a model from nothing.
+
 ## Gain and loss, measured
 
 A bigram model, general text, then more and more weight on medical text:
@@ -36,6 +40,10 @@ medical weight 25: medical  1.5   general  7.4
 ```
 
 The new domain improves and the old one degrades: **forgetting** ([[Catastrophic Forgetting in Fine-Tuning]]).
+
+## Reading the trade-off
+
+Perplexity on medical text falls from 22.4 to 1.5 as its weight grows, while general text worsens from 3.5 to 7.4. A weight of 1 gets most of the gain (3.6) for almost no loss (3.8). The curve's shape is typical: the first mixing helps a great deal, pushing further costs more than it gains. A bigram model exaggerates the effect, but real fine-tuning shows the same tension.
 
 ## Doing it well
 

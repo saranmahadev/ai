@@ -4,6 +4,10 @@ Pretraining has one objective: at every position, predict the **next** token fro
 
 $$\mathcal{L} = -\frac1T \sum_{t=1}^{T} \log p_\theta(x_{t+1} \mid x_1, \dots, x_t)$$
 
+## Why this objective
+
+The loss is the surprise at the true next token: −ln p. Predicting it with certainty costs 0, and giving it 2% costs 3.91. To drive the average down, the model has to use whatever helps predict: spelling, grammar, facts, the flow of an argument. The single objective needs no examples of those skills.
+
 ## The loss on one sentence
 
 ```python
@@ -39,6 +43,10 @@ id: clm-loss-teacher-forcing
 title: Predict each next token
 fallback: Step along a sentence and see the loss at each position.
 ```
+
+## Reading the numbers
+
+The average loss 1.90 becomes a **perplexity** of e^1.90 ≈ 6.7: the model is as uncertain as if it were choosing evenly among about 7 tokens. A model that knows nothing about a 50,000-token vocabulary scores ln 50,000 ≈ 10.8, a useful first check that training has started correctly.
 
 ## Teacher forcing
 

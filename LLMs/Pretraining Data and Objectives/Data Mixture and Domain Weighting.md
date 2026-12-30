@@ -32,6 +32,12 @@ upweighted code and papers:
 
 Upweighting a small, valuable source means reading it **several times**, which is useful up to a point and then leads to memorising it. The best weights are found by training smaller models and testing them ([DoReMi, 2023](https://arxiv.org/abs/2305.10429)).
 
+## Reading the two mixtures
+
+Proportional sampling gives every source 0.27 of a pass, so code, only 5% of the data, gets 5% of the training. Upweighting code and papers reads them 1.2 times, paid for by seeing less of the web (0.18 passes).
+
+Two numbers to watch: the **share** of training a source gets, which shapes what the model is good at, and the **passes** over it, which shows whether you are starting to repeat.
+
 ## Order matters too
 
 Data is shuffled so each batch is mixed. Some recipes end training on a higher share of the best data, which measurably shapes the final model.

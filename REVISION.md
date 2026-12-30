@@ -158,3 +158,5 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] RAG: Generation with Retrieved Context
 - [x] RAG: Evaluating RAG Systems
 - [x] RAG: RAG in Practice
+- [x] LLMs: Pretraining Data and Objectives
+- [x] LLMs: Scaling, Capacity and Emergence

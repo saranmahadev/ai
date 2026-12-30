@@ -11,6 +11,10 @@ In 2019 Richard Sutton argued that, over decades, **general methods that use mor
 | vision | designed edge features | learned features |
 | language | grammars | large pretrained networks |
 
+## Why general methods win late
+
+Built-in knowledge gives a head start, and also a ceiling: the system cannot learn what contradicts what was built in, or what its designers did not think of. A general method starts worse and keeps improving as computation and data grow, so given enough of both, the lines cross.
+
 ## Read it carefully
 
 * It concerns the **long run**. With little compute or data, built-in knowledge often wins.
@@ -34,6 +38,10 @@ compute  4: engineered 0.65, general 0.57
 compute 16: engineered 0.65, general 0.84
 compute 64: engineered 0.65, general 0.96
 ```
+
+## Reading the two columns
+
+The engineered method stops improving at 0.65, reached with 4 units of compute. The general one is far behind at 1 unit (0.25), still behind at 4, ahead at 16 and near 0.96 at 64. Which you should choose depends on **where your budget falls** relative to the crossing, not on the lesson as a slogan. These curves are a simulation built to show the shape.
 
 ## The other side
 

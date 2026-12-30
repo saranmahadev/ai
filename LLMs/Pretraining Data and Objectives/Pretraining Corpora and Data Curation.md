@@ -14,6 +14,10 @@ What a model can do is bounded by what it read. Building that reading list is a 
 
 Sources: web crawls (mostly [Common Crawl](https://commoncrawl.org)), books, scientific papers, code and reference works.
 
+## Why curation decides so much
+
+A model trained on adverts and boilerplate learns to write adverts and boilerplate. Two models of the same size can differ widely because of what they read, which is why developers treat their data recipes as valuable and often do not publish them in full.
+
 ## A pipeline in miniature
 
 ```python
@@ -43,6 +47,10 @@ remove copies   2 documents
 ```
 
 Real filters are classifiers and rules, and each one is a judgement about what counts as good. An over-eager filter can remove whole dialects or topics ([Dodge and others, 2021](https://arxiv.org/abs/2104.08758)).
+
+## Reading the funnel
+
+Each stage removes something for a different reason: unreadable or tiny documents, then low quality, then copies. The order matters for cost, since cheap filters run first. Check what each stage **threw away**, not only what survived: a sample of removed documents is the quickest way to find a rule that is deleting something you wanted.
 
 ## Also decided here
 

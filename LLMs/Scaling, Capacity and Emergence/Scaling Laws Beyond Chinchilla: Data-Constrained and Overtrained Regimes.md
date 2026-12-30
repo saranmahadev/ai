@@ -2,6 +2,10 @@ Two cases break the simple recipe: you plan to **serve** the model heavily, or y
 
 **You need:** [[Compute-Optimal Scaling (Chinchilla)]].
 
+## Why ignore the optimum
+
+The compute-optimal point minimises loss for a given **training** cost. A popular model may answer billions of requests, and then the cost of each forward pass matters more than the cost of training it once.
+
 ## Overtraining on purpose
 
 Reach the same loss with a smaller model and more data:
@@ -29,6 +33,10 @@ for N in (70e9, 30e9, 13e9):
 ```
 
 A smaller model needs far more data, and then serves every request at a fraction of the cost. Under this particular fit the training compute barely changes; under a fit with a 20-tokens-per-parameter optimum, shrinking the model this way costs noticeably **more** to train (see the caution in the previous lesson). Far enough down, no amount of data reaches the target. LLaMA chose smaller models trained on more data for this reason.
+
+## Reading the three models
+
+All reach the same predicted loss. The 13B model uses six times the data of the 70B one and serves each request at under a fifth of the cost. To decide, add training cost to the cost of all the requests you expect: with little traffic the larger model wins, with much traffic the smaller.
 
 ## Running out of data
 

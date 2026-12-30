@@ -48,6 +48,12 @@ for step in range(1, 6001):
 
 Perfect on seen sums almost immediately, **0% on unseen** for a long time, then 100%.
 
+## Reading the run
+
+Training accuracy is perfect by step 100. A normal reading would be: memorised, overfitting, stop. Unseen accuracy stays at 0% until about step 2,000 and reaches 100% by 6,000. Early stopping on a short patience would have missed it.
+
+Note what did **not** change: the training data and its accuracy. What changed was inside the network, pushed by weight decay, which is why removing weight decay typically delays or prevents the effect in such tasks. It does not follow that every overfit model will grok if trained long enough.
+
 ## Why
 
 A memorising solution is found first. Weight decay keeps pushing towards smaller weights, and a solution that uses the structure of the problem is smaller, so it gradually takes over. In modular addition the learned solution turns out to use trigonometric identities ([Nanda and others, 2023](https://arxiv.org/abs/2301.05217)).
