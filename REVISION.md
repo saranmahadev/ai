@@ -108,7 +108,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Vector Search and Indexing
 - [x] Retrieval Strategies
 - [x] Advanced RAG Patterns
-- [ ] Generation with Retrieved Context
+- [x] Generation with Retrieved Context
 - [ ] Evaluating RAG Systems
 - [ ] RAG in Practice
 
