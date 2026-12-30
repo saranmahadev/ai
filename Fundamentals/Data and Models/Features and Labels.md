@@ -1,47 +1,77 @@
-**Features** are the measurable facts a model looks at, and a **label** is the answer it is asked to predict. Describing each example as a list of features, its **feature vector**, is how a messy real-world thing becomes something a model can compare.
+**Features** are the measurable facts a model looks at, and a **label** is the answer it is asked to predict. Describing each example as a list of features, its **feature vector**, turns a messy real thing into a point that can be compared with other points.
 
 **You need:** [[Data as Raw Material]].
 
-## The question it answers
+## Describe, then name
 
-Given a fruit, an email or a customer, what exactly does the model look at, and what is it trying to get right?
-
-## Intuition: describing a thing, then naming it
-
-To tell an apple from an orange over the phone, you would describe it: "reddish, smooth, about 150 grams". Each fact is a **feature**. The thing you want at the end, "apple" or "orange", is the **label**. Training examples come as pairs: features plus the correct label. A model learns which features point to which label.
+To tell an apple from an orange over the phone you might say "reddish, smooth, about 150 grams". Each fact is a feature, and "apple" is the label. Training examples are pairs: features plus the right label.
 
 | Example | Features (inputs) | Label (answer) |
 | --- | --- | --- |
 | A fruit | redness, bumpiness, weight | apple or orange |
-| An email | words it contains, sender, time sent | spam or not spam |
+| An email | words, sender, time sent | spam or not spam |
 | A house | size, bedrooms, location | sale price |
-| A customer | months subscribed, support calls | will cancel or not |
+| A customer | months subscribed, support calls | left or stayed |
+
+## Examples as points
+
+With two features, every fruit is a point on a plane, and similar fruit land near each other. A very simple classifier finds the **centre** of each group and gives a new fruit the label of the nearer centre.
+
+![Apples cluster at high redness and low bumpiness, oranges at low redness and high bumpiness. A new fruit lies close to the oranges.](_figures/feature-space.svg)
+
+```python
+from math import dist
+
+apples  = [(0.80, 0.25), (0.70, 0.35), (0.66, 0.30)]   # (redness, bumpiness)
+oranges = [(0.30, 0.72), (0.40, 0.62), (0.35, 0.76)]
+
+def centre(points):
+    return tuple(sum(values) / len(values) for values in zip(*points))
+
+centres = {"apple": centre(apples), "orange": centre(oranges)}
+new_fruit = (0.40, 0.65)
+for label, c in centres.items():
+    print(f"{label:6} centre ({c[0]:.2f}, {c[1]:.2f})  distance {dist(new_fruit, c):.2f}")
+print("prediction:", min(centres, key=lambda k: dist(new_fruit, centres[k])))
+```
+
+```output
+apple  centre (0.72, 0.30)  distance 0.47
+orange centre (0.35, 0.70)  distance 0.07
+prediction: orange
+```
+
+The same code works with 3 features or 3,000: the points just live in more dimensions.
+
+## Scale matters
+
+Distance treats every number alike, so a feature measured in large units can drown the rest. Here redness separates the fruit, and weight (in grams) hardly does:
+
+```python
+apple, orange = (0.72, 150), (0.35, 170)      # (redness, weight in g)
+new = (0.70, 166)                             # very red, a little heavy
+
+def nearest(a, o, x):
+    return "apple" if dist(x, a) < dist(x, o) else "orange"
+
+print("raw units:", nearest(apple, orange, new))
+
+def scale(p):                                  # weight: 100-250 g becomes 0-1
+    return (p[0], (p[1] - 100) / 150)
+
+print("rescaled: ", nearest(scale(apple), scale(orange), scale(new)))
+```
+
+```output
+raw units: orange
+rescaled:  apple
+```
+
+In grams, the weight gaps (16 g and 4 g) swamp the colour gaps, which are all smaller than 1. Rescaling features to similar ranges puts them on equal terms.
 
 ## Good and bad features
 
-Some features carry a lot of information about the label, and others carry almost none. A feature that tells apples from oranges well (redness, bumpiness) is worth far more than one that varies at random (the number of seeds counted). Giving a model useless features does not just waste effort; it can lead it to find patterns that are not real.
-
-Choosing and shaping features by hand is called **feature engineering**. One of the big shifts of [[Deep Learning]] is that the model learns useful features for itself from raw data, though hand-crafted features are still valuable, especially for tables of data.
-
-## A worked example: a new fruit
-
-The centre (typical values) of each group, as redness and bumpiness scores from 0 to 1:
-
-```text
-apple:  redness 0.72, bumpiness 0.30
-orange: redness 0.35, bumpiness 0.70
-```
-
-A new fruit has redness 0.40 and bumpiness 0.65. Which group is it closer to? Measure the straight-line distance in feature space:
-
-```text
-distance to apple  = √((0.40 − 0.72)² + (0.65 − 0.30)²) = √(0.1024 + 0.1225) ≈ 0.47
-distance to orange = √((0.40 − 0.35)² + (0.65 − 0.70)²) = √(0.0025 + 0.0025) ≈ 0.07
-```
-
-It is far closer to the orange centre, so the prediction is "orange". A model that compares distances like this is doing exactly what the features let it do: with poor features, the distances mean little.
-
-## Bench
+A good feature differs between the labels. A useless one varies at random, and giving a model many useless features invites it to find patterns that are not there.
 
 ```bench
 id: feature-picker
@@ -51,45 +81,31 @@ fallback: A scatter plot of 90 fruits on any two of four features (redness, bump
 
 **Try this**
 
-1. Start with **weight** against **seeds**. What percentage lands on the right side? Do the two colours overlap?
+1. Start with **weight** against **seeds**. Do the two colours overlap?
 2. Switch to **redness** against **bumpiness**. What changed?
-3. Put **seeds** on both axes. Is one feature enough to separate the groups?
-4. Find a pair that gets above 95%, and a pair that gets below 65%.
+3. Find a pair that gets above 95%, and one that gets below 65%.
 
-**What you should notice:** with weight and seeds only about 63% of fruits are correct, hardly better than guessing, while redness with bumpiness reaches about 98%. The model and the data are the same in both cases. Only the features changed.
+**What you should notice:** with weight and seeds only about 63% of fruits come out right, while redness with bumpiness reaches about 98%. The method and the fruit are the same. Only the features changed.
 
-## Where it appears in AI
+Choosing and building features by hand is **feature engineering**. It still matters greatly for tables of data. For images, sound and text, [[Deep Learning]] largely learns the features itself from the raw numbers.
 
-Feature vectors are the input to almost everything in [[Machine Learning]]. Many of the distance and similarity ideas in [[Math]], such as [[Dot Product]], measure how alike two feature vectors are. In [[LLMs]] the features are learned embeddings of words.
+## Where labels come from
 
-## Common pitfalls
-
-* **Features that leak the answer.** A feature that would not be known at prediction time (such as "was refunded" when predicting cancellations) makes a model look brilliant and fail in use.
-* **Irrelevant features.** They add noise and cost.
-* **Different scales.** A weight in grams dwarfs a score between 0 and 1 unless you rescale.
-* **Labels can be wrong.** If people labelled examples carelessly, the model learns their mistakes.
+Labels cost effort: people tagging pictures, or the world supplying the answer later (did the customer leave?). They can be wrong, and some "answers" are only stand-ins: "was arrested" is not the same as "committed a crime".
 
 ## Quick check
 
-<details><summary>1. In predicting a house price, what is the label and what are the features?</summary>
-The label is the sale price. The features are facts such as size, bedrooms and location.
+<details><summary>You predict whether a patient has a disease, and one feature is "was prescribed the drug for it". What is wrong?</summary>
+That fact follows the diagnosis, so it leaks the answer. The model would look excellent in testing and be useless for undiagnosed patients.
 </details>
 
-<details><summary>2. Why can an extra, irrelevant feature hurt?</summary>
-It adds noise and can lead the model to find patterns that are not real.
-</details>
-
-<details><summary>3. What is feature engineering?</summary>
-Choosing and shaping the input features by hand so the model has useful information to work with.
+<details><summary>Height is in metres and income in pounds. What happens to a nearest-centre classifier?</summary>
+Income differences are thousands of times larger numerically, so height is effectively ignored unless the features are rescaled.
 </details>
 
 ## Key terms
 
-* **Feature:** one measurable fact about an example.
-* **Feature vector:** the list of an example's features.
-* **Label:** the answer the model is asked to predict.
-* **Feature engineering:** choosing and shaping features by hand to give a model useful information.
-
-## Related
-
-[[Data as Raw Material]] · [[A Model Is a Function]] · [[Types of Tasks]] · [[Dot Product]] · [[Machine Learning]]
+* **Feature:** a measurable fact about an example that the model uses as input.
+* **Label:** the correct answer for an example.
+* **Feature vector:** the list of an example's feature values.
+* **Feature engineering:** designing useful features by hand.

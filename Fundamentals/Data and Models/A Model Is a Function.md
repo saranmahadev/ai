@@ -1,38 +1,47 @@
-A **model** is a function: give it inputs and it returns a prediction. What makes it a *model* is that the function has adjustable numbers, called **parameters**, and choosing good values for them is what learning means.
+A **model** is a function: give it inputs and it returns a prediction. What makes it a model is that the function has adjustable numbers, called **parameters**, and finding good values for them from examples is what learning means.
 
 **You need:** [[Features and Labels]] and [[Functions]].
 
-## The question it answers
+## A machine with dials
 
-People talk about "the model" as if it were a mysterious thing. What is it, concretely?
-
-## Intuition: a machine with dials
-
-Picture a machine with a slot for inputs, a chute for outputs and a few dials on the side. Feed it a house's size and it prints a price. The dials decide how the machine turns size into price. Set them badly and the prices are nonsense, and set them well and the prices are useful. The machine is the **model**, the dials are the **parameters**, and finding the best dial settings is **learning**.
-
-The simplest such machine is a straight line:
+Picture a machine with a slot for inputs, a chute for outputs and a few dials. Feed it a house's size and it prints a price. The dials decide how size becomes price. The simplest such machine is a straight line:
 
 ```text
 price = w × size + b
 ```
 
-Here `w` and `b` are the two parameters: `w` says how much each extra square metre adds, and `b` is the base price.
+`w` says how much each extra square metre adds, and `b` is the starting amount. With `w` = 2.2 (thousand dollars per m²) and `b` = 35, a 90 m² house comes to 2.2 × 90 + 35 = 233, about $233,000.
 
-## Small models and giant ones
+## Judging the dials
 
-A line has two parameters. Bigger models have more dials and can capture more complicated patterns. A modern large language model has billions of parameters or more. The idea does not change: a function whose behaviour is set by numbers that were learned from data.
+To compare two settings you need a single number saying how wrong each one is, measured on houses whose price you know. That number is the **loss**.
 
-## A worked example: pricing a house
+```python
+houses = [(50, 150), (70, 195), (90, 240), (110, 270), (130, 330)]   # (m2, price in $1000s)
 
-Suppose dials `w = 2.2` (thousand dollars per square metre) and `b = 35` (thousand dollars). For a 90 square-metre house:
+def predict(size, w, b):
+    return w * size + b
 
-```text
-price = 2.2 × 90 + 35 = 198 + 35 = 233   →   about $233,000
+def average_miss(w, b):
+    return sum(abs(predict(s, w, b) - p) for s, p in houses) / len(houses)
+
+def mean_squared(w, b):
+    return sum((predict(s, w, b) - p) ** 2 for s, p in houses) / len(houses)
+
+for w, b in [(1.0, 100), (2.0, 50), (2.2, 40), (3.0, 0)]:
+    print(f"w={w}, b={b:>3}: average miss {average_miss(w, b):5.1f}   squared {mean_squared(w, b):7.1f}")
 ```
 
-To judge the dials, compare predictions with real sales. If a house of that size actually sold for $260,000, the model missed by $27,000. The **average miss** across many houses tells you how good the dials are.
+```output
+w=1.0, b=100: average miss  47.0   squared  3345.0
+w=2.0, b= 50: average miss   7.0   squared   105.0
+w=2.2, b= 40: average miss   3.8   squared    33.0
+w=3.0, b=  0: average miss  33.0   squared  1665.0
+```
 
-## Bench
+There is more than one reasonable loss. **Average miss** treats a $10k error as ten times a $1k error. **Mean squared error** squares each miss, so one large blunder counts far more than several small ones. Which you choose changes which dials count as best.
+
+## Set them yourself
 
 ```bench
 id: function-machine
@@ -42,62 +51,43 @@ fallback: A scatter plot of fourteen houses (size against price) with a line con
 
 **Try this**
 
-1. Turn `w` up and down with `b` fixed. What happens to the line and to the average miss?
-2. Now change `b` only. What does that dial do to the line?
-3. Can you get the average miss below $30k by hand? Then press **Reveal the best-fitting dials** and compare.
-4. Move the new-house slider. Read the arithmetic line to see the prediction being computed.
+1. Change `w` with `b` fixed, then `b` with `w` fixed. What does each do to the line?
+2. Get the average miss below $30k by hand, then press **Reveal the best-fitting dials** and compare.
+3. Move the new-house slider and follow the arithmetic.
 
-**What you should notice:** even the best dials do not reach zero error, because real data is noisy and a straight line cannot capture everything. A model gets *close*, not *perfect*.
+**What you should notice:** even the best dials leave some error. Real prices depend on more than size, and a straight line cannot capture what it was never shown.
 
-## Functions you already use
+## Shape and size
 
-You meet functions with dials all the time. What differs in AI is *how the dials get set*:
+Choosing a model means choosing a **shape** of function before any learning happens.
 
-| System | Input | The function | Output | Where the dials come from |
-| --- | --- | --- | --- | --- |
-| Thermostat | room temperature | "heat if below the target" | on or off | a person sets the target |
-| House-price line | size in m² | `w × size + b` | a price | learned from sales data |
-| Spam filter | the words in an email | a weighted sum of word clues | a spam score | learned from labelled emails |
-| Language model | the text so far | a very large network | the next word | learned from vast amounts of text |
+| Shape | What it can express | Parameters |
+| --- | --- | --- |
+| Straight line | steady increase or decrease | 2 for one input |
+| Decision tree | chains of yes/no questions | the questions and answers |
+| Neural network | almost any curve, given enough units | from a handful to billions |
 
-The thermostat's dial is set by hand. The others are set by learning. That is the whole difference between a fixed program and a model.
+[[Neural Networks]] have a course of their own. A line can never follow a curve, however well its dials are set. A very flexible shape can follow the noise too, memorising its examples instead of the pattern. That tension is the subject of [[Generalization]].
 
-## Shapes of model
+Settings you choose beforehand, such as the shape or the number of units, are called **hyperparameters**, to separate them from the parameters that are learned.
 
-A line is one *shape* of function. Others include decision trees (a chain of yes/no questions), and neural networks (many layers of simple units). Each shape can express different patterns, and choosing one is a design decision made before any learning happens. A straight line, for instance, can never capture a pattern that curves, however well its dials are set.
+## A model is not a database
 
-## Where it appears in AI
-
-Everything in [[Machine Learning]] is a function with parameters, from lines to decision trees to the [[Neural Networks]] that power [[Deep Learning]]. The dials are set by [[Optimization]], as the next topic shows.
-
-## Common pitfalls
-
-* **A model is not a database.** It does not look up stored answers; it computes a prediction from its dials.
-* **Parameters are not the same as settings you choose.** Parameters are learned from data. Settings such as "how many dials" are chosen beforehand.
-* **The line is only a model.** The real relationship between size and price is more complicated.
-* **More dials are not automatically better.** They can fit the noise as well as the pattern.
+A model does not look up stored answers. It computes a new one from its parameters, which is why it can answer for a 93 m² house it never saw, and also why it will cheerfully price a 5,000 m² house far outside anything it learned from.
 
 ## Quick check
 
-<details><summary>1. In price = 2.2 × size + 35, what are the parameters?</summary>
-The two numbers, 2.2 and 35 (`w` and `b`).
+<details><summary>Two models miss by (10, 10, 10, 10) and (0, 0, 0, 40). Which is better?</summary>
+Both average 10. By squared error the first scores 100 and the second 400, so squared error prefers the first. The better choice depends on whether one big miss is worse than several small ones.
 </details>
 
-<details><summary>2. What is the prediction for a 100-square-metre house with those parameters?</summary>
-2.2 × 100 + 35 = 255, about $255,000.
-</details>
-
-<details><summary>3. What does "learning" mean here?</summary>
-Finding parameter values that make the model's predictions match real examples well.
+<details><summary>Is the number of layers in a network a parameter?</summary>
+No. It is chosen before training, so it is a hyperparameter.
 </details>
 
 ## Key terms
 
-* **Model:** a function that turns inputs into a prediction.
-* **Parameter:** an adjustable number inside a model, set by learning.
-* **Prediction:** the output the model produces for an input.
-* **Error (loss):** a number measuring how far predictions are from the true answers.
-
-## Related
-
-[[Features and Labels]] · [[Training vs Inference]] · [[Functions]] · [[Optimization]] · [[Machine Learning]]
+* **Model:** a function with adjustable numbers that turns inputs into predictions.
+* **Parameter:** a number inside the model that is learned from data.
+* **Hyperparameter:** a setting chosen before training.
+* **Loss:** a number measuring how wrong the predictions are.

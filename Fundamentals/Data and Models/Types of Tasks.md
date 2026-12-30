@@ -1,95 +1,89 @@
-Most AI problems fall into a few kinds: **classify** (pick a category), **predict a number**, **group similar things** without labels, **generate** new content, or **choose actions** over time. Recognising the kind of task tells you what data you need and which methods apply.
+Most AI problems are one of a few kinds: **classify** (pick a category), **predict a number**, **group** similar things, **generate** something new, or **choose actions** over time. Naming the kind tells you what data you need, what the output looks like and how to judge it.
 
 **You need:** [[Features and Labels]] and [[A Model Is a Function]].
 
-## The question it answers
-
-You have a problem in the real world. How do you turn it into something a model can do?
-
 ## The five kinds
 
-| Task | The question | Output | Needs labels? | Example |
+| Task | Question | Output | Learns from | Judged by |
 | --- | --- | --- | --- | --- |
-| **Classification** | Which category? | one of a fixed set | yes | spam or not, cat or dog, fraud or fine |
-| **Regression** | How much? | a number | yes | house price, tomorrow's temperature, delivery time |
-| **Clustering** | Which things belong together? | groups | no | customer segments, related news stories |
-| **Generation** | Create something new | text, image, audio, code | learns from examples | a story, a picture from a prompt |
-| **Decision and control** | What should I do next? | an action | learns from feedback | robot arm, game moves |
+| **Classification** | Which category? | one of a fixed set | labelled examples | how often it is right, and on what |
+| **Regression** | How much? | a number | labelled examples | how far off it is |
+| **Clustering** | What belongs together? | groups | unlabelled examples | whether the groups are useful |
+| **Generation** | Make a new one | text, image, audio, code | a great many examples | people or tests judging quality |
+| **Decision and control** | What should I do next? | an action | rewards after acting | total reward over time |
 
-The first two are usually called **supervised learning**, because each training example comes with the right answer. Clustering is **unsupervised**, because no answers are given. Choosing actions from feedback is **reinforcement learning**, and it links back to the agent loop. Generative models often learn by predicting parts of data from other parts.
+Classification and regression are **supervised learning**: each example comes with its answer. Clustering is **unsupervised**: there are none. Learning from rewards is **reinforcement learning**. Much of today's generative AI uses **self-supervised** learning: hide part of the data and predict it, so the data supplies its own labels.
 
-## A worked example: one business, five tasks
+## One dataset, three tasks
 
-An online shop could use every kind of task:
+The same customers can pose different problems. Each has months subscribed and support calls:
 
-* **Classify** each review as positive or negative.
-* **Predict** how many units of an item will sell next week.
-* **Group** its customers into similar segments.
-* **Generate** a product description from a list of features.
-* **Choose** which item to show next, learning from what people click.
+```python
+customers = [(2, 6), (3, 5), (4, 7), (20, 1), (24, 0), (30, 2)]   # (months, calls)
+left      = [True, True, True, False, False, False]               # labels for classification
+spend     = [30, 35, 28, 200, 260, 310]                           # labels for regression
 
-## Bench
+from math import dist
+def nearest(x):                       # copy the answer of the most similar customer
+    return min(range(len(customers)), key=lambda i: dist(customers[i], x))
 
-```bench
-id: task-matcher
-title: What kind of task is it?
-fallback: Twelve everyday problems to sort into five task types: classify, predict a number, group similar things, generate new content, and choose actions over time. Each answer comes with a one-line reason.
+new = (5, 4)
+print("classify: will they leave?", left[nearest(new)])
+print("regress:  likely spend?   ", spend[nearest(new)])
+
+centres = [customers[0], customers[-1]]           # clustering uses no labels at all
+for _ in range(3):
+    groups = [[c for c in customers if min(centres, key=lambda k: dist(c, k)) == k] for k in centres]
+    centres = [tuple(sum(v) / len(v) for v in zip(*g)) for g in groups]
+print("cluster: ", groups)
 ```
 
-**Try this**
+```output
+classify: will they leave? True
+regress:  likely spend?    35
+cluster:  [[(2, 6), (3, 5), (4, 7)], [(20, 1), (24, 0), (30, 2)]]
+```
 
-1. Sort the problems you are sure about first, then check.
-2. Which problems could be framed two ways? How would you decide?
-3. Pick a problem from your own work or life and ask which type it is.
+The clustering code (a small version of **k-means**) found two groups without being told anything about who left. It also did not say what the groups *mean*. Naming them is up to you.
 
-**What you should notice:** the question ("which one?", "how much?", "what groups?", "make something", "what next?") is the giveaway. The categories overlap at the edges, since a system that ranks results is doing something between classification and regression, and translation is generation.
+## Turning a goal into a task
 
-## Turning a vague goal into a task
+"Reduce the number of customers leaving" is a business aim, not a task.
 
-Real goals rarely arrive labelled. "Reduce customer churn" is a business aim, not a task. The same aim can be framed several ways, and each framing needs different data and gives a different kind of answer:
-
-| Framing | Task type | What you would need | What you would get |
+| Framing | Task | Needs | Gives |
 | --- | --- | --- | --- |
-| Which customers will cancel this month? | Classification | past customers labelled "cancelled" or "stayed" | a yes/no flag per customer |
-| How many days until each customer cancels? | Regression | past customers with days-to-cancel | a number per customer |
-| What kinds of customer do we have? | Clustering | customer records, no labels | groups to study and name |
-| Which offer should we show this customer? | Decision and control | offers tried, with feedback on what worked | a chosen action |
+| Who will leave this month? | classification | past customers marked left or stayed | a flag or probability |
+| How long until each one leaves? | regression | past lifetimes | a number of days |
+| What kinds of customer do we have? | clustering | records only | groups to study |
+| Which offer should each one see? | decision | offers tried and their results | an action |
 
-No framing is "right". The best one is the one whose answer you can act on. Choosing it is a judgement about the goal, made before any model is built, and it is where many projects go wrong.
+Choose the framing whose answer someone can act on. And notice what none of them gives: *why* people leave, or whether an offer would change their mind. Predicting is not the same as causing.
 
-## Where it appears in AI
+## Practise
 
-These task types organise the whole of [[Machine Learning]]: supervised learning for the first two, unsupervised for clustering, reinforcement learning for actions. [[Generative AI]] and [[LLMs]] handle generation. And any of them can sit inside the decide phase of an [[PDA Loop]].
-
-## Common pitfalls
-
-* **Framing the problem badly.** Predicting "will they cancel: yes or no" and "how many days until they cancel" are different tasks with different data.
-* **Assuming you have labels.** Classification and regression need correct answers for each example, which someone has to produce.
-* **Forcing everything into one type.** Some problems, such as ranking, do not fit neatly.
-* **Skipping the goal.** The task type follows from what decision you need to support.
-
-## Quick check
-
-<details><summary>1. Predicting tomorrow's rainfall in millimetres: which task?</summary>
-Regression, since the answer is a number.
+<details><summary>Estimating how many minutes a delivery will take.</summary>
+Regression: the answer is a quantity, and errors of 2 minutes and 20 minutes are very different.
 </details>
 
-<details><summary>2. Finding groups of similar customers with no labels: which task?</summary>
-Clustering, which is unsupervised.
+<details><summary>Sorting news stories so that ones about the same event appear together, with no set list of events.</summary>
+Clustering: the groups are not known in advance.
 </details>
 
-<details><summary>3. Why does reinforcement learning fit "choose actions over time"?</summary>
-It learns from feedback about the results of actions, and each action affects what comes next.
+<details><summary>Translating a sentence into French.</summary>
+Generation: the output is a new piece of text, and many different outputs can be correct.
+</details>
+
+<details><summary>Setting a building's heating hour by hour to save energy while keeping it comfortable.</summary>
+Decision and control: each action changes what happens next, and success is measured over time.
+</details>
+
+<details><summary>Ranking search results.</summary>
+It does not fit one box neatly. It is often learned by scoring each result (like regression) or by judging which of two should come first (like classification).
 </details>
 
 ## Key terms
 
-* **Classification:** predicting which category an example belongs to.
-* **Regression:** predicting a number.
-* **Clustering:** grouping similar examples when no labels are given.
-* **Supervised learning:** learning from examples that come with correct answers.
-* **Reinforcement learning:** learning which actions to take from feedback about their results.
-
-## Related
-
-[[Features and Labels]] · [[A Model Is a Function]] · [[Training vs Inference]] · [[Machine Learning]] · [[Generative AI]]
+* **Supervised learning:** learning from examples that include the correct answer.
+* **Unsupervised learning:** finding structure in examples without answers.
+* **Self-supervised learning:** making the labels from the data itself by predicting hidden parts.
+* **Reinforcement learning:** learning which actions to take from rewards.

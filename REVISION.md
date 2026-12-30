@@ -8,7 +8,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 
 - [x] What Is AI
 - [x] The Agent
-- [ ] Data and Models
+- [x] Data and Models
 - [ ] Classic AI
 - [ ] Judging AI
 
