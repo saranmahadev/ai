@@ -247,6 +247,22 @@ const stats = {
   written: Object.values(topics).filter((t) => t.status === "written").length,
   benches: Object.values(topics).filter((t) => t.benches.length > 0).length
 };
+// The full-text search index: one row per section of every written page, [page, heading id, heading, text].
+// Figures, typeset math and bench placeholders are left out: their markup is not words anyone searches for.
+function sectionsOf(id, html) {
+  const text = html.replace(/<(svg|math)\b[\s\S]*?<\/\1>/g, " ").replace(/<div class="bench"[\s\S]*?<\/div>/g, " ")
+    .replace(/<\/(p|li|h\d|td|th|pre|summary)>|<br>/g, "$& ");
+  const parts = text.split(/(<h[23] id="[^"]*">[\s\S]*?<\/h[23]>)/);
+  const rows = [];
+  for (let i = 0; i < parts.length; i += 2) {
+    const head = i ? parts[i - 1].match(/<h[23] id="([^"]*)">([\s\S]*?)<\/h[23]>/) : null;
+    if (head && head[1] === "key-terms") continue; // already searched as key terms
+    const body = plain((i ? "" : parts[i].replace(/<h1[\s\S]*?<\/h1>/, "")) || parts[i]);
+    if (body) rows.push([id, head ? head[1] : "", head ? plain(head[2]) : "", body]);
+  }
+  return rows;
+}
+
 // The index (content.json) carries everything except article bodies; each body (html + table of contents) is its own file
 // under content/, fetched when the topic is opened, so the first load stays small however many courses there are.
 const index = {};
@@ -255,6 +271,7 @@ const out = { generated: new Date().toISOString(), courses, topics: index, stats
 
 if (!CHECK) {
   writeFileSync(join(SITE, "content.json"), JSON.stringify(out));
+  writeFileSync(join(SITE, "search-index.json"), JSON.stringify(Object.values(topics).filter((t) => t.status === "written").flatMap((t) => sectionsOf(t.id, t.html))));
   rmSync(join(SITE, "content"), { recursive: true, force: true });
   for (const [id, t] of Object.entries(topics)) {
     const file = join(SITE, "content", `${id}.json`);

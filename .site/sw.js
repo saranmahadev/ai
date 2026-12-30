@@ -6,7 +6,7 @@ const SHELL_CACHE = `ai-base-shell-${CACHE_VERSION}`;
 const CONTENT_CACHE = `ai-base-content-${CACHE_VERSION}`;
 
 const SHELL_FILES = [
-  "/", "/index.html", "/styles.css", "/theme.js", "/main.js", "/views.js", "/search.js", "/reader.js",
+  "/", "/index.html", "/styles.css", "/theme.js", "/main.js", "/views.js", "/search.js", "/reader.js", "/vendor/minisearch.js",
   "/benches/kit.js", // main.js imports this statically (not lazily, unlike a per-bench module), so it must
                      // be part of the shell: without it, the whole module fails to evaluate offline.
   "/vendor/fonts/newsreader-latin-wght-normal.woff2", "/vendor/fonts/inter-latin-wght-normal.woff2",
@@ -48,7 +48,7 @@ self.addEventListener("fetch", (e) => {
 
   // content.json and per-topic bodies: stale-while-revalidate, so a visited topic reads offline and
   // still picks up new content the next time there is a connection.
-  if (url.pathname === "/content.json" || url.pathname.startsWith("/content/")) {
+  if (url.pathname === "/content.json" || url.pathname === "/search-index.json" || url.pathname.startsWith("/content/")) {
     e.respondWith(
       caches.open(CONTENT_CACHE).then(async (cache) => {
         const hit = await cache.match(e.request);

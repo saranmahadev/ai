@@ -8,7 +8,7 @@ import { mountSearch } from "./search.js";
 //   #/<course>              a course: its chapters and lessons
 //   #/<course>/<lesson>     a lesson (also a chapter's or a course's overview page)
 //   #/<course>/glossary     that course's glossary       #/glossary   the list of glossaries
-//   #/progress              my progress                  #/ai         (old link) The Big Picture, in course 1
+//   #/progress              my progress                  #/ai         (old link) the What Is AI chapter
 // A hash route keeps working on plain static hosting; scripts/build-static.mjs writes a crawlable page at a
 // real path for each of these from the same templates.
 const $ = (s) => document.querySelector(s);
@@ -107,7 +107,7 @@ function route() {
   const [pathPart, query = ""] = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("?");
   const parts = pathPart.split("/").filter(Boolean);
   const key = parts.join("/");
-  if (key === "ai") return location.replace("#/fundamentals/the-big-picture"); // the old overview page moved into course 1
+  if (key === "ai" || key === "fundamentals/the-big-picture") return location.replace("#/fundamentals/what-is-ai"); // removed overview pages
   if (key === "neural-networks/why-this-planet-looks-different-from-deep-learning") return location.replace("#/neural-networks/learning-without-backpropagation"); // renamed
   const at = query.startsWith("at=") ? query.slice(3) : null;
   const course = parts.length === 1 && content.courses.find((c) => c.id === key && !c.planned);
@@ -196,6 +196,6 @@ if (content) {
     anchor: (id, heading) => `#/${id}?at=${heading}`,
     read: readSet, progress: progressMap
   });
-  search = mountSearch({ content, onGo: (d) => { location.hash = `#/${d.id}`; } });
+  search = mountSearch({ content, onGo: (d) => { location.hash = `#/${d.id}${d.anchor ? `?at=${d.anchor}` : ""}`; } });
   route();
 }
