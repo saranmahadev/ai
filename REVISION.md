@@ -43,7 +43,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 ## Deep Learning
 
 - [x] Neural Network Foundations
-- [ ] Training Deep Networks
+- [x] Training Deep Networks
 - [ ] Regularization and Generalization
 - [ ] Convolutional Neural Networks
 - [ ] Sequence Models
