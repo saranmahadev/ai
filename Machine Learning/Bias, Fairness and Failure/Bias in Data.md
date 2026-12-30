@@ -1,92 +1,70 @@
-A model learns whatever its data shows. If some groups are rare in the training data, or their data follows different rules, one model fitted to everyone will serve the majority best and the minority worst, even though nobody intended that. **Data bias** is the gap between the data you trained on and the people or cases the model will meet.
+A model learns what its data shows. Where the data underrepresents people, records past prejudice or measures the wrong thing, the model repeats it.
 
 **You need:** [[Datasets, Features and Labels]], [[Sampling and Bias]] and [[Train, Validation and Test Sets]].
 
-## The question it answers
+## Where it enters
 
-"Who does my model work for?" An overall accuracy number averages over everyone, so it can look excellent while a smaller group is served badly.
+| Source | Example |
+| --- | --- |
+| sampling | a group barely present in training |
+| history | past decisions used as labels |
+| measurement | a proxy standing in for the real quantity |
+| deployment | used on people it was not built for |
 
-## Intuition: the model fits the crowd it saw
+## A minority in the average
 
-Suppose a model learns a single rule from a mix of two groups. Fitting the rule that is right most often naturally favours the larger group. If the second group's data follows a somewhat different rule (different lighting, dialect, symptoms, or history), the shared rule will be systematically off for them. Bias can also enter through *how* data was collected (who was sampled or measured), *what* was measured (proxies), and *labels* that reflect past human decisions.
+Two groups follow different rules. One model is fitted to all.
 
-## Definitions
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+def data(n, group):
+    X = rng.normal(size=(n, 2))
+    w = np.array([1.0, 1.0]) if group == 0 else np.array([1.0, -1.0])
+    return X, (X @ w > 0).astype(float)
 
-```text
-sampling bias        the training sample over- or under-represents some groups
-measurement bias     features or labels are recorded differently for different groups
-historical bias      labels encode past unfair decisions
-disaggregated eval   report accuracy per group, not only overall
+for share in (0.5, 0.1, 0.02):
+    nb = int(2000 * share)
+    (Xa, ya), (Xb, yb) = data(2000 - nb, 0), data(nb, 1)
+    X, y = np.vstack([Xa, Xb]), np.r_[ya, yb]
+    w = np.linalg.lstsq(np.c_[np.ones(len(X)), X], y - 0.5, rcond=None)[0]
+    acc = []
+    for g in (0, 1):
+        T, t = data(20_000, g)
+        acc.append(np.mean((np.c_[np.ones(len(T)), T] @ w > 0) == t))
+    print(f"group B share {share:4}: accuracy A {acc[0]:.2f}  B {acc[1]:.2f}")
 ```
 
-The remedies start with looking: measure performance by group. Then collect more representative data, reweight or resample, check that features work equally well for all groups, and where possible test on data from the real deployment population.
-
-## A worked example
-
-A one-feature classifier must learn one threshold. In group A the correct boundary is at 0; in group B, whose feature values run higher, it is at 1.2. Train with different mixes (4,000 examples) and test on 4,000 fresh examples from each group:
-
-```text
-share of group B in training    learned threshold    accuracy A    accuracy B
-        10%                          0.04              87.1%         66.0%
-        20%                          0.20              86.4%         69.9%
-        30%                          0.24              86.0%         70.6%
-        50%                          0.66              78.1%         81.0%
+```output
+group B share  0.5: accuracy A 0.74  B 0.76
+group B share  0.1: accuracy A 0.97  B 0.54
+group B share 0.02: accuracy A 0.99  B 0.51
 ```
 
-With 10% of the data from group B the threshold sits almost exactly at A's boundary: A gets 87%, B only 66%. Balancing the data moves the threshold to a compromise and closes the gap (78% and 81%), but group A now does worse than before: with one shared rule and different truths, someone loses. A better fix is a feature that tells the groups apart or a model that can use group-specific information, where that is appropriate and lawful.
-
-## Bench
+The overall accuracy looks fine while group B's is that of a coin. **Report results by group.**
 
 ```bench
 id: group-share
-title: Whose data trained the model?
-fallback: Two groups follow different rules with different true boundaries; a slider sets the share of group B in the training data, and the bench shows the single learned threshold and the accuracy for each group.
+title: Who is in the training data?
+fallback: Change a group's share of the data and watch its error.
 ```
 
-**Try this**
+## Three documented cases
 
-1. Start with 10% of group B and read both accuracies.
-2. Raise the share to 20%, 30% and 50%.
-3. Watch where the learned threshold sits relative to the two true boundaries.
-4. Find the share that gives the smallest gap.
+* **Face analysis.** *Gender Shades* (Buolamwini and Gebru, [2018](https://proceedings.mlr.press/v81/buolamwini18a.html)) measured commercial gender classifiers: error up to 34.7% for darker-skinned women and 0.8% for lighter-skinned men.
+* **Health care.** An algorithm used **cost** of care as a proxy for **need**. Because less had been spent on Black patients with the same illness, they scored as healthier (Obermeyer and others, [2019](https://doi.org/10.1126/science.aax2342)).
+* **Hiring.** Reuters reported in 2018 that Amazon dropped an experimental résumé screener that had learned from mostly male applications to penalise words associated with women.
 
-**What you should notice:** the model mirrors whoever dominates the data, balancing the data narrows the gap by moving the compromise, and a shared rule cannot be perfect for both.
+## What helps
 
-## Where it appears in AI
+Collect data that covers who the model will meet; question what the label really measures; evaluate by group and by combinations of groups; write down where the data came from. Removing the sensitive column is not enough, since other columns reveal it.
 
-* **Face and speech recognition** that work best for the groups most present in the training data.
-* **Medical models** trained on one hospital or population.
-* **Language models** that reflect who wrote the text they were trained on.
-* **Hiring and lending models** trained on historical decisions.
+## Practise
 
-## Common pitfalls
-
-* **Reporting only overall accuracy.**
-* **Assuming "the data is neutral":** data is a record of a process.
-* **Treating balancing as a complete fix.**
-* **Removing a sensitive feature and thinking the problem is gone:** proxies (postcode, name) carry it back in.
-
-## Quick check
-
-<details><summary>1. Why can a model be 90% accurate overall and poor for a minority group?</summary>
-Overall accuracy is dominated by the majority, so the minority's errors are hidden in the average.
-</details>
-
-<details><summary>2. Name two sources of data bias.</summary>
-For example sampling bias (who is included) and historical bias (labels reflecting past decisions).
-</details>
-
-<details><summary>3. Does dropping a sensitive attribute remove bias?</summary>
-Not necessarily, since other features can act as proxies for it.
+<details><summary>Why can "arrest" be a biased label for "crime"?</summary>
+It also reflects where and whom police choose to check.
 </details>
 
 ## Key terms
 
-* **Sampling bias:** a training sample that misrepresents the population.
-* **Proxy variable:** a feature that stands in for a sensitive attribute.
-* **Disaggregated evaluation:** measuring performance separately for each group.
-* **Historical bias:** unfairness carried by past labels and decisions.
-
-## Related
-
-[[Sampling and Bias]] · [[Datasets, Features and Labels]] · [[Fairness Metrics]] · [[Distribution Shift]] · [[Where AI Goes Wrong]]
+* **Proxy:** a measurable stand-in for what you actually want.

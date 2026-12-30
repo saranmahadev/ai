@@ -36,7 +36,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Trees and Ensembles
 - [x] Evaluation
 - [x] Unsupervised Learning
-- [ ] Bias, Fairness and Failure
+- [x] Bias, Fairness and Failure
 - [ ] Reinforcement Learning Basics
 - [ ] Machine Learning in Practice
 
