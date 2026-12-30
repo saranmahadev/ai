@@ -106,7 +106,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Document Processing and Chunking
 - [x] Embeddings for Retrieval
 - [x] Vector Search and Indexing
-- [ ] Retrieval Strategies
+- [x] Retrieval Strategies
 - [ ] Advanced RAG Patterns
 - [ ] Generation with Retrieved Context
 - [ ] Evaluating RAG Systems
