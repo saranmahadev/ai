@@ -1,84 +1,63 @@
-Given a fixed training budget, there's a real choice buried inside it: spend it on a bigger model, or on more training data? Get this split wrong and you leave real performance on the table, for free, with no extra compute spent.
+Given a fixed training budget, should you train a **bigger** model, or a smaller one on **more text**? Scaling laws answer it.
 
 **You need:** [[Causal Language Modeling as a Pretraining Objective]].
 
-## The question it answers
+## Loss follows a power law
 
-"Given a fixed compute budget, what's the best way to split it between model size and training data?" A loss surface like `L(N, D) = E + A/N^α + B/D^β` — an irreducible floor plus two separately-shrinking terms, one for model size `N`, one for training tokens `D` — can be minimized subject to a fixed total compute `C ≈ 6ND` (the standard FLOPs-per-token-per-parameter approximation for training). The Chinchilla paper's finding, confirmed by exactly this kind of minimization, was that earlier large models had been **too big for their training data** — compute would have been better spent on more tokens, holding the same budget fixed.
+Test loss falls smoothly and predictably as models, data and compute grow ([Kaplan and others, 2020](https://arxiv.org/abs/2001.08361)). The Chinchilla study fitted
 
-## Intuition
+$$L(N, D) = E + \frac{A}{N^{\alpha}} + \frac{B}{D^{\beta}}, \qquad \alpha \approx 0.34,\; \beta \approx 0.28$$
 
-Given a fixed amount of money to spend on either a bigger kitchen or more cooking lessons, spending it all on the kitchen while barely practicing wastes the kitchen's potential; spending it all on lessons with a tiny kitchen hits a different ceiling. There's a genuine optimal split for any given budget — and the striking finding behind Chinchilla-style scaling is that, for a loss function shaped this way, that split tends to grow model size and training data at *roughly the same rate* as the budget grows, not favoring one lopsidedly over the other.
+with N parameters and D training tokens, and training cost about C ≈ 6ND operations.
 
-## Definition and notation
+## Spend a budget
 
-```text
-L(N, D) = E + A/Nᵅ + B/Dᵝ        (E: irreducible loss floor)
-compute constraint: C ≈ 6 · N · D
+```python
+import numpy as np
+# The fit published by Hoffmann and others (2022): loss from parameters N and training tokens D
+def loss(N, D):
+    return 1.69 + 406.4 / N ** 0.34 + 410.7 / D ** 0.28
 
-compute-optimal (N*, D*) = argmin L(N, D)  subject to  C = 6ND
+budget = 6 * 70e9 * 1.4e12                       # the compute used for Chinchilla
+for N in (4e9, 16e9, 70e9, 280e9):
+    D = budget / (6 * N)
+    print(f"{N / 1e9:4.0f}B parameters on {D / 1e12:6.2f}T tokens: loss {loss(N, D):.3f}")
+
+sizes = np.geomspace(1e9, 1e12, 2000)
+best = sizes[np.argmin(loss(sizes, budget / (6 * sizes)))]
+print(f"best: about {best / 1e9:.0f}B parameters, {budget / (6 * best) / best:.0f} tokens per parameter")
 ```
 
-## A worked example
-
-Minimizing a toy loss surface (`α = β = 0.5`, so model size and data are symmetric) across three compute budgets, two orders of magnitude apart each:
-
-```text
-C = 10¹⁸:  N* ≈ 4.07×10⁸   D* ≈ 4.09×10⁸   loss ≈ 1.540
-C = 10²⁰:  N* ≈ 4.07×10⁹   D* ≈ 4.09×10⁹   loss ≈ 1.513
-C = 10²²:  N* ≈ 4.07×10¹⁰  D* ≈ 4.09×10¹⁰  loss ≈ 1.504
+```output
+   4B parameters on  24.50T tokens: loss 1.984
+  16B parameters on   6.12T tokens: loss 1.936
+  70B parameters on   1.40T tokens: loss 1.937
+ 280B parameters on   0.35T tokens: loss 1.983
+best: about 32B parameters, 93 tokens per parameter
 ```
 
-Going from `C = 10¹⁸` to `C = 10²⁰` — a 100× increase in compute — the optimal model size *and* the optimal data size both grow by almost exactly 10×, matching `100^0.5 = 10` from the symmetric exponents. Model size and data aren't competing for the extra budget; at the optimum, they grow together.
+Both too big (starved of data) and too small (no capacity) lose.
 
-## Bench
+## A discrepancy worth noticing
+
+The paper's headline rule is about **20 tokens per parameter**, and its conclusion that earlier very large models were under-trained on data ([Hoffmann and others, 2022](https://arxiv.org/abs/2203.15556)). Yet the printed formula puts the optimum far higher. A [replication (Besiroglu and others, 2024)](https://arxiv.org/abs/2404.10102) found that this particular fit is inconsistent with the paper's other two methods, and that refitting it brings the three into agreement. Run the formula yourself before quoting it.
 
 ```bench
 id: chinchilla-optimal
-title: Splitting a compute budget in two
-fallback: Adjust a compute budget and watch the optimal model size and training-token count grow together.
+title: Divide the budget
+fallback: Change the compute budget and find the model size with the lowest loss.
 ```
 
-**Try this**
+## Cautions
 
-1. Set a small compute budget and note the optimal N and D.
-2. Raise it by two orders of magnitude and compare the growth factor for each.
-3. Check that N and D grow by roughly the same factor.
+The constants depend on the data, tokenizer and architecture; do not treat the numbers as laws of nature. And "optimal" counts **training** cost only.
 
-**What you should notice:** at every compute budget tested, the optimal split keeps model size and data size close to each other — this toy loss surface's symmetric exponents are exactly why neither one dominates the optimal allocation.
+## Practise
 
-## Where it appears in AI
-
-* **The actual Chinchilla paper (Hoffmann et al., 2022) found several earlier large models had been trained with roughly this kind of imbalance** — too many parameters relative to the training tokens they'd been given, for their actual compute budget.
-* **This result changed how major labs allocate training budgets**, generally shifting toward relatively smaller models trained on relatively more data, compared to the scaling philosophy that preceded it.
-* **[[Scaling Laws Beyond Chinchilla: Data-Constrained and Overtrained Regimes|real deployments often deliberately deviate from this optimum]]** — a model meant to be served cheaply might be trained smaller and "overtrained" on more data than the compute-optimal split would suggest, trading training efficiency for inference efficiency.
-
-## Common pitfalls
-
-* **Assuming "optimal" means "best possible model."** Compute-optimal means best use of a *fixed training budget* — a model trained compute-optimally with a small budget can still be much worse than a larger-budget model trained sub-optimally.
-* **Treating the exponents α and β as universal constants.** They're empirically fit to a specific architecture, data distribution, and training setup — different setups can shift exactly where the optimal split falls.
-* **Forgetting the compute constraint itself is an approximation.** `C ≈ 6ND` is a standard rule of thumb for transformer training FLOPs, not an exact accounting of every computational cost involved.
-
-## Quick check
-
-<details><summary>1. What question does compute-optimal scaling actually answer?</summary>
-Given a fixed training compute budget, how that budget should be split between model size (parameters) and training data (tokens) to minimize loss.
-</details>
-
-<details><summary>2. In the worked example, what happened to the optimal model size and data size when compute grew by 100×?</summary>
-Both grew by almost exactly 10× — matching the square root of the compute increase, since the toy loss surface's exponents treated model size and data symmetrically.
-</details>
-
-<details><summary>3. What was the Chinchilla paper's key finding about earlier large models?</summary>
-That several of them had been trained too large relative to the amount of data they were given, for their actual compute budget — the same compute would have gone further with a smaller model trained on more tokens.
+<details><summary>Why do many models train far beyond 20 tokens per parameter?</summary>
+A smaller model is cheaper to run; if it will serve many requests, extra training pays for itself.
 </details>
 
 ## Key terms
 
-* **Compute-optimal scaling:** the split of a fixed compute budget between model size and training data that minimizes loss.
-* **Scaling law:** an empirical power-law relationship between loss and model size, data, or compute.
-* **FLOPs:** floating-point operations, the unit used to measure and budget training compute.
-
-## Related
-
-[[Causal Language Modeling as a Pretraining Objective]] · [[Scaling Laws Beyond Chinchilla: Data-Constrained and Overtrained Regimes]] · [[Emergent Abilities and Capability Jumps]]
+* **Scaling law:** a fitted relation between resources and loss.
