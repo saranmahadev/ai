@@ -1,6 +1,6 @@
 **Artificial intelligence** has no single agreed definition, so whether something "counts" depends on which question you are asking. This topic lays out the main definitions, shows what each one includes and excludes, and settles on a working one.
 
-**You need:** nothing. This is the starting point.
+**You need:** [[The Big Picture]].
 
 ## Why the word is slippery
 
@@ -25,6 +25,10 @@ Each cell leads to a different research programme:
 * **Thinking rationally** goes back to logic. It works well when knowledge can be stated exactly and badly when the world is uncertain.
 * **Acting like a human** judges only behaviour, which is testable, but rewards imitation: a machine that pretends to be bad at arithmetic would score higher.
 * **Acting rationally** asks whether the system does well by its own goal. Most of modern AI works here, because a goal can usually be written down and measured.
+
+## Why the choice of cell matters
+
+Ask the four families to judge a route planner. It does not think like a person and would fail a conversation, yet it acts to achieve its goal as well as it can. Three cells reject it and one accepts it, so the definition decides the verdict.
 
 ## A working definition
 

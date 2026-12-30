@@ -1,95 +1,76 @@
-There are two ways to build a classifier. A **generative** model learns what each class looks like (how its examples are distributed) and uses Bayes' rule to decide. A **discriminative** model skips that and learns the boundary between classes directly. Naive Bayes is generative; logistic regression and support vector machines are discriminative.
+A **generative** classifier models how each class produces data, then applies Bayes' rule. A **discriminative** one models the decision directly.
 
 **You need:** [[Naive Bayes]] and [[Logistic Regression as a Classifier]].
 
-## The question it answers
+## Two ways to tell languages apart
 
-"Should I model the data, or just the decision?" Each choice has strengths, and the difference shows up when the data is unusual.
+One person learns to speak French and Spanish, then judges which a sentence sounds like. Another only learns the tell-tale differences. The first learned more, and could also compose sentences; the second spent all effort on the boundary.
 
-## Intuition: portraits or a border
+## The difference
 
-A generative model paints a portrait of each class: "spam looks like this, ham like that". To classify, it asks which portrait a new example resembles more. A discriminative model never paints portraits; it only asks "which side of the border is this on?" Portraits can also be used to *generate* new examples, and they are efficient when data is scarce and the portrait's assumptions hold. Borders make fewer assumptions and are usually more accurate when there is plenty of data.
+| | Generative | Discriminative |
+| --- | --- | --- |
+| learns | P(x \| y) and P(y) | P(y \| x) |
+| examples | naive Bayes, Gaussian models | logistic regression, SVM |
+| can also | sample data, handle missing inputs | usually more accurate with much data |
 
-## Definitions
+## When the assumption is wrong
 
-```text
-generative       learns P(x | class) and P(class), classifies with Bayes' rule
-                 examples: naive Bayes, Gaussian class models, hidden Markov models, language models
-discriminative   learns P(class | x) directly (or just a boundary)
-                 examples: logistic regression, SVM, neural-network classifiers
+The generative model here assumes each class is one Gaussian with a shared spread. Then add easy, far-away class-1 points.
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+def cloud(mean, n):
+    return rng.normal(mean, 0.7, (n, 2))
+X = np.vstack([cloud([-1, 0], 100), cloud([1, 0], 100)])
+y = np.r_[np.zeros(100), np.ones(100)]
+
+def generative(X, y):
+    m0, m1 = X[y == 0].mean(axis=0), X[y == 1].mean(axis=0)
+    D = np.where(y[:, None] == 0, X - m0, X - m1)
+    w = np.linalg.solve(D.T @ D / len(y), m1 - m0)
+    return w, -w @ (m0 + m1) / 2 + np.log(y.mean() / (1 - y.mean()))
+
+def discriminative(X, y):
+    A, w = np.c_[np.ones(len(X)), X], np.zeros(3)
+    for _ in range(3000):
+        p = 1 / (1 + np.exp(-A @ w))
+        w -= 0.3 * A.T @ (p - y) / len(y)
+    return w[1:], w[0]
+
+X2 = np.vstack([X, cloud([9, 0], 60)])
+y2 = np.r_[y, np.ones(60)]
+for name, fit in (("generative", generative), ("discriminative", discriminative)):
+    for label, (A, b_) in (("clean", (X, y)), ("plus far points", (X2, y2))):
+        w, b = fit(A, b_)
+        print(f"{name:15} {label:16} accuracy on original points {np.mean((X @ w + b > 0) == y):.3f}")
 ```
 
-Setting class-wise Gaussian bell curves with a shared spread gives a straight boundary through the midpoint of the class means, tilted by the priors. Logistic regression also gives a straight boundary, but it places it by minimising classification error rather than by describing each class.
-
-## A worked example
-
-Sixty points from two overlapping clouds (bench data). Fit both models.
-
-```text
-                                generative (Gaussians)   logistic regression
-accuracy on the 60 points              96.7%                   96.7%
+```output
+generative      clean            accuracy on original points 0.935
+generative      plus far points  accuracy on original points 0.850
+discriminative  clean            accuracy on original points 0.940
+discriminative  plus far points  accuracy on original points 0.940
 ```
 
-Now add eight extreme but easy class-1 points far to the right (around `x = 4.2`). They are on the right side of any sensible boundary, so a discriminative model barely needs to care.
+The far points stretch the Gaussian model's idea of class 1 and move its boundary. Logistic regression barely reacts to points it already classifies with confidence.
 
-```text
-                                generative (Gaussians)   logistic regression
-accuracy on the original 60            93.3%                   96.7%
-```
+## When generative wins
 
-The generative model's class-1 mean has been dragged rightward by the far points, dragging its boundary with it, and it now misclassifies two original points. Logistic regression ignores points that are already correctly and confidently classified. The generative model was forced to describe *all* the data, including parts irrelevant to the decision.
+With little data and a roughly right assumption, the generative model reaches its best accuracy sooner (Ng and Jordan, 2001).
 
-## Bench
+## The other meaning
 
-```bench
-id: two-approaches
-title: Model the classes, or model the boundary
-fallback: Two classes with two decision lines, one from class-wise Gaussian models and one from logistic regression; a switch adds extreme but easy class-1 points and the accuracies on the original points are shown.
-```
+Today's generative AI is the same idea grown large: model the data distribution well enough to sample from it ([[Generative AI]]).
 
-**Try this**
+## Practise
 
-1. Compare the two lines on the original data.
-2. Add the extreme class-1 points.
-3. Watch which line moves and read both accuracies.
-
-**What you should notice:** the generative boundary shifts because its class description changed, while the discriminative boundary stays put.
-
-## Where it appears in AI
-
-* **Language models** are generative: they model the probability of text itself.
-* **Image generators** are generative models of pictures.
-* **Most production classifiers** are discriminative.
-* **Generative classifiers** shine with little data, missing features, or when you also need to sample or detect outliers.
-
-## Common pitfalls
-
-* **Believing generative models are always better because they "understand" the data.** Their assumptions can be wrong.
-* **Believing discriminative models can't handle missing data,** which is harder for them, not impossible.
-* **Comparing them on tiny test sets.**
-* **Using a generative model's probabilities without checking calibration.**
-
-## Quick check
-
-<details><summary>1. Which of naive Bayes and logistic regression is generative?</summary>
-Naive Bayes.
-</details>
-
-<details><summary>2. What does a generative model learn that a discriminative one does not?</summary>
-How the features are distributed within each class, P(x | class).
-</details>
-
-<details><summary>3. Why can extreme, easy points move a generative boundary?</summary>
-They change its estimates of each class's shape (mean and spread), which the boundary is computed from.
+<details><summary>Which can generate a new example of a class?</summary>
+The generative model.
 </details>
 
 ## Key terms
 
-* **Generative model:** a model of how each class produces data.
-* **Discriminative model:** a model of the boundary or of P(class | x).
-* **Class-conditional distribution:** the distribution of features within one class.
-* **Decision boundary:** the surface where two classes are equally likely.
-
-## Related
-
-[[Naive Bayes]] · [[Logistic Regression as a Classifier]] · [[Maximum Likelihood]] · [[Continuous Distributions]] · [[Support Vector Machines]]
+* **Generative:** models the data.
+* **Discriminative:** models the decision.

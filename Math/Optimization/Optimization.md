@@ -2,12 +2,15 @@ Optimization is the art of finding the best values: the parameters that make a m
 
 Topics in this section:
 
-* [[Loss Functions]]: turning "how wrong" into a single number.
-* [[Minima, Maxima and Saddle Points]]: the flat spots of a landscape.
-* [[Gradient Descent]]: walking downhill, one step at a time.
-* [[Learning Rate]]: how big each step should be.
-* [[Convex vs Non-Convex]]: landscapes with one valley and landscapes with many.
-* [[Stochastic Gradient Descent]]: stepping with noisy but cheap estimates.
-* [[Momentum and Adam]]: remembering the past to move faster.
+* [[Loss Functions]]: how wrong, as one number.
+* [[Minima, Maxima and Saddle Points]]: the flat spots.
+* [[Gradient Descent]]: walking downhill, and why it works.
+* [[Learning Rate]]: the size of each step.
+* [[Convex vs Non-Convex]]: one valley or many.
+* [[Stochastic Gradient Descent]]: cheap noisy steps.
+* [[Momentum and Adam]]: using past gradients.
+* [[Second-Order and Adaptive Methods]]: using curvature, and choosing a method.
 * [[Constraints and Lagrange Multipliers]]: optimising within limits.
 * [[Regularization as a Constraint]]: keeping models simple.
+
+Several lessons train the same small model, so that their loss curves can be compared directly.

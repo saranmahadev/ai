@@ -1,97 +1,83 @@
-A **coordinate system** locates a point with numbers, `(x, y)` on a plane, and a **distance formula** measures how far apart two points are. The idea of "close" versus "far" in a plane is the seed of how models compare data.
+**Coordinates** locate a point with numbers, and a **distance** says how far apart two points are. Once an object is described by numbers it is a point, and "similar" can mean "near". Much of machine learning starts from that move.
 
 **You need:** [[Variables and Expressions]] and [[Exponents and Roots]].
 
-## The question it answers
+## Points
 
-"Where is this point, and how far is it from that one?" A house described by size and price is a point in a plane; two similar houses are nearby points.
+Choose an origin and axes at right angles. The point (3, 4) is 3 along and 4 up. A third number gives a point in space, and nothing stops a list having 3,000 numbers, though it can no longer be drawn.
 
-## Intuition: a grid with a home base
+A house with 90 m², 3 rooms and 12 years of age is the point (90, 3, 12).
 
-Pick a starting point, the **origin** `(0, 0)`, and two perpendicular number lines through it, the **axes**. A point `(3, 4)` means "3 across, 4 up". Negative numbers go left and down.
+## Straight-line distance
 
-## Distances
+![A right triangle from point 1, 2 to point 4, 6 with legs of 3 and 4 and a longest side of 5.](_figures/distance.svg)
 
-The straight-line (**Euclidean**) distance between `(x₁, y₁)` and `(x₂, y₂)` comes from the Pythagorean theorem: the horizontal and vertical gaps are the two short sides of a right triangle, and the distance is its long side.
+The gaps along each axis are the short sides of a right triangle, and the distance is the long one. Pythagoras' theorem gives d² = 3² + 4², so d = 5. With more coordinates you simply keep adding squared gaps:
 
-```text
-d = √((x₂ − x₁)² + (y₂ − y₁)²)
+d = √((x₁ − y₁)² + (x₂ − y₂)² + … + (xₙ − yₙ)²)
+
+## Why the formula still works in 3,000 dimensions
+
+Each new coordinate adds one more right angle: the distance across the first axes is one short side, the new gap the other. Repeat for every axis and the squared gaps simply accumulate.
+
+## Other ways to be far
+
+| Name | Formula | Picture |
+| --- | --- | --- |
+| Euclidean | √ of the summed squares | as the crow flies |
+| Manhattan | sum of the absolute gaps | walking city blocks |
+| Chebyshev | largest absolute gap | a chess king's moves |
+
+```python
+def euclidean(a, b): return sum((x - y) ** 2 for x, y in zip(a, b)) ** 0.5
+def manhattan(a, b): return sum(abs(x - y) for x, y in zip(a, b))
+def chebyshev(a, b): return max(abs(x - y) for x, y in zip(a, b))
+
+a, b = (1, 2), (4, 6)
+print(euclidean(a, b), manhattan(a, b), chebyshev(a, b))
 ```
 
-Other ways to measure "far":
-
-```text
-Manhattan (grid) distance:  |x₂ − x₁| + |y₂ − y₁|      like walking city blocks
-Chebyshev distance:         max(|x₂ − x₁|, |y₂ − y₁|)  like a king's moves in chess
+```output
+5.0 7 4
 ```
 
-The **midpoint** between two points averages the coordinates: `((x₁ + x₂)/2, (y₁ + y₂)/2)`.
+## Reading the three distances
 
-## A worked example
+Between the same two points, the straight line is 5.0, the city-block route 7 and the largest single gap 4. Which is right depends on what moving costs in your problem.
 
-Points `A = (1, 2)` and `B = (4, 6)`.
+## Units decide who is near
 
-```text
-horizontal gap = 4 − 1 = 3        vertical gap = 6 − 2 = 4
-Euclidean:  √(3² + 4²) = √25 = 5
-Manhattan:  3 + 4 = 7
-Chebyshev:  max(3, 4) = 4
-midpoint:   (2.5, 4)
+Which house is more like house A?
+
+```python
+a = (90, 3)        # size in square metres, rooms
+b = (100, 3)       # a bit bigger, same rooms
+c = (91, 8)        # nearly the same size, five more rooms
+print("metres:        ", round(euclidean(a, b), 2), round(euclidean(a, c), 2))
+
+def rescale(p): return (p[0] / 30, p[1] / 1.5)     # typical spread of each feature
+print("in spreads:    ", round(euclidean(rescale(a), rescale(b)), 2), round(euclidean(rescale(a), rescale(c)), 2))
 ```
 
-The Euclidean distance is always the shortest, the Manhattan longest of the three, and Chebyshev the smallest when the gaps are unequal.
-
-## Bench
-
-```bench
-id: point-distance
-title: Measure the distance between two points
-fallback: Drag two points on a grid to see the horizontal and vertical gaps, the Euclidean, Manhattan and Chebyshev distances, and the midpoint.
+```output
+metres:         10.0 5.1
+in spreads:     0.33 3.33
 ```
 
-**Try this**
+In raw numbers C is closer, because size is measured on a bigger scale. After dividing by each feature's spread, B is. Distance-based methods need features scaled with care.
 
-1. Drag the points so the gaps are 3 and 4. What is the Euclidean distance?
-2. Put them on a horizontal line. Do the three distances agree?
-3. Move them diagonally. Which distance is largest?
-4. Find two positions where Manhattan is twice the Euclidean.
+## Practise
 
-**What you should notice:** all three distances agree along an axis and differ on a diagonal, and the Euclidean is the shortest straight route.
-
-## Where it appears in AI
-
-* **Nearest-neighbour methods** classify a point by its closest examples.
-* **Clustering** groups points by distance.
-* **Error measures**: L2 (Euclidean) and L1 (Manhattan) distance between predictions and answers (see [[Norms and Distance]]).
-
-## Common pitfalls
-
-* **Forgetting to square-root.** `3² + 4² = 25` is the *squared* distance.
-* **Mixing up the order of subtraction.** It does not matter, because it is squared.
-* **Assuming distance is the same everywhere.** Different tasks call for different measures.
-* **Comparing distances when features have different scales.** A price in dollars swamps a size in metres.
-
-## Quick check
-
-<details><summary>1. Distance from (0, 0) to (6, 8)?</summary>
-√(36 + 64) = 10.
+<details><summary>How far is (2, −1) from (−1, 3)?</summary>
+√(9 + 16) = 5.
 </details>
 
-<details><summary>2. Manhattan distance between (1, 1) and (4, 5)?</summary>
-3 + 4 = 7.
-</details>
-
-<details><summary>3. Midpoint of (2, 4) and (8, 10)?</summary>
-(5, 7).
+<details><summary>What is the midpoint of (1, 2) and (4, 6)?</summary>
+(2.5, 4), the average of each coordinate.
 </details>
 
 ## Key terms
 
-* **Coordinates:** numbers locating a point.
-* **Origin:** the point (0, 0).
+* **Coordinates:** the numbers that locate a point.
 * **Euclidean distance:** straight-line distance.
-* **Manhattan distance:** sum of the horizontal and vertical gaps.
-
-## Related
-
-[[Angles and Radians]] · [[Lines, Planes and Circles]] · [[Norms and Distance]] · [[Geometry in Many Dimensions]] · [[Scalars and Vectors]]
+* **Manhattan distance:** the sum of the gaps along each axis.

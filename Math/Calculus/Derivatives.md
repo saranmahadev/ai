@@ -1,105 +1,112 @@
-The **derivative** tells you how fast a function's output is changing at one particular input: the slope of the curve at a point. It is the mathematics of "which way is uphill, and how steeply?", and it is the tool that lets a model learn from its mistakes.
+The **derivative** is the instantaneous rate of change of a function: the slope of its curve at a point. It says which way is uphill and how steeply, which is exactly what a model needs in order to improve.
 
 **You need:** [[Rate of Change]], [[Limits]] and [[Functions]].
 
-## The question it answers
+## Slope of a hillside
 
-You are driving. Your position changes over time, and the speedometer tells you *how fast it is changing right now*. The speedometer is the derivative of position. Every derivative is a speedometer for some function.
+Standing on a hill, you can feel which way is up and how steep it is underfoot, without seeing the whole landscape. The derivative is that local feeling, expressed as a number.
 
-On a graph, it is the **slope of the curve at a point**: steep upward means large and positive, flat means zero, downhill means negative.
+## The definition
 
-## Intuition: zoom in until it looks straight
+f′(x) is the limit, as h → 0, of (f(x + h) − f(x))/h.
 
-A curve bends, but zoom in far enough on one point and any smooth curve looks like a straight line. The slope of that line is the derivative. To measure it, pick a second point a small distance `h` away and take the secant slope; then let `h` shrink.
+It is also written df/dx. For f(x) = x²: ((x + h)² − x²)/h = 2x + h, which approaches **2x**.
 
-```text
-secant slope = (f(x + h) − f(x)) / h
+## Zoom until straight
+
+Look closely enough at a smooth curve and it becomes a line. That line is the **tangent**, and the derivative is its slope:
+
+f(x + h) ≈ f(x) + f′(x) h
+
+This approximation is the most useful form of the idea: **a small change in the input times the derivative gives the change in the output**.
+
+```python
+f = lambda x: x ** 2
+x, slope = 3, 6
+for h in (0.5, 0.1, 0.01):
+    print(f"h={h:4}  true {f(x + h):.4f}  tangent estimate {f(x) + slope * h:.4f}")
 ```
 
-## Definition and notation
-
-The derivative is the limit of the secant slope as `h → 0`:
-
-```text
-f′(x) = lim (h → 0) (f(x + h) − f(x)) / h
+```output
+h= 0.5  true 12.2500  tangent estimate 12.0000
+h= 0.1  true 9.6100  tangent estimate 9.6000
+h=0.01  true 9.0601  tangent estimate 9.0600
 ```
 
-Common ways to write it: `f′(x)`, `df/dx`, or `d/dx f(x)`. The tangent line at `x = a` is `y = f(a) + f′(a)(x − a)`.
+The error, h², shrinks far faster than h.
 
-## A worked example
-
-Take `f(x) = x²` and find the slope at `x = 3`:
-
-```text
-f(3 + h) = 9 + 6h + h²       f(3) = 9
-secant slope = (6h + h²) / h = 6 + h      →  6 as h → 0
-```
-
-So `f′(3) = 6`. In general `f′(x) = 2x`. The tangent line at `x = 3` passes through `(3, 9)` with slope 6: `y = 9 + 6(x − 3) = 6x − 9`.
-
-At `x = 0` the slope is `2 × 0 = 0`: the bottom of the bowl is flat. Negative `x` gives negative slopes: the curve falls to the left of the bottom.
-
-## Reading a derivative
-
-```text
-f′(x) > 0     the function is increasing
-f′(x) < 0     the function is decreasing
-f′(x) = 0     a flat spot: possibly a minimum, maximum or saddle
-```
-
-That last line is why derivatives matter for training: minimising a loss means finding where its derivative is zero.
-
-## Bench
+## Move the point
 
 ```bench
 id: derivative-tangent
-title: From secant to tangent
-fallback: A curve with two points on it; a slider slides the second point toward the first, and the secant line turns into the tangent line as its slope settles on the derivative.
+title: Slide the tangent along a curve
+fallback: Move a point along a curve and watch the secant line become the tangent as the gap h shrinks, with the slope shown.
 ```
 
 **Try this**
 
-1. Slide the second point toward the first and watch the secant slope settle.
-2. Move the point to where the curve is flat. What is the slope?
-3. Try a different function and compare the derivative curve.
-4. Find where the derivative is zero.
+1. Find where the slope is zero.
+2. Find where it is negative.
+3. Shrink h and watch the secant settle.
 
-**What you should notice:** the secant slope approaches one number as the gap shrinks, and it is zero exactly at the flat spots.
+## What the sign tells you
 
-## Where it appears in AI
+| f′(x) | The function is | To reduce it, move |
+| --- | --- | --- |
+| positive | rising | left |
+| negative | falling | right |
+| zero | flat | it may be a minimum, maximum or neither |
 
-* **Gradient descent** steps in the direction the derivative says the loss falls (see [[Gradient Descent]]).
-* **Backpropagation** is derivatives computed layer by layer (see [[Automatic Differentiation]]).
-* **Sensitivity analysis:** how much an output responds to an input.
+That table is **gradient descent** in one dimension: x ← x − η f′(x).
+
+```python
+x = 0.0
+for step in range(1, 26):
+    x -= 0.2 * 2 * (x - 3)          # derivative of (x - 3)^2
+    if step % 5 == 0:
+        print(step, round(x, 5))
+```
+
+```output
+5 2.76672
+10 2.98186
+15 2.99859
+20 2.99989
+25 2.99999
+```
+
+## Estimating it numerically
+
+The **central difference** looks both ways and is much more accurate than the one-sided version.
+
+```python
+from math import exp
+h = 1e-5
+forward = (exp(1 + h) - exp(1)) / h
+central = (exp(1 + h) - exp(1 - h)) / (2 * h)
+print(f"forward error {abs(forward - exp(1)):.1e}   central error {abs(central - exp(1)):.1e}")
+```
+
+```output
+forward error 1.4e-05   central error 5.9e-11
+```
+
+This is how hand-written gradients are checked.
 
 ## Common pitfalls
 
-* **Confusing `f′(a)` with the function value** `f(a)`.
-* **Dividing by zero.** The limit avoids setting `h = 0`.
-* **Assuming a derivative exists everywhere.** Corners have none.
-* **Reading a derivative as "how big"** rather than "how fast changing".
+* A derivative can fail to exist: at a corner or a jump.
+* Zero slope does not mean minimum: x³ is flat at 0 and keeps rising.
+* The derivative describes only the immediate neighbourhood. A large step may leave it far behind.
 
-## Quick check
+## Practise
 
-<details><summary>1. What is the derivative of x² at x = 5?</summary>
-10.
-</details>
-
-<details><summary>2. If f′(x) is negative, what is the function doing?</summary>
-Decreasing.
-</details>
-
-<details><summary>3. What is the slope at the bottom of a smooth bowl?</summary>
-Zero.
+<details><summary>Use the definition to differentiate 3x + 7.</summary>
+(3(x + h) + 7 − 3x − 7)/h = 3.
 </details>
 
 ## Key terms
 
-* **Derivative:** the instantaneous rate of change; the slope of the tangent.
-* **Tangent line:** the line that just touches a curve at a point.
-* **Secant line:** a line through two points of a curve.
-* **Critical point:** a point where the derivative is zero.
-
-## Related
-
-[[Rate of Change]] · [[Limits]] · [[Derivative Rules]] · [[Gradient Descent]] · [[Minima, Maxima and Saddle Points]]
+* **Derivative:** the slope of a function at a point.
+* **Tangent line:** the line that best matches a curve near a point.
+* **Gradient descent:** stepping against the derivative.

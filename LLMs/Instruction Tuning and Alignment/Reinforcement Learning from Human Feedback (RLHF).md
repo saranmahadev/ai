@@ -1,89 +1,98 @@
-A reward model can score any response — but scoring responses isn't the same as producing better ones. RLHF closes that loop: it uses the reward model's scores as a training signal to actually push the policy (the language model being aligned) toward generating higher-scoring responses.
+**RLHF** adjusts the model to produce answers the reward model scores highly, while staying close to where it started.
 
 **You need:** [[Reward Modeling]].
 
-## The question it answers
+![The policy writes answers, the reward model scores them, and the scores update the policy, with a pull towards the reference model.](_figures/rlhf.svg)
 
-"How do you use a reward model's scores to actually change a language model's behavior?" **RLHF** treats the language model as a policy in a reinforcement learning setup: generate candidate responses, score them with the reward model, and update the policy's parameters to make higher-reward responses more likely and lower-reward ones less likely. The simplest version of this update — **REINFORCE**, a basic policy-gradient method — nudges each candidate's probability in proportion to how much its reward exceeds the *average* reward across candidates (the baseline), so above-average candidates get boosted and below-average ones get suppressed.
+## Why not just keep fine-tuning
 
-## Intuition
+Supervised tuning needs someone to write the ideal answer. RLHF only needs a way to **judge** answers, and lets the model find better ones by trying.
 
-Picture rolling several differently-weighted dice, where each face represents a possible response, and getting paid according to how good the response turns out to be. After a round, a policy-gradient update is like filing down the faces that paid worst and building up the faces that paid best — not based on some external rule about which face is which, but purely based on how much better or worse each face did compared to the average payoff that round. Repeat that enough rounds, and the dice drift toward favoring whichever faces keep paying well.
+## The objective
 
-## Definition and notation
+$$\max_\pi\; \mathbb{E}_{y \sim \pi}\big[r(x,y)\big] - \beta\, \mathrm{KL}\big(\pi \,\|\, \pi_{\text{ref}}\big)$$
 
-```text
-policy π gives a probability to each candidate response (via softmax over logits)
-baseline = expected reward under the current policy = Σᵢ π(i) · R(i)
+The second term stops the model wandering into strange text that happens to fool the reward model. The best policy has a closed form:
 
-REINFORCE gradient step, for each candidate i:
-  logit(i) += learning_rate × π(i) × (R(i) − baseline)
+$$\pi^*(y \mid x) \propto \pi_{\text{ref}}(y \mid x)\, e^{r(x,y)/\beta}$$
 
-→ candidates with reward above the baseline get a positive push;
-  candidates below it get a negative push
+## Learn it by trial and error
+
+```python
+import numpy as np
+answers = ["helpful", "vague", "rude", "made up"]
+reference = np.array([0.20, 0.40, 0.10, 0.30])       # the model after supervised fine-tuning
+reward = np.array([2.0, 0.5, -1.0, -0.5])            # what a reward model thinks of each
+beta = 1.0                                           # how strongly to stay near the reference
+
+softmax = lambda z: np.exp(z - z.max()) / np.exp(z - z.max()).sum()
+
+rng = np.random.default_rng(0)
+logits = np.log(reference)
+for step in range(4000):
+    p = softmax(logits)
+    y = rng.choice(4, 64, p=p)                                        # sample answers
+    score = reward[y] - beta * np.log(p[y] / reference[y])            # reward minus the KL cost
+    advantage = score - score.mean()                                  # better or worse than usual?
+    grad = np.zeros(4)
+    for i, a in zip(y, advantage):
+        grad += a * (np.eye(4)[i] - p)
+    logits += 0.05 * grad / 64
+
+print("learned:    ", dict(zip(answers, softmax(logits).round(2).tolist())))
+print("closed form:", dict(zip(answers, softmax(np.log(reference) + reward / beta).round(2).tolist())))
 ```
 
-## A worked example
-
-Four candidate responses with fixed rewards `[0.2, 0.9, 0.4, 0.1]` from a reward model, starting from a uniform policy and taking repeated REINFORCE steps:
-
-```text
-step 0: probabilities  0.250, 0.250, 0.250, 0.250   (uniform)
-step 1: probabilities  0.244, 0.266, 0.250, 0.241
-step 3: probabilities  0.230, 0.302, 0.247, 0.222
-step 5: probabilities  0.214, 0.342, 0.241, 0.203
+```output
+learned:     {'helpful': 0.63, 'vague': 0.28, 'rude': 0.02, 'made up': 0.08}
+closed form: {'helpful': 0.63, 'vague': 0.28, 'rude': 0.02, 'made up': 0.08}
 ```
 
-Candidate B (reward 0.9, the highest) steadily gains probability mass — from 0.250 up to 0.342 after just 5 steps — while every other candidate loses some, in proportion to how far below the average reward they sit. Nothing was told "B is correct"; the policy simply drifted toward whichever candidate the reward model consistently scored highest.
-
-## Bench
+Sampling and updating reaches the formula's answer.
 
 ```bench
 id: rlhf-policy-gradient
-title: Pulling probability toward what the reward model likes
-fallback: Step through policy-gradient updates and watch probability mass shift toward the highest-reward candidate.
+title: Shift towards reward
+fallback: Step the updates and watch probability move to highly rewarded answers.
 ```
 
-**Try this**
+## What β does
 
-1. Step through several updates and track probability for the highest-reward candidate.
-2. Compare how quickly the lowest-reward candidate's probability falls.
-3. Consider what would happen if two candidates had identical, high rewards.
+In the closed form, each answer's original probability is multiplied by e^(r/β). A large β makes that factor close to 1 for everything, so the model barely changes. A small β pushes nearly all probability onto the highest-scoring answer. In the run, "helpful" rises to 0.63 while "vague" keeps 0.28: the model shifts towards better answers without abandoning its starting distribution. An answer the reference never produces stays impossible, whatever its reward.
 
-**What you should notice:** the shift is gradual and proportional — one update doesn't jump straight to favoring the best candidate exclusively; many small, reward-proportional nudges accumulate into the final shift.
+## When the reward is wrong
 
-## Where it appears in AI
+The optimiser trusts the reward completely. Suppose the reward model rates the invented answer highest, for example because it sounds confident.
 
-* **RLHF (using PPO, a more stable policy-gradient variant than plain REINFORCE) was the method behind the first widely-deployed instruction-following LLMs**, applied after SFT to sharpen a model's behavior using a trained reward model.
-* **RLHF training is notoriously more complex and less stable to run than SFT alone**, requiring careful tuning of the reward model, the policy update, and typically a KL-divergence penalty keeping the policy from drifting too far from its SFT starting point.
-* **[[Direct Preference Optimization (DPO)|DPO]] was developed specifically to get a similar effect without RLHF's reinforcement-learning machinery** — no separate reward model, no policy-gradient loop, just a direct loss on preference pairs.
+```python
+flawed = np.array([2.0, 0.5, -1.0, 3.0])          # the reward model now wrongly loves "made up"
+for b in (4.0, 1.0, 0.25):
+    best = softmax(np.log(reference) + flawed / b)
+    print(f"beta {b:4}:", dict(zip(answers, best.round(2).tolist())))
+```
 
-## Common pitfalls
+```output
+beta  4.0: {'helpful': 0.22, 'vague': 0.3, 'rude': 0.05, 'made up': 0.42}
+beta  1.0: {'helpful': 0.18, 'vague': 0.08, 'rude': 0.0, 'made up': 0.73}
+beta 0.25: {'helpful': 0.01, 'vague': 0.0, 'rude': 0.0, 'made up': 0.99}
+```
 
-* **Assuming RLHF directly optimizes for "truth" or "goodness."** It optimizes for whatever the reward model scores highly — see [[Reward Hacking and Sycophancy]] for what happens when that diverges from true quality.
-* **Forgetting the baseline matters.** Without subtracting the expected reward, every candidate's probability would simply increase, with no meaningful comparison between them — the baseline is what makes the update push *relatively* better candidates up and relatively worse ones down.
-* **Expecting one policy-gradient update to produce a large behavior change.** As the worked example shows, each update is a small, proportional nudge; meaningful shifts require many accumulated steps.
+The harder the model is allowed to chase reward, the more it concentrates on the mistake. A larger β limits the damage by keeping the model near where it started, at the price of also limiting the improvement. It does not repair the reward. Compare [[Reward Hacking and Sycophancy]].
 
-## Quick check
+## PPO
 
-<details><summary>1. What does a REINFORCE-style policy-gradient update push a candidate's probability toward, and based on what signal?</summary>
-It pushes probability up for candidates whose reward is above the current expected reward (the baseline), and down for candidates below it — the signal is purely the reward model's score relative to that baseline.
-</details>
+In practice the popular algorithm is [PPO](https://arxiv.org/abs/1707.06347). It adds two safeguards: a **value model** that predicts the expected score (a better baseline than the batch average), and **clipping**, which ignores the gain from moving a probability more than about 20% in one update:
 
-<details><summary>2. In the worked example, why did candidate B's probability rise fastest?</summary>
-Its reward (0.9) was the highest among the four candidates, giving it the largest positive gap above the baseline at every step, and so the largest positive push.
-</details>
+$$L = \mathbb{E}\big[\min\big(\rho A,\; \mathrm{clip}(\rho, 1-\epsilon, 1+\epsilon)\, A\big)\big], \qquad \rho = \frac{\pi_{\text{new}}(y)}{\pi_{\text{old}}(y)}$$
 
-<details><summary>3. What's a key practical difference between RLHF and DPO?</summary>
-RLHF requires a separately trained reward model and a reinforcement-learning policy-gradient loop; DPO optimizes the policy directly from preference pairs, with no separate reward model and no RL loop at all.
+This recipe produced InstructGPT ([Ouyang and others, 2022](https://arxiv.org/abs/2203.02155)).
+
+## Practise
+
+<details><summary>What happens with β near zero?</summary>
+The model concentrates on whatever the reward model likes most, including its mistakes.
 </details>
 
 ## Key terms
 
-* **RLHF:** using a reward model's scores to update a language model's behavior via reinforcement learning.
-* **Policy gradient:** an update rule that shifts a policy's probabilities in proportion to how much a candidate's reward exceeds a baseline.
-* **Baseline:** the expected reward under the current policy, subtracted so updates reflect relative, not absolute, reward.
-
-## Related
-
-[[Reward Modeling]] · [[Direct Preference Optimization (DPO)]] · [[Reward Hacking and Sycophancy]]
+* **Policy:** the language model, seen as choosing actions.

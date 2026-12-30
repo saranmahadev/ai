@@ -1,92 +1,109 @@
-Computers store real numbers in **floating point**: a fixed number of significant binary digits and an exponent. Most decimal fractions, even 0.1, cannot be stored exactly, so every calculation carries tiny rounding errors, and the gap between neighbouring representable numbers grows with the size of the number.
+Computers store real numbers in **floating point**: a fixed number of significant binary digits times a power of two. Almost every real number is rounded, and knowing how explains many strange results.
 
 **You need:** [[Numbers and Their Kinds]], [[Scientific Notation and Scale]] and [[Rounding, Absolute Value and Modulo]].
 
-## The question it answers
+## The layout
 
-"Why does `0.1 + 0.2` not equal `0.3` in code, and how much can I trust a computed number?" Every model weight and activation is a floating-point value, so their limits shape training.
+A number is sign × 1.fraction × 2^exponent. The IEEE 754 standard fixes the sizes:
 
-## Intuition: scientific notation in binary
+| Format | Sign | Exponent | Fraction | About |
+| --- | --- | --- | --- | --- |
+| float64 (Python's float) | 1 | 11 | 52 | 16 digits |
+| float32 | 1 | 8 | 23 | 7 digits |
 
-A floating-point number is `± mantissa × 2^exponent`. The **mantissa** holds a fixed number of significant bits, so precision is *relative*: about the same number of significant digits at every scale, not the same absolute gap.
+## Scientific notation in binary
 
-```text
-float64 ("double"): 53 significant bits ≈ 15–16 decimal digits,  range up to about 1.8 × 10³⁰⁸
-float32 ("float"):  24 significant bits ≈  7 decimal digits,     range up to about 3.4 × 10³⁸
-float16 (half):     11 significant bits ≈  3 decimal digits,     range up to about 65,504
-machine epsilon: the gap just above 1  →  2.2 × 10⁻¹⁶ (float64),  1.2 × 10⁻⁷ (float32)
+Keep a fixed number of significant digits and an exponent, as in 1.2345 × 10³. The computer does the same with binary digits. What does not fit in the digits is rounded away.
+
+## The famous surprise
+
+0.1 in binary repeats forever, as 1/3 does in decimal, so what is stored is only near it.
+
+```python
+from decimal import Decimal
+print(0.1 + 0.2, 0.1 + 0.2 == 0.3)
+print(Decimal(0.1))
 ```
 
-Just as 1/3 cannot be written exactly in decimal (0.3333…), 1/10 cannot be written exactly in binary (0.000110011…), so 0.1 is stored as the nearest representable number.
-
-## The gap grows with the number
-
-Near 1, float64 numbers are about `2.2 × 10⁻¹⁶` apart. Near `10¹⁶` the gap is 2. So adding 1 to `10¹⁶` changes nothing: the exact sum is not representable and rounds back.
-
-## A worked example
-
-```text
-0.1 + 0.2        = 0.30000000000000004      (not exactly 0.3)
-0.1 + 0.2 == 0.3 → false
-10¹⁶ + 1         = 10¹⁶                     (the 1 is lost; spacing there is 2)
-(1e16 + 1) − 1e16 = 0, but 1 + (1e16 − 1e16) = 1     order of operations matters
+```output
+0.30000000000000004 False
+0.1000000000000000055511151231257827021181583404541015625
 ```
 
-Two lessons: **never compare floats with `==`** (use a tolerance such as `abs(a − b) < 1e-9`), and **adding numbers of very different sizes loses the small ones**. Sum a long list from smallest to largest, or use compensated summation, when accuracy matters.
+Compare with a tolerance, not with ==.
 
-Float32 has far fewer digits: in float32, `16,777,217` (2²⁴ + 1) is not representable, so `16,777,216 + 1 = 16,777,216`. That is why training sometimes uses float32 accumulators even when the weights are stored in half precision.
+```python
+import math
+print(math.isclose(0.1 + 0.2, 0.3))
+```
 
-## Bench
+```output
+True
+```
+
+## The gaps grow
+
+![A number line on which the spacing between representable numbers doubles at each power of two.](_figures/spacing.svg)
+
+The same number of digits is spread over each range between powers of two, so the spacing is proportional to the size.
+
+```python
+import numpy as np
+for x in (1.0, 1000.0, 1e8):
+    print(f"near {x:g}: float32 gap {float(np.spacing(np.float32(x))):.3g}   float64 gap {np.spacing(x):.3g}")
+print(np.float32(1e8) + np.float32(1.0) == np.float32(1e8))
+print(np.float32(16_777_216) + np.float32(1))
+```
+
+```output
+near 1: float32 gap 1.19e-07   float64 gap 2.22e-16
+near 1000: float32 gap 6.1e-05   float64 gap 1.14e-13
+near 1e+08: float32 gap 8   float64 gap 1.49e-08
+True
+1.6777216e+07
+```
+
+Above 2²⁴, float32 cannot count by ones. A step counter or a running sum kept in float32 silently stops moving.
 
 ```bench
 id: precision-zoom
 title: How finely can numbers be told apart?
-fallback: A slider picks a magnitude and a precision (float32 or float64); the bench shows the gap between neighbouring numbers there, the relative gap, whether adding 1 changes the number, and the famous 0.1 plus 0.2 example.
+fallback: Choose a size and see the spacing between neighbouring representable numbers there.
 ```
 
-**Try this**
+## Errors add up
 
-1. In float64, slide the magnitude up and watch the gap between neighbours grow.
-2. Find the size where adding 1 stops changing the number.
-3. Switch to float32 and compare.
-4. Read the value stored for 0.1 in each precision.
+In 1991 a Patriot missile battery kept time by counting tenths of a second with a truncated 0.1. After about 100 hours the error was about a third of a second, and it failed to intercept a missile.
 
-**What you should notice:** the *relative* gap stays about constant, the absolute gap grows with the number, and float32 loses 1 far sooner than float64.
+```python
+tenth = int(0.1 * 2 ** 23) / 2 ** 23                  # 0.1 chopped to 23 binary places
+print(f"{(0.1 - tenth) * 100 * 3600 * 10:.3f} seconds after 100 hours")
+```
 
-## Where it appears in AI
+```output
+0.343 seconds after 100 hours
+```
 
-* **Mixed-precision training** stores weights in float16 or bfloat16 to save memory, and accumulates in float32.
-* **Loss and gradient spikes** can come from lost precision.
-* **Reproducibility:** summing in a different order gives slightly different results.
+## Special values
 
-## Common pitfalls
+**inf** for overflow, **nan** for undefined results. nan is not equal even to itself.
 
-* **Comparing floats with `==`.**
-* **Subtracting nearly equal numbers,** which cancels the correct digits (see [[Numerical Stability]]).
-* **Accumulating a huge sum in low precision.**
-* **Assuming decimal fractions are exact.**
+```python
+nan = float("nan")
+print(nan == nan, math.isnan(nan), float("inf") - float("inf"))
+```
 
-## Quick check
+```output
+False True nan
+```
 
-<details><summary>1. Why is 0.1 + 0.2 not exactly 0.3 in code?</summary>
-0.1, 0.2 and 0.3 cannot be stored exactly in binary, and the rounding errors do not cancel.
-</details>
+## Practise
 
-<details><summary>2. How should you compare two floats?</summary>
-Check whether their difference is smaller than a tolerance.
-</details>
-
-<details><summary>3. Which has more precision, float32 or float64?</summary>
-float64.
+<details><summary>Is every integer exact in float64?</summary>
+Only up to 2⁵³ in size.
 </details>
 
 ## Key terms
 
-* **Floating point:** storing a number as mantissa times a power of two.
-* **Machine epsilon:** the gap between 1 and the next representable number.
-* **Precision (float16/32/64):** the number of significant bits.
-* **Rounding error:** the difference between the true value and the stored one.
-
-## Related
-
-[[Scientific Notation and Scale]] · [[Rounding, Absolute Value and Modulo]] · [[Overflow and Underflow]] · [[Numerical Stability]]
+* **Machine epsilon:** the gap between 1 and the next number.
+* **Rounding error:** the difference between a value and its stored form.

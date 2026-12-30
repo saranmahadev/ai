@@ -1,88 +1,157 @@
-A trained network is millions of numbers that produced a correct answer — but *which* numbers mattered, and what pattern was each hidden unit actually responding to? **Feature visualization** is the family of techniques for answering that by looking, directly or indirectly, at what drives a unit's activation or a prediction's outcome.
+What does a unit respond to? Which pixels drove a decision? Gradients with respect to the **input** give first answers, to be read with care.
 
 **You need:** [[Filters, Feature Maps and Channels]] and [[The Artificial Neuron and Activation Functions]].
 
-## The question it answers
+## A network to look inside
 
-"The network works — but what did it actually learn to look for?" Several different, complementary ways exist to find out: looking at a filter's own weights directly, finding the input that most excites a given unit, or measuring how sensitive the output is to each input pixel.
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+digits = load_digits()
+X, y = digits.data / 16.0, digits.target
+rng = np.random.default_rng(0)
+order = rng.permutation(len(y))
+tr, te = order[:1200], order[1200:]
 
-## Intuition: three different questions about the same network
+class Net:
+    """A small ReLU network trained with Adam. `linear` lists hidden layers that skip the ReLU."""
+    def __init__(self, sizes, seed=0, linear=()):
+        r = np.random.default_rng(seed)
+        self.W = [r.normal(0, np.sqrt(2 / a), (a, b)) for a, b in zip(sizes, sizes[1:])]
+        self.B = [np.zeros(b) for b in sizes[1:]]
+        self.linear, self.state, self.t = set(linear) | {len(self.W) - 1}, {}, 0
 
-**Looking at filter weights directly** works for the very first layer of a CNN — its filters act straight on raw pixels, so their weights can themselves be drawn as little image patches, often resembling edge or colour detectors. **Activation maximization** asks a different question: starting from a blank or random image, nudge it (by gradient ascent, the same optimisation machinery as training, but on the *input* instead of the weights) toward whatever makes a chosen unit fire as strongly as possible. **Saliency** asks yet another question, at the level of one specific prediction: how much would the output change if this particular pixel moved slightly? — directly measurable as the gradient of the output with respect to that input pixel.
+    def forward(self, x):
+        self.hs = [x]
+        for i, (W, B) in enumerate(zip(self.W, self.B)):
+            z = self.hs[-1] @ W + B
+            self.hs.append(z if i in self.linear else np.maximum(z, 0))
+        return self.hs[-1]
 
-## Definitions
+    def step(self, d, lr=0.003, frozen=0):               # d is the loss gradient at the output
+        self.t += 1
+        for i in range(len(self.W) - 1, -1, -1):
+            grads = (self.hs[i].T @ d, d.sum(0))
+            if i:
+                d = d @ self.W[i].T
+                if i - 1 not in self.linear:
+                    d = d * (self.hs[i] > 0)
+            if i < frozen:
+                continue
+            for j, (p, g) in enumerate(zip((self.W[i], self.B[i]), grads)):
+                m, v = self.state.get((i, j), (0, 0))
+                m, v = 0.9 * m + 0.1 * g, 0.999 * v + 0.001 * g * g
+                self.state[i, j] = (m, v)
+                p -= lr * (m / (1 - 0.9 ** self.t)) / (np.sqrt(v / (1 - 0.999 ** self.t)) + 1e-8)
 
-```text
-saliency(pixel) ≈ ∂(output probability) / ∂(that pixel's value)
+def softmax(z):
+    e = np.exp(z - z.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
 
-estimated numerically:  saliency ≈ [predict(image + ε at that pixel) − predict(image)] / ε
+def fit_classifier(net, x, t, steps, lr=0.003, frozen=0):
+    for _ in range(steps):
+        rows = rng.integers(0, len(t), 32)
+        p = softmax(net.forward(x[rows]))
+        p[np.arange(32), t[rows]] -= 1
+        net.step(p / 32, lr, frozen)
+
+net = Net([64, 32, 10])
+fit_classifier(net, X[tr], y[tr], 2000)
+print(f"test accuracy {np.mean(net.forward(X[te]).argmax(1) == y[te]):.3f}")
+
+def show(v):
+    scale = np.abs(v).max()
+    for row in v.reshape(8, 8):
+        print("".join(" .:+#"[min(4, int(max(0, x) / scale * 5))] * 2 for x in row))
+
+def input_gradient(x, unit, layer=2):
+    net.forward(x[None])
+    d = np.eye(net.hs[layer].shape[1])[unit][None]
+    for i in range(layer - 1, -1, -1):
+        if i < 1:
+            return (d @ net.W[0].T)[0]
+        d = (d @ net.W[i].T) * (net.hs[i] > 0)
 ```
 
-A large positive saliency at a pixel means nudging it up would increase the predicted probability; a large negative saliency means the opposite; a saliency near zero means that pixel barely matters to this particular prediction.
-
-## A worked example
-
-Using [[Image Classification End to End|the toy CNN pipeline]]'s "corner" image and its class-0 probability (0.7311), nudge each pixel up slightly and measure the resulting change:
-
-```text
-saliency map (class-0 probability's sensitivity to each pixel):
-
--0.177   0.177   0.177  -0.177
--0.197   0.118   0.196  -0.118
--0.197   0.118   0.196  -0.118
--0.020  -0.059   0.020   0.059
+```output
+test accuracy 0.980
 ```
 
-The third column's pixels have the strongest *positive* saliency (around 0.18–0.20) — nudging any of them up would most increase the predicted probability — which lines up exactly with that example's convolution kernel, whose rightmost column carries weight `+1`.
+## Turning training around
 
-## Bench
+Training holds the input fixed and adjusts weights to reduce the loss. Here the weights are held fixed and the **input** is adjusted, or examined, to see what raises a score.
 
-```bench
-id: saliency-map
-title: Which pixels matter to this prediction?
-fallback: The toy CNN pipeline's prediction on an image, with a saliency map computed pixel by pixel showing how much nudging each one would change the predicted probability.
+## Saliency
+
+The gradient of the score for class 3 with respect to each pixel, for one image of a 3:
+
+```python
+x = X[te][y[te] == 3][0]
+show(x)
+print("--- pixels that would raise the score for '3'")
+show(input_gradient(x, 3))
 ```
 
-**Try this**
+```output
+    ++######
+  ..##::::##..
+        ++##
+      ..##::
+      ::##..
+        ##++
+    ....####
+    ######..
+--- pixels that would raise the score for '3'
+      ..::
+    ..    ..::
+        ::
+      ..::
+      ....
+          ++++
+            ::
+  ..  ..  ..
+```
 
-1. Compare the saliency map to the convolution kernel used in the pipeline and see where they line up.
-2. Switch to a different toy image and see which pixels become most (and least) influential.
-3. Flip a strongly negative-saliency pixel and watch the predicted probability actually move in the direction saliency predicted.
+## Activation maximisation
 
-**What you should notice:** saliency is a *local* measure — it describes sensitivity around the current input, not a global statement about what the class "looks like" in general; different images can have very different saliency maps even for the same trained model.
+Start from grey and climb the gradient to find an input the unit loves:
 
-## Where it appears in AI
+```python
+img = np.full(64, 0.5)
+for _ in range(100):
+    img = np.clip(img + 0.1 * input_gradient(img, 0) - 0.01 * (img - 0.5), 0, 1)
+print("what class '0' likes:")
+show(img)
+```
 
-* **Grad-CAM and similar methods**, not covered in full detail here, extend saliency-style ideas to highlight entire regions of an image rather than individual pixels, often more interpretable for real photographs.
-* **Debugging misbehaving models** often starts with a saliency map: if a classifier is attending to background pixels rather than the actual object, that is visible evidence something is wrong.
-* **Interpretability research broadly** (see [[Interpretability and Attribution]]) builds on exactly this family of techniques, applied at a larger scale and with more rigor than a single toy example.
+```output
+what class '0' likes:
+  ########    ##
+##..########  ##
+    ####  ####
+  ####    ####
+######      ..
+    ##    ####::
+    ########::
+    ####::  ##
+```
 
-## Common pitfalls
+## Reading the pictures
 
-* **Treating a saliency map as a complete explanation.** It shows local sensitivity, not the full reasoning behind a prediction, and can sometimes be noisy or misleading on its own.
-* **Confusing saliency (about one specific input) with activation maximization (about one unit, independent of any specific real input).** They answer related but different questions.
-* **Forgetting saliency depends on the exact input.** The same unit or model can show a very different saliency pattern on a different image.
+The first grid shows the digit given. The second shows where adding or removing ink would raise the score for "3", which is not the same as the pixels the network "looked at". The invented "0" is a ragged ring: recognisably related, and nothing like a real digit, because nothing told the search to stay realistic.
 
-## Quick check
+## Caution
 
-<details><summary>1. What does a large positive saliency value at a pixel mean?</summary>
-Increasing that pixel's value would increase the predicted probability for the class being examined.
-</details>
+* Without constraints, such images are often noise-like; good visualisations need regularisation ([Olah and others, 2017](https://distill.pub/2017/feature-visualization/)).
+* Some saliency methods produce nearly the same picture for a trained and a **random** network. Test for that ([Adebayo and others, 2018](https://arxiv.org/abs/1810.03292)).
+* A plausible picture is not a proof of how the model decides.
 
-<details><summary>2. How does activation maximization differ from saliency?</summary>
-Activation maximization starts from a blank or random image and optimises the image itself to maximise a unit's activation; saliency measures sensitivity around one specific, already-existing input.
-</details>
+## Practise
 
-<details><summary>3. In the worked example, why do the third column's pixels have the highest positive saliency?</summary>
-The convolution kernel used in the pipeline weights that column by +1, so increasing those pixels most directly increases the class-0 score.
+<details><summary>How would you sanity-check a saliency map?</summary>
+Randomise the weights: the map should change completely.
 </details>
 
 ## Key terms
 
-* **Saliency map:** a per-pixel measure of how sensitive a prediction is to small changes in that pixel.
-* **Activation maximization:** optimising an input (rather than weights) to maximise a chosen unit's activation.
-* **Filter visualization:** directly viewing a layer's filter weights as image patches, most interpretable at the first layer.
-
-## Related
-
-[[Filters, Feature Maps and Channels]] · [[The Artificial Neuron and Activation Functions]] · [[Image Classification End to End]] · [[Interpretability and Attribution]]
+* **Saliency:** how sensitive an output is to each input value.

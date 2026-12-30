@@ -1,92 +1,144 @@
-[[Self-Supervised Learning]] can invent a pretext task besides "fill in the missing piece." **Contrastive learning** instead asks: given an **anchor** and several candidates, which one is really just another view of the same thing? Train embeddings to pull a true matching pair close together and push everything else apart, and the resulting geometry tends to capture real similarity structure — with no labels at all.
+**Contrastive learning** pulls two views of the same example together and pushes other examples away. No labels are needed.
 
 **You need:** [[Self-Supervised Learning]] and [[Embeddings and Similarity Search]].
 
-## The question it answers
+## Why push apart
 
-"Masked prediction isn't the only way to learn without labels — can a model instead learn directly from 'these two things are related, this other thing isn't'?" Yes: generate related pairs automatically (two different augmented crops of the same photo, say), treat everything else in a batch as unrelated, and train embeddings to reflect exactly that structure.
+Pulling two views together is easy to satisfy by mapping everything to one point. The other examples in the denominator prevent that: the positive must be closer to the anchor than all of them.
 
-## Intuition: a lineup, not a fill-in-the-blank
+## The loss
 
-Instead of hiding part of an input and guessing it, contrastive learning sets up a lineup: here is an anchor, here is its true match (a different crop, or augmentation, of the *same* underlying image), and here are several decoys (crops from *other* images). The model's job is to pick the true match out of the lineup — and it can only get consistently good at that by learning an embedding space where genuinely related things really do sit close together.
+For an anchor with its positive among a batch of others, with cosine similarity s and temperature τ (**InfoNCE**):
 
-## Definitions
-
-```text
-anchor a, positive p (same source as a), negatives n₁, …, n_k (different sources)
-
-similarity(x, y) = cosine similarity of their embeddings
-score_i = similarity(a, candidate_i) / τ        (τ = temperature, a scaling constant)
-
-P(positive | anchor) = softmax over all candidates' scores, read off at the positive's position
-loss = −log P(positive | anchor)                (InfoNCE loss, in essence)
-```
-
-A lower temperature `τ` makes the softmax sharper — it punishes a near-miss on the positive more heavily, pushing training harder toward separating the true match from everything else.
-
-## A worked example
-
-2D (unit-normalized) embeddings: anchor `a`, a positive `p` (meant to represent another view of the same source), and three negatives, with temperature `τ = 0.5`:
-
-```text
-cosine similarity, divided by τ:    positive = 1.988     negative₁ = −2.000
-                                     negative₂ = 0.000     negative₃ = −1.414
-
-softmax →  P(positive) = 0.8411,  P(neg₁) = 0.0156,  P(neg₂) = 0.1152,  P(neg₃) = 0.0280
-
-contrastive loss = −log(0.8411) ≈ 0.173
-```
-
-The positive, being genuinely close to the anchor, gets the overwhelming majority of the probability (84%) — and the loss is small precisely because the model is already doing a good job distinguishing it from the three negatives. A model whose embeddings didn't yet separate the positive from the negatives well would show a much higher loss here.
-
-## Bench
+$$L = -\ln\frac{e^{s(a,p)/\tau}}{\sum_{k} e^{s(a,k)/\tau}}$$
 
 ```bench
 id: contrastive-lineup
-title: Picking the true match out of a lineup
-fallback: An anchor, a positive and several negative embeddings in 2D. Move any point and watch the similarity scores, softmax probabilities and the resulting contrastive loss update.
+title: Pull the pair together
+fallback: Move embeddings and change the temperature and watch the contrastive loss.
 ```
 
-**Try this**
+## It works
 
-1. Move the positive closer to the anchor and watch the loss fall.
-2. Move one negative very close to the anchor instead and watch the loss rise, even with the positive unchanged.
-3. Lower the temperature and see how much more sharply the probabilities concentrate on whichever candidate is closest.
+Two views of a digit: different positions, brightness and noise. Train without labels, then give a linear classifier only 50.
 
-**What you should notice:** the loss cares about *relative* closeness, not absolute distance — a positive that is close to the anchor but has a negative almost as close still produces a meaningfully higher loss than a positive that clearly stands out.
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+digits = load_digits()
+X, y = digits.data / 16.0, digits.target
+rng = np.random.default_rng(0)
+order = rng.permutation(len(y))
+tr, te = order[:1200], order[1200:]
 
-## Where it appears in AI
+class Net:
+    """A small ReLU network trained with Adam. `linear` lists hidden layers that skip the ReLU."""
+    def __init__(self, sizes, seed=0, linear=()):
+        r = np.random.default_rng(seed)
+        self.W = [r.normal(0, np.sqrt(2 / a), (a, b)) for a, b in zip(sizes, sizes[1:])]
+        self.B = [np.zeros(b) for b in sizes[1:]]
+        self.linear, self.state, self.t = set(linear) | {len(self.W) - 1}, {}, 0
 
-* **SimCLR and similar vision methods** generate positive pairs by applying two different random augmentations (crop, colour jitter, flip) to the same image, treating every other image in the batch as a negative.
-* **CLIP-style models** apply the same contrastive principle across *different modalities* — pulling an image and its matching caption's embeddings together, pushing mismatched image-caption pairs apart.
-* **The choice of negatives matters a great deal in practice**: "hard" negatives (similar but genuinely different) teach the model more than negatives that were already obviously dissimilar.
+    def forward(self, x):
+        self.hs = [x]
+        for i, (W, B) in enumerate(zip(self.W, self.B)):
+            z = self.hs[-1] @ W + B
+            self.hs.append(z if i in self.linear else np.maximum(z, 0))
+        return self.hs[-1]
 
-## Common pitfalls
+    def step(self, d, lr=0.003, frozen=0):               # d is the loss gradient at the output
+        self.t += 1
+        for i in range(len(self.W) - 1, -1, -1):
+            grads = (self.hs[i].T @ d, d.sum(0))
+            if i:
+                d = d @ self.W[i].T
+                if i - 1 not in self.linear:
+                    d = d * (self.hs[i] > 0)
+            if i < frozen:
+                continue
+            for j, (p, g) in enumerate(zip((self.W[i], self.B[i]), grads)):
+                m, v = self.state.get((i, j), (0, 0))
+                m, v = 0.9 * m + 0.1 * g, 0.999 * v + 0.001 * g * g
+                self.state[i, j] = (m, v)
+                p -= lr * (m / (1 - 0.9 ** self.t)) / (np.sqrt(v / (1 - 0.999 ** self.t)) + 1e-8)
 
-* **Forgetting the loss is relative, not absolute.** A positive's raw similarity score alone doesn't determine the loss; how it compares to the negatives in the same batch does.
-* **Using too small a batch (too few negatives).** Contrastive learning's negatives come from the batch itself in most implementations, so a small batch gives a much easier (and less informative) task.
-* **Picking an augmentation strategy that destroys the thing you actually want the model to learn.** If augmentations are too aggressive, "same source" pairs may no longer share the structure you intended to teach.
+def softmax(z):
+    e = np.exp(z - z.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
 
-## Quick check
+def fit_classifier(net, x, t, steps, lr=0.003, frozen=0):
+    for _ in range(steps):
+        rows = rng.integers(0, len(t), 32)
+        p = softmax(net.forward(x[rows]))
+        p[np.arange(32), t[rows]] -= 1
+        net.step(p / 32, lr, frozen)
 
-<details><summary>1. What makes a pair "positive" in contrastive learning, typically?</summary>
-Both members come from the same original source (such as two different augmented views of the same image), generated automatically with no human labelling.
-</details>
+def place(images, seed):
+    """Put each 8×8 digit at a random position on a 12×12 canvas."""
+    r = np.random.default_rng(seed)
+    out = np.zeros((len(images), 12, 12))
+    for canvas, image in zip(out, images):
+        i, j = r.integers(0, 5, 2)
+        canvas[i:i + 8, j:j + 8] = image.reshape(8, 8)
+    return out.reshape(len(images), 144)
 
-<details><summary>2. What does lowering the temperature τ do to the softmax probabilities?</summary>
-It sharpens them, concentrating probability more heavily on whichever candidate has the highest similarity score.
-</details>
+from sklearn.linear_model import LogisticRegression
 
-<details><summary>3. In the worked example, why is the loss low even though negative₂'s score isn't very negative?</summary>
-The positive's score (1.988) is still comfortably the highest, so it captures the large majority of the softmax probability regardless of how the negatives compare to each other.
+def views(images):
+    out = np.zeros((len(images), 12, 12))
+    for canvas, image in zip(out, images):
+        i, j = rng.integers(0, 5, 2)
+        canvas[i:i + 8, j:j + 8] = image.reshape(8, 8) * rng.uniform(0.6, 1.0)
+    return (out + rng.normal(0, 0.1, out.shape)).reshape(len(images), 144)
+
+net, B, tau = Net([144, 256, 128, 32]), 128, 0.2
+pair = (np.arange(2 * B) + B) % (2 * B)                  # where each view's partner sits
+for _ in range(2000):
+    rows = rng.choice(tr, B, replace=False)
+    z = net.forward(np.concatenate([views(X[rows]), views(X[rows])]))
+    norm = np.linalg.norm(z, axis=1, keepdims=True)
+    u = z / norm
+    S = u @ u.T / tau
+    np.fill_diagonal(S, -1e9)
+    G = softmax(S)
+    G[np.arange(2 * B), pair] -= 1
+    du = (G + G.T) @ u / (2 * B * tau)
+    net.step((du - u * np.sum(du * u, axis=1, keepdims=True)) / norm, 0.002)
+
+def features(a):
+    net.forward(a)
+    return net.hs[-2]                                    # the layer before the 32-d output
+
+test_x = place(X[te], 5)
+few = np.random.default_rng(0).choice(tr, 50, replace=False)
+for name, f in (("raw pixels", lambda a: a), ("contrastive features", features)):
+    clf = LogisticRegression(max_iter=3000).fit(f(place(X[few], 11)), y[few])
+    print(f"{name:21} accuracy {clf.score(f(test_x), y[te]):.2f}")
+```
+
+```output
+raw pixels            accuracy 0.24
+contrastive features  accuracy 0.70
+```
+
+Learning that position and noise do not matter, without a single label, is worth a great deal.
+
+## Reading the two accuracies
+
+With only 50 labels, raw pixels give 0.24 and the learned features 0.70. The labels were the same. The difference is what was learned beforehand from unlabelled views: which changes to ignore.
+
+## Ingredients that matter
+
+* **Augmentations** define what is ignored ([SimCLR, 2020](https://arxiv.org/abs/2002.05709)).
+* **Many negatives:** large batches or a stored queue ([MoCo, 2019](https://arxiv.org/abs/1911.05722)).
+* **Temperature:** small values focus on the hardest negatives.
+
+## Practise
+
+<details><summary>What if colour jitter is an augmentation and the task is telling ripe from unripe fruit?</summary>
+The features learn to ignore exactly what is needed.
 </details>
 
 ## Key terms
 
-* **Anchor, positive, negative:** the reference example, its true match, and unrelated distractor examples in a contrastive training batch.
-* **Temperature (τ):** a scaling constant controlling how sharply the softmax concentrates on the closest candidate.
-* **InfoNCE loss:** the standard contrastive loss, a softmax cross-entropy over similarity scores against one true positive.
-
-## Related
-
-[[Self-Supervised Learning]] · [[Embeddings and Similarity Search]] · [[What Deep Networks Learn]] · [[Data Augmentation]]
+* **Positive pair:** two views of the same example.

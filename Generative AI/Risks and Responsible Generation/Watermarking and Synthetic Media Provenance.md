@@ -1,89 +1,76 @@
-Detecting memorized training content means comparing a model's behavior against something it saw before. Telling generated content apart from real content is a related but different problem, and one a model's creator can actually engineer a solution for: deliberately biasing generation in a way invisible to a reader but detectable by anyone who knows the rule.
+How can anyone tell that something was generated? Two approaches: hide a **signal** in the output, or attach a signed **record** of its origin.
 
 **You need:** [[Memorization and Training Data Leakage]].
 
-## The question it answers
+## How detection works
 
-"How can generated text be marked as machine-generated without visibly changing how it reads?" A **green-list watermark** biases which tokens a model is likely to choose, using a rule invisible to a casual reader: the *previous* token deterministically seeds a pseudorandom split of the vocabulary into a "green" list (some fraction, γ) and the rest. Nudging the model to prefer green-list tokens, even slightly, produces text with a green-token fraction well above what random chance would produce — detectable by anyone who knows the seeding rule, without needing to see how the text was generated.
+Without the watermark, about half of the words would fall in the green half by chance. The detector counts green words and asks how unlikely that count is. No model is needed, only the key.
 
-## Intuition
+## A text watermark
 
-Imagine a secret rule: "whichever word was just said determines a specific, unpredictable-looking half of the dictionary that's temporarily 'preferred.'" Write normally while slightly favoring that preferred half whenever you have a free choice, and the result still reads completely naturally — nothing about any individual sentence looks unusual. But someone who knows the rule can walk through your text afterward, recompute which half was "preferred" at every point, and check: did you use far more preferred-list words than pure chance would predict? If yes, that's the watermark, detected with no need to have watched you write it.
+Use the previous word to split the vocabulary into a "green" and a "red" half, and nudge generation towards green ([Kirchenbauer and others, 2023](https://arxiv.org/abs/2301.10226)):
 
-## Definition and notation
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+V = 1000
+green = rng.random((V, V)) < 0.5                    # which next words are green, for each previous word
 
-```text
-green-list rule: previous token's id seeds a pseudorandom split of the
-  vocabulary into a green set (fraction γ) and a red set (fraction 1−γ)
+def generate(length, strength):
+    out = [0]
+    for _ in range(length):
+        scores = rng.normal(0, 1.5, V) + strength * green[out[-1]]
+        p = np.exp(scores - scores.max())
+        out.append(int(rng.choice(V, p=p / p.sum())))
+    return out
 
-generation: bias every green-list token's logit upward by δ before choosing
-detection: recompute the green list at every position; measure the
-  fraction of generated tokens that landed in their own green list
-  → near γ under no watermark; well above γ if the bias was applied
+def z_score(tokens):
+    n = len(tokens) - 1
+    hits = sum(green[a, b] for a, b in zip(tokens, tokens[1:]))
+    return (hits - 0.5 * n) / (0.25 * n) ** 0.5
+
+for strength in (0, 2):
+    for length in (20, 200):
+        print(f"strength {strength}, {length:3} words: z = {z_score(generate(length, strength)):5.1f}")
 ```
 
-## A worked example
-
-200 toy tokens generated two ways — with and without the green-list bias (δ=4, γ=0.5, so about half the vocabulary is "green" at any position) — then checked against the exact same green-list rule used during generation:
-
-```text
-unwatermarked generation:  49.2% of tokens land in their own green list
-  (matches the ~50% expected by pure chance, with no bias applied)
-
-watermarked generation:    100.0% of tokens land in their own green list
-  (far beyond chance — unmistakable evidence of the bias)
+```output
+strength 0,  20 words: z =  -0.9
+strength 0, 200 words: z =   0.3
+strength 2,  20 words: z =   3.1
+strength 2, 200 words: z =  10.3
 ```
 
-With no bias, the green-token fraction sits right where random chance predicts (about 50%, since half the vocabulary is green at any step). With the bias applied, every single token in this run happened to land in the green list — a result pure chance would essentially never produce, making the watermark trivially detectable by anyone running the same green-list rule over the text.
-
-## Bench
+A large z means "far more green words than chance". It needs enough text, and only the key holder can test it.
 
 ```bench
 id: watermark-detect
-title: A hidden bias that's easy to detect, if you know the rule
-fallback: Toggle a watermark bias on and off and watch how much the green-token fraction departs from the chance level.
+title: Find the signal
+fallback: Change the watermark strength and length and see the detection score.
 ```
 
-**Try this**
+## Reading the z values
 
-1. Turn the watermark off and check the green-token fraction sits near 50%.
-2. Turn it on and watch the fraction shoot up.
-3. Lower the bias strength (δ) and see how weak the watermark can get before the fraction drops back toward chance.
+With strength 0 the values stay near 0. With the watermark, 20 words give z = 3.1, already unusual, and 200 words give 10.3, practically impossible by chance. Stronger nudging is easier to detect and bends the text more. Text with little choice in it, such as code or quotations, can carry little signal.
 
-**What you should notice:** detection doesn't require seeing the generation process at all — it only requires recomputing the same green-list rule over the finished text and checking whether the green fraction is implausibly high to have occurred by chance.
+## Limits
 
-## Where it appears in AI
+Paraphrasing or translating weakens or removes it, and unmarked models exist. **Not detecting** a watermark proves nothing. Detectors that guess from style alone make many false accusations and should not be used to judge people.
 
-* **This is a real, deployed technique (closely following Kirchenbauer et al., 2023)**, used by some LLM providers specifically to let anyone with the detection rule check whether a piece of text came from their model.
-* **Robustness is the open challenge**: paraphrasing, translation, or heavy editing of watermarked text can wash out the green-list signal, since those operations change which tokens actually appear.
-* **It's a fundamentally different approach from [[Copyright and Training Data Provenance|overlap detection]]**: overlap detection looks for evidence a specific training example was reproduced; watermarking is a deliberate signal engineered in at generation time, present whether or not any training data is involved at all.
+## Signed provenance
 
-## Common pitfalls
+[C2PA Content Credentials](https://c2pa.org) attach a signed history to a file. It can be stripped, but cannot be altered without detection.
 
-* **Assuming a watermark is visible or changes the text's readability.** The entire point is that it doesn't — the bias operates purely at the level of which plausible-but-arbitrary token choice gets made, not on content or style.
-* **Expecting watermark detection to work without the exact seeding rule.** Detection requires recomputing the same green-list function used during generation; without knowing that rule, the bias is statistically invisible.
-* **Treating watermarking as unbreakable.** A sufficiently aggressive rewrite can degrade or destroy the signal, since the watermark lives in specific token choices that a rewrite can simply replace.
+## The law
 
-## Quick check
+In the EU, the AI Act's transparency duties for AI-generated content apply from 2 August 2026, including marking outputs in a machine-readable way.
 
-<details><summary>1. What determines whether a given token counts as "green" at a particular position?</summary>
-The token immediately before it — that previous token deterministically seeds a pseudorandom split of the vocabulary into a green set and a red set.
-</details>
+## Practise
 
-<details><summary>2. In the worked example, why was 49.2% (unwatermarked) not considered suspicious, while 100.0% (watermarked) clearly was?</summary>
-49.2% sits right at the chance level expected when half the vocabulary is green and no bias is applied; 100.0% is so far beyond what chance alone would produce that it's essentially impossible without a deliberate bias toward green tokens.
-</details>
-
-<details><summary>3. How does watermark detection differ from overlap-based provenance detection?</summary>
-Watermark detection recomputes a known rule over the text and checks for a statistical excess of green tokens, requiring no access to any training data; overlap detection instead compares the text directly against a specific reference corpus to find verbatim matches.
+<details><summary>An image has no credential. Is it fake?</summary>
+Unknown. Most authentic images have none.
 </details>
 
 ## Key terms
 
-* **Watermark (green-list):** a deliberate, invisible bias toward a pseudorandomly chosen subset of tokens, detectable by recomputing the same rule.
-* **Green list:** the pseudorandomly selected subset of the vocabulary favored at a given generation step.
-* **Detection:** checking a piece of text for an implausibly high fraction of green-list tokens under the known seeding rule.
-
-## Related
-
-[[Memorization and Training Data Leakage]] · [[Copyright and Training Data Provenance]] · [[Content Safety and Red-Teaming]]
+* **Watermark:** a hidden statistical signal in generated content.

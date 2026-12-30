@@ -1,98 +1,87 @@
-When there are many features and little data, a linear model can fit noise with huge, contradictory weights. **Regularisation** adds a penalty on the weights so the model prefers small ones. **Ridge** penalises the sum of squared weights and shrinks everything smoothly; **lasso** penalises the sum of absolute weights and pushes some weights exactly to zero, selecting features.
+With many features and little data, a linear model can fit noise with large weights. **Regularisation** charges for weight size.
 
 **You need:** [[Logistic Regression as a Classifier]], [[Regularization as a Constraint]] and [[The Curse of Dimensionality]].
 
-## The question it answers
+## A budget on the weights
 
-"How do I stop a flexible model from chasing noise?" By making large weights expensive, you accept a little more error on the training data in exchange for a steadier model on new data.
+Regularisation says: fit the data, but every unit of weight costs something. A weight is kept large only if it earns its price.
 
-## Intuition: a budget on the weights
+## The two penalties
 
-Without a penalty, the model may give one feature a huge positive weight and a correlated feature a huge negative one, cancelling on the training data but exploding on new data. A penalty is a budget: every unit of weight costs something, so weights are spent only where they clearly reduce error.
+$$\text{ridge: } \|Xw - y\|^2 + \lambda\|w\|_2^2 \qquad \text{lasso: } \|Xw - y\|^2 + \lambda\|w\|_1$$
 
-## Definitions
+Ridge has a formula, w = (XᵀX + λI)⁻¹Xᵀy. Lasso has a kink at zero and no formula, but one weight at a time is easy: **soft-threshold** it.
 
-```text
-ridge   minimise  Σ (ŷ − y)² + λ · Σ wⱼ²       shrinks all weights, rarely to exactly 0
-lasso   minimise  Σ (ŷ − y)² + λ · Σ |wⱼ|      sets some weights exactly to 0
-λ       the penalty strength: 0 = no penalty, large = weights forced toward 0
+![A circular constraint region is touched away from the axes; a diamond is touched at a corner, where one weight is zero.](_figures/shapes.svg)
+
+The diamond's corners lie on the axes, which is why lasso produces exact zeros.
+
+## Both, from scratch
+
+20 features, 3 of which matter, 30 examples.
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+def data(n):
+    X = rng.normal(size=(n, 20))
+    true = np.zeros(20); true[:3] = [3, -2, 1.5]
+    return X, X @ true + rng.normal(0, 2, n)
+(X, y), (T, t) = data(30), data(2000)
+
+def ridge(lam):
+    return np.linalg.solve(X.T @ X + lam * np.eye(20), X.T @ y)
+
+def lasso(lam, sweeps=500):
+    w = np.zeros(20)
+    for _ in range(sweeps):
+        for j in range(20):
+            rho = X[:, j] @ (y - X @ w + X[:, j] * w[j])     # what feature j could explain
+            w[j] = np.sign(rho) * max(abs(rho) - lam / 2, 0) / (X[:, j] @ X[:, j])
+    return w
+
+def show(name, w):
+    print(f"{name:12} test RMSE {np.sqrt(np.mean((T @ w - t) ** 2)):.2f}  nonzero {np.sum(np.abs(w) > 1e-8):2}  first three {np.round(w[:3], 2)}")
+
+show("none", ridge(0))
+for lam in (1, 10):
+    show(f"ridge {lam}", ridge(lam))
+for lam in (10, 40, 150):
+    show(f"lasso {lam}", lasso(lam))
 ```
 
-Standardise features first ([[Scaling and Normalisation]]) so the penalty treats them fairly, and do not penalise the intercept. Choose `λ` on validation data. The geometric picture: the constraint region is a circle for ridge and a diamond for lasso, and the diamond's corners lie on the axes, where a weight is zero.
-
-## A worked example
-
-One feature, no intercept, points `x = (1, 2, 3)`, `y = (2, 4, 6)`. The unpenalised weight is `Σxy / Σx² = 28 / 14 = 2`.
-
-```text
-ridge:  w = Σxy / (Σx² + λ)
-        λ = 0 → 2.00     λ = 7 → 28/21 = 1.33     λ = 14 → 28/28 = 1.00
-lasso:  w = max(Σxy − λ, 0) / Σx²      (for this one-feature case)
-        λ = 0 → 2.00     λ = 14 → 14/14 = 1.00    λ = 28 → 0
+```output
+none         test RMSE 3.65  nonzero 20  first three [ 2.35 -2.58  2.69]
+ridge 1      test RMSE 3.26  nonzero 20  first three [ 2.04 -2.39  2.22]
+ridge 10     test RMSE 3.11  nonzero 20  first three [ 1.15 -1.47  1.02]
+lasso 10     test RMSE 2.63  nonzero 13  first three [ 1.95 -2.29  1.71]
+lasso 40     test RMSE 2.89  nonzero  5  first three [ 1.27 -1.46  0.43]
+lasso 150    test RMSE 4.39  nonzero  0  first three [ 0. -0.  0.]
 ```
 
-Ridge shrinks the weight smoothly and never reaches zero; lasso subtracts a fixed amount and hits exactly zero once the penalty exceeds the evidence. With eight features (three real, five pure noise) and 24 training points, the bench's error on 400 new points is:
-
-```text
-no penalty:           error 2.82, 8 features used
-ridge, strength 0.3:  error 2.76, 8 features used (all weights shrunk)
-lasso, strength 0.3:  error 2.70, 6 features used
-lasso, strength 0.6:  error 2.94, 3 features used
-```
-
-A little penalty helps; too much removes real signal and the error climbs.
-
-## Bench
+A moderate penalty helps a great deal; too large a one removes real signal. Lasso finds a small set, which may include a few noise features.
 
 ```bench
 id: ridge-lasso-path
-title: Coefficient paths, ridge and lasso
-fallback: Eight features, three of which matter, are fitted with a ridge or lasso penalty; coefficient paths show each weight as the penalty grows, and readouts give the number of features kept and the error on new data.
+title: Watch the weights shrink
+fallback: Raise the penalty strength and watch ridge shrink weights and lasso zero them.
 ```
 
-**Try this**
+## Reading the rows
 
-1. With ridge, slide the penalty up and watch every weight shrink together.
-2. Switch to lasso and watch weights drop to zero one at a time.
-3. Find the penalty that gives the lowest error on new data.
-4. Push the penalty too high and see the error rise.
+With no penalty the test error is 3.65. Ridge shrinks all 20 weights and reaches 3.11. Lasso at 10 keeps 13 and reaches 2.63, better here because only 3 features truly matter. At 150 every weight is zero and the error jumps to 4.39.
 
-**What you should notice:** ridge shrinks without deleting, lasso deletes, and the best penalty sits between "no penalty" and "too much".
+## Using them
 
-## Where it appears in AI
+Standardise features first, leave the intercept unpenalised, and choose λ by [[Cross-Validation]]. Ridge is the better default when many features each help a little; **elastic net** mixes both. Ridge is also what a Gaussian prior on weights gives, and lasso a Laplace prior.
 
-* **Weight decay** in neural networks is the ridge penalty.
-* **Lasso** is used for feature selection on wide tabular data.
-* **Elastic net** blends both.
+## Practise
 
-## Common pitfalls
-
-* **Forgetting to scale features,** so the penalty punishes some more than others.
-* **Choosing λ on the training data,** which always prefers zero.
-* **Expecting lasso to pick the "true" features** when features are strongly correlated.
-* **Penalising the intercept.**
-
-## Quick check
-
-<details><summary>1. Which penalty can set weights exactly to zero?</summary>
-Lasso (the sum of absolute values).
-</details>
-
-<details><summary>2. What does λ = 0 give?</summary>
-Ordinary unpenalised regression.
-</details>
-
-<details><summary>3. Where should λ be chosen?</summary>
-On validation data (or by cross-validation).
+<details><summary>Why scale features before penalising?</summary>
+A feature in small units needs a large weight and is penalised more for no good reason.
 </details>
 
 ## Key terms
 
-* **Regularisation:** a penalty that discourages large weights.
-* **Ridge (L2):** penalty on the sum of squared weights.
-* **Lasso (L1):** penalty on the sum of absolute weights.
-* **Weight decay:** the neural-network name for an L2 penalty.
-
-## Related
-
-[[Regularization as a Constraint]] · [[Norms and Distance]] · [[Overfitting in Statistics]] · [[Scaling and Normalisation]] · [[Support Vector Machines]]
+* **L2, L1 penalty:** sum of squares, sum of absolute values.
+* **Soft-thresholding:** shrink toward zero and stop there.

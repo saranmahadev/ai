@@ -1,90 +1,68 @@
-**k-nearest neighbours** (kNN) classifies a new point by finding the `k` training points closest to it and letting them vote. There is no training step: the model *is* the data. It shows the central trade-off of machine learning in one knob, `k`: small `k` memorises noise, large `k` blurs real structure.
+To classify a new point, find the **k** most similar training examples and let them vote. There is no training: the data is the model.
 
 **You need:** [[Scaling and Normalisation]], [[Norms and Distance]] and [[Train, Validation and Test Sets]].
 
-## The question it answers
+## From scratch
 
-"What do similar examples say?" If the three houses most like yours sold for about the same price, that is a reasonable guess for yours.
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+def moons(n, noise=0.25):
+    y = rng.integers(0, 2, n)
+    t = rng.uniform(0, np.pi, n)
+    X = np.where(y[:, None] == 0, np.c_[np.cos(t), np.sin(t)], np.c_[1 - np.cos(t), 0.5 - np.sin(t)])
+    return X + rng.normal(0, noise, (n, 2)), y
 
-## Intuition: ask the neighbours
+def knn(X, y, queries, k):
+    d = ((queries[:, None] - X[None]) ** 2).sum(axis=2)
+    nearest = np.argsort(d, axis=1)[:, :k]
+    return (y[nearest].mean(axis=1) > 0.5).astype(int)
 
-To label a new point, measure its distance to every training point, keep the `k` nearest, and take a majority vote (or average, for a number). With `k = 1` the point copies its single nearest neighbour, so the boundary wraps tightly around every training point, including noisy ones. With a large `k` the vote covers a wide area, so the boundary becomes smooth, and eventually so smooth that it ignores real detail.
-
-## Definitions
-
-```text
-distance      usually Euclidean, on scaled features
-prediction    classification: majority label among the k nearest
-              regression:     average value of the k nearest
-k             small → flexible, noisy      large → smooth, stiff
+X, y = moons(200)
+T, t = moons(2000)
+for k in (1, 5, 15, 51, 151):
+    print(f"k={k:3}  train {np.mean(knn(X, y, X, k) == y):.2f}  test {np.mean(knn(X, y, T, k) == t):.2f}")
 ```
 
-kNN is **lazy**: fitting costs nothing, but every prediction compares against all stored points. It inherits the curse of dimensionality ([[The Curse of Dimensionality]]) and needs scaled features ([[Scaling and Normalisation]]). Choose `k` on validation data; odd `k` avoids ties in two-class problems.
-
-## A worked example
-
-One hundred and sixty noisy points in two interleaving half-moons (bench data), 80 to train on and 80 held out:
-
-```text
-k =  1    training accuracy 100%    held-out accuracy 88%
-k =  5    training accuracy  97%    held-out accuracy 86%
-k = 15    training accuracy  96%    held-out accuracy 89%
-k = 41    training accuracy  81%    held-out accuracy 70%
+```output
+k=  1  train 1.00  test 0.93
+k=  5  train 0.97  test 0.94
+k= 15  train 0.97  test 0.94
+k= 51  train 0.93  test 0.91
+k=151  train 0.74  test 0.73
 ```
 
-With `k = 1` every training point is its own nearest neighbour, so training accuracy is 100% while held-out accuracy is lower: memorisation. At `k = 41` both scores fall, because the vote spans almost half the data and the moons' shape is lost: underfitting. The best held-out score is in the middle. The gaps between the mid-range values are small with only 80 test points, so treat differences of a few points as noise.
-
-## Bench
+At k = 1 each training point is its own neighbour, so training accuracy is perfect and meaningless. Very large k blurs the shape away. Choose k on validation data.
 
 ```bench
 id: knn-regions
-title: Neighbours vote
-fallback: Two noisy half-moons are coloured by a k-nearest-neighbour vote; a slider changes k and the bench shows the decision regions and the training and held-out accuracy.
+title: Who are your neighbours?
+fallback: Change k and watch the decision regions go from jagged to smooth.
 ```
 
-**Try this**
+## Reading the values of k
 
-1. Set k = 1 and look at the boundary around isolated points.
-2. Raise k to about 15.
-3. Push k to 41.
-4. Compare training and held-out accuracy at each.
+At k = 1 training accuracy is 1.00 and test 0.93. Between 5 and 15 test accuracy peaks at 0.94. At 151 it falls to 0.73: the vote covers so much of the data that it mostly reports which class is common.
 
-**What you should notice:** the boundary is jagged at small k and smooth at large k, training accuracy only falls as k grows, and held-out accuracy peaks in between.
+## Choices that matter
 
-## Where it appears in AI
+* **Scale** the features, or one dominates the distance.
+* **The distance:** Euclidean, or cosine for text and embeddings.
+* **Weighting:** closer neighbours can count for more.
+* For regression, average the neighbours' values.
 
-* **Recommendations and search:** "items nearest to this one" (see [[Embeddings and Similarity Search]]).
-* **Baselines and anomaly detection:** far from all neighbours means unusual.
-* **Retrieval systems** use fast approximate nearest-neighbour search over embeddings.
+## Costs and limits
 
-## Common pitfalls
+Each prediction compares with every stored example: n × d operations. Trees and approximate indexes speed this up. In many dimensions, neighbours stop being near ([[The Curse of Dimensionality]]).
 
-* **Unscaled features,** where one column decides everything.
-* **Too many irrelevant features,** which drown out the useful ones.
-* **Slow predictions** on large datasets without an index.
-* **Reporting k = 1 training accuracy** (always 100%, so meaningless).
+With unlimited data, the 1-nearest-neighbour error is at most twice the best possible error (Cover and Hart, 1967).
 
-## Quick check
+## Practise
 
-<details><summary>1. What is the training accuracy of 1-NN when there are no duplicate points with different labels?</summary>
-100%, since each point's nearest neighbour is itself.
-</details>
-
-<details><summary>2. What happens to the decision boundary as k grows?</summary>
-It gets smoother, and eventually too smooth, ignoring real structure.
-</details>
-
-<details><summary>3. Why does kNN suffer in very high dimensions?</summary>
-Distances become nearly equal, so "nearest" carries little information.
+<details><summary>What does kNN predict when k equals the number of training points?</summary>
+The majority class, always.
 </details>
 
 ## Key terms
 
-* **Nearest neighbour:** the training point closest to a query.
-* **k:** the number of neighbours that vote.
-* **Lazy learner:** a method that stores the data and computes only at prediction time.
-* **Decision region:** the area of input space assigned to a class.
-
-## Related
-
-[[Norms and Distance]] · [[Scaling and Normalisation]] · [[The Curse of Dimensionality]] · [[Embeddings and Similarity Search]] · [[Naive Bayes]]
+* **Lazy learner:** does its work at prediction time.

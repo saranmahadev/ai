@@ -1,88 +1,64 @@
-A **random variable** is a number whose value depends on chance: the total of two dice, the number of heads in ten flips, a model's error on the next example. It turns outcomes into numbers, so we can average them, measure their spread and describe them with a **distribution**.
+A **random variable** is a number decided by chance: a rule that gives each outcome a value. It lets us average, compare and compute, instead of only naming events.
 
 **You need:** [[Events and Sample Spaces]] and [[Functions]].
 
-## The question it answers
+## A function of the outcome
 
-"How do I describe an uncertain quantity as a number?" Outcomes like "heads" are not numbers. A random variable assigns each outcome a number so that maths can take over.
+With two dice, X = the sum is a function from 36 pairs to the numbers 2 to 12. "X = 7" is just the event made of the pairs that map to 7.
 
-## Intuition: a rule that reads off a number
+## Its distribution
 
-Roll two dice. The outcome is a pair like `(3, 5)`. Let `X` be the sum. Then `X` is a rule that maps each pair to a number: `X(3, 5) = 8`. Before the roll, `X` is uncertain; after it, it has a value.
+The **distribution** lists the probability of each value. For a **discrete** variable this is the probability mass function, and the values add to 1. The **cumulative distribution** F(x) = P(X ≤ x) works for every kind of variable.
 
-A random variable is either:
+```python
+from itertools import product
+from collections import Counter
 
-* **Discrete:** takes separate values (counts, dice sums, labels 0/1).
-* **Continuous:** takes any value in a range (height, time, a model's weight).
-
-## Distributions
-
-For a discrete variable, the **probability mass function** (PMF) lists `P(X = x)` for every value. The probabilities add to 1. For a continuous variable, a **density** describes it instead (see [[Continuous Distributions]]).
-
-## A worked example: the sum of two dice
-
-```text
-x         2     3     4     5     6     7     8     9    10    11    12
-P(X = x)  1/36  2/36  3/36  4/36  5/36  6/36  5/36  4/36  3/36  2/36  1/36
+counts = Counter(a + b for a, b in product(range(1, 7), repeat=2))
+running = 0
+for x in range(2, 8):
+    running += counts[x]
+    print(x, f"P(X={x}) = {counts[x] / 36:.3f}   P(X<={x}) = {running / 36:.3f}")
 ```
 
-The pattern is `P(X = k) = (6 − |k − 7|) / 36`. The probabilities add to `36/36 = 1` ✓. Then `P(X ≥ 10) = (3 + 2 + 1)/36 = 1/6`.
-
-Simulating shows the pattern: after many rolls, the fraction of times each total appears approaches its probability. That is the idea behind the [[Law of Large Numbers]].
-
-Another random variable: `Y` = "number of spam emails among the next 5", with each independent and 40% likely to be spam. `Y` takes values 0 to 5 and follows a binomial distribution (see [[Discrete Distributions]]).
-
-## Bench
-
-```bench
-id: simulate-tally
-title: Roll it and tally it
-fallback: Roll two dice many times; a histogram of the totals grows next to the exact probabilities so you can see the simulated frequencies approach them.
+```output
+2 P(X=2) = 0.028   P(X<=2) = 0.028
+3 P(X=3) = 0.056   P(X<=3) = 0.083
+4 P(X=4) = 0.083   P(X<=4) = 0.167
+5 P(X=5) = 0.111   P(X<=5) = 0.278
+6 P(X=6) = 0.139   P(X<=6) = 0.417
+7 P(X=7) = 0.167   P(X<=7) = 0.583
 ```
 
-**Try this**
+## Why put numbers on outcomes
 
-1. Roll once, then ten times, then a thousand times.
-2. Compare the bars with the exact probabilities.
-3. Switch to one die and to the number of heads in ten flips.
-4. Reset and see that a new run looks different.
+You cannot average "heads, tails, heads". You can average 1, 0, 1. Turning outcomes into numbers is what makes means, spreads and sums available.
 
-**What you should notice:** small runs are ragged, and large runs settle onto the theoretical shape.
+## Indicators
 
-## Where it appears in AI
+The variable that is 1 when an event happens and 0 otherwise is its **indicator**. Its average is the probability of the event. This small device turns counting problems into sums.
 
-* **Model outputs** (a score, a predicted class) are random variables when inputs are uncertain.
-* **Errors and noise** are modelled as random variables.
-* **Sampling from a model** draws a value from its distribution.
+## Simulating one
 
-## Common pitfalls
+```python
+import numpy as np
+rng = np.random.default_rng(1)
+rolls = rng.integers(1, 7, size=(100_000, 2)).sum(axis=1)
+print(round(float(np.mean(rolls == 7)), 4), round(6 / 36, 4))
+```
 
-* **Confusing the random variable with its value.**
-* **Assuming all values are equally likely.**
-* **Forgetting that probabilities must sum to 1.**
-* **Treating a continuous variable as if `P(X = x)` were positive.** For continuous variables it is 0.
+```output
+0.1662 0.1667
+```
 
-## Quick check
+## Practise
 
-<details><summary>1. What is P(X = 2) for the sum of two dice?</summary>
-1/36.
-</details>
-
-<details><summary>2. Is the number of emails received today discrete or continuous?</summary>
-Discrete.
-</details>
-
-<details><summary>3. Do the probabilities of all values of a discrete variable add to 1?</summary>
-Yes.
+<details><summary>X is the number of heads in two fair flips. Give its distribution.</summary>
+0, 1, 2 with probabilities 1/4, 1/2, 1/4.
 </details>
 
 ## Key terms
 
-* **Random variable:** a number determined by chance.
-* **Discrete / continuous:** separate values / any value in a range.
-* **PMF:** the list of probabilities for a discrete variable.
-* **Distribution:** the pattern of how likely each value is.
-
-## Related
-
-[[Events and Sample Spaces]] · [[Expectation]] · [[Discrete Distributions]] · [[Continuous Distributions]] · [[Law of Large Numbers]]
+* **Random variable:** a numerical function of the outcome.
+* **Cumulative distribution:** P(X ≤ x).
+* **Indicator:** 1 if an event happens, else 0.

@@ -1,90 +1,92 @@
-**Naive Bayes** classifies by asking, for each class, how well the observed features fit it, then combining the answers with Bayes' rule. The "naive" assumption is that features are independent within a class, so the evidence just multiplies. That assumption is usually false, yet the method is fast, needs little data and often works surprisingly well.
+**Naive Bayes** asks, for each class, how likely it is to produce these features, and combines that with how common the class is. The "naive" step assumes features are independent within a class.
 
 **You need:** [[Bayes Theorem]], [[Independence]] and [[Conditional Probability]].
 
-## The question it answers
+## The detective picture
 
-"Given what I see, which class most likely produced it?" Naive Bayes flips the question: it learns how each class *generates* features, then uses Bayes' rule to go backwards to the class.
+Start with how common each explanation is. Each clue then multiplies the odds by how much more likely it is under one explanation than the other. Independence means treating every clue as new information.
 
-## Intuition: evidence adds up
+## The formula
 
-Start from how common each class is (the prior). Every feature you observe then nudges the odds: the word "free" is far more common in spam than in ordinary mail, so seeing it multiplies the odds of spam; the word "meeting" multiplies them down. Assuming features are independent given the class, each feature's nudge is a simple multiplication.
+$$P(c \mid x_1,\dots,x_d) \propto P(c)\prod_{j} P(x_j \mid c)$$
 
-## Definitions
+It turns one impossible estimate, the probability of a whole combination of features, into many easy ones.
 
-```text
-Bayes' rule      P(class | features) ∝ P(class) · P(f₁ | class) · P(f₂ | class) · …
-odds form        posterior odds = prior odds × Π  P(fᵢ | spam) / P(fᵢ | ham)
-likelihood ratio the factor  P(f | spam) / P(f | ham): above 1 favours spam, below 1 favours ham
+## Odds form
+
+Each word multiplies the odds by a likelihood ratio.
+
+```python
+odds = 0.4 / 0.6
+ratios = {"free": 0.60 / 0.05, "urgent": 0.35 / 0.10, "meeting": 0.05 / 0.40}
+for word, r in ratios.items():
+    odds *= r
+    print(f"after {word:8} odds {odds:6.2f}  P(spam) {odds / (1 + odds):.3f}")
 ```
 
-The product form is where "naive" enters: the true joint probability of features given a class would need every interaction; independence collapses it to one term per feature. The probabilities are just counted from training data.
-
-## A worked example
-
-Take a prior of `P(spam) = 0.4`. An email contains the words "free" and "urgent". From training counts: `P(free | spam) = 0.6`, `P(free | ham) = 0.05`, `P(urgent | spam) = 0.35`, `P(urgent | ham) = 0.1`.
-
-```text
-prior odds        = 0.4 / 0.6                      = 0.667
-"free"   ratio    = 0.60 / 0.05                    = 12
-"urgent" ratio    = 0.35 / 0.10                    = 3.5
-posterior odds    = 0.667 × 12 × 3.5               = 28.0
-P(spam | words)   = 28 / (1 + 28)                  = 0.966
+```output
+after free     odds   8.00  P(spam) 0.889
+after urgent   odds  28.00  P(spam) 0.966
+after meeting  odds   3.50  P(spam) 0.778
 ```
 
-Add the word "meeting" (`0.05` in spam, `0.40` in ham; ratio 0.125): odds become `28 × 0.125 = 3.5`, so `P(spam) = 3.5 / 4.5 = 0.78`. Evidence for ham pulled the probability from 97% down to 78%. The independence assumption means words that tend to appear together ("free" and "winner") are counted as separate evidence, so naive Bayes tends to be overconfident: its ranking is good, its probabilities are exaggerated.
+## Numbers as features
 
-## Bench
+For continuous features, assume a normal distribution in each class (**Gaussian** naive Bayes). Training is just computing means and spreads.
 
-```bench
-id: naive-bayes-calc
-title: Multiply the evidence
-fallback: Tick which words appear in an email and set the prior probability of spam; the bench multiplies the likelihood ratios step by step and shows the resulting odds and probability.
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+y = rng.integers(0, 2, 1000)
+X = rng.normal(np.where(y[:, None] == 1, [2.0, 1.0], [0.0, 0.0]), 1.0)
+
+def fit(X, y):
+    return [(X[y == c].mean(axis=0), X[y == c].std(axis=0), np.mean(y == c)) for c in (0, 1)]
+
+def predict(model, X):
+    scores = [np.log(prior) - np.sum(np.log(sd) + 0.5 * ((X - mu) / sd) ** 2, axis=1) for mu, sd, prior in model]
+    return np.argmax(scores, axis=0)
+
+model = fit(X, y)
+print("accuracy", np.mean(predict(model, X) == y).round(3))
+print("class 1 means", model[1][0].round(2))
 ```
 
-**Try this**
+```output
+accuracy 0.864
+class 1 means [2.   0.98]
+```
 
-1. Tick only "free" and read the probability.
-2. Add "winner", then "urgent".
-3. Add "meeting" and "thanks".
-4. Change the prior and see how much it matters once several words are present.
+Logarithms turn the product into a sum and avoid underflow.
 
-**What you should notice:** each word multiplies the odds by its ratio, several strong words overwhelm the prior, and words common in both classes barely matter.
+## Reading the odds
 
-## Where it appears in AI
+"free" takes the odds to 8, "urgent" to 28, and "meeting" cuts them back to 3.5, which is a probability of 0.778. Each word acts separately, so you can see exactly which pushed the decision.
 
-* **Spam filters and text classification** (see [[Text Classification with Naive Bayes]]).
-* **Quick baselines** when there is little data or many features.
-* **The Bayesian idea** of combining a prior with evidence runs through modern machine learning.
+## When independence fails
 
-## Common pitfalls
+Feed it the same feature twice and it counts the evidence twice.
 
-* **Trusting the probabilities:** they are usually too extreme.
-* **Zero counts:** a word never seen in a class gives probability zero, killing the whole product (see the next topic).
-* **Strongly correlated features,** which double-count evidence.
-* **Ignoring the prior** when classes are very unbalanced.
+```python
+def posterior(copies, ratio=3.0):
+    odds = ratio ** copies
+    return odds / (1 + odds)
+print([round(posterior(c), 3) for c in (1, 2, 5)])
+```
 
-## Quick check
+```output
+[0.75, 0.9, 0.996]
+```
 
-<details><summary>1. Prior odds 1 : 1 and a word with likelihood ratio 4. What are the posterior odds?</summary>
-4 : 1, that is a probability of 0.8.
-</details>
+The **ranking** of classes often survives this; the probabilities become overconfident. It remains a fast, strong baseline for text.
 
-<details><summary>2. What does "naive" refer to?</summary>
-Assuming features are independent given the class.
-</details>
+## Practise
 
-<details><summary>3. A word has ratio 0.5. Does it raise or lower the odds of spam?</summary>
-It lowers them, halving the odds.
+<details><summary>Why add logarithms instead of multiplying probabilities?</summary>
+Long products underflow to zero.
 </details>
 
 ## Key terms
 
-* **Prior:** the probability of a class before seeing any features.
-* **Likelihood:** the probability of a feature given a class.
-* **Likelihood ratio:** the likelihood in one class divided by that in another.
-* **Posterior:** the probability of a class after seeing the features.
-
-## Related
-
-[[Bayes Theorem]] · [[Independence]] · [[Text Classification with Naive Bayes]] · [[Generative vs Discriminative Models]]
+* **Prior:** the class probability before seeing features.
+* **Likelihood ratio:** how much a feature favours one class.

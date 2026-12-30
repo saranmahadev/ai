@@ -1,87 +1,64 @@
-A tokenizer hands back a sequence of integer ids — [[Byte Pair Encoding|vocabulary indices]], not vectors. The embedding table is the lookup that turns each id into the actual vector the rest of the transformer operates on, and the original transformer paper adds one small, easy-to-miss twist: it scales that vector up before using it.
+A token id is only a number on a list. The **embedding table** gives each id a vector, learned with the rest of the model.
 
-**You need:** [[Byte Pair Encoding]], [[Vector Operations]].
+**You need:** [[Byte Pair Encoding]] and [[Vector Operations]].
 
-## The question it answers
+## Why vectors
 
-"How does a token id — a bare integer — become a vector a neural network can compute with?" By a direct lookup: the embedding table is a matrix with one row per vocabulary entry, and looking up a token's id simply reads off that row. The twist — multiplying the result by `√d_model` — exists to balance the scale of the token embedding against the positional encoding it gets added to next.
+The id 512 is not "bigger" than id 3 in any useful sense. A vector can place a token near others used like it, along hundreds of directions at once, and can be adjusted by gradient descent.
 
-## Intuition
+## A lookup
 
-Think of the embedding table as a dictionary where every vocabulary entry has a fixed, trainable "meaning vector" stored as a row. Looking up a token is nothing more than reading that row off the table — the same operation, however large the table gets. The scaling factor is a smaller, more specific fix: positional encodings (see [[Positional Information Beyond Sinusoids]]) are added directly to the token embedding, and a trained embedding's values tend to be small by comparison, so without scaling, the position signal could end up dominating the actual token's identity. Multiplying by `√d_model` brings the two onto a comparable scale before they're added.
+A table with one row per vocabulary entry. Looking up a sequence of ids gives a matrix of shape (length, width):
 
-## Definition and notation
-
-```text
-embedding lookup:  e = E[token_id]            — one row of the embedding table E
-embedding scaling: e_scaled = e × √d_model
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+vocabulary, width = 1000, 512
+table = rng.normal(0, width ** -0.5, (vocabulary, width))      # small initial values
+ids = np.array([[5, 17, 17, 3]])                                # a batch of one sequence
+x = table[ids]
+print("ids", ids.shape, "→ vectors", x.shape)
+print("same id, same vector:", np.array_equal(x[0, 1], x[0, 2]))
 ```
 
-`d_model` is the width of every vector flowing through the transformer. The table `E` has shape `vocabulary_size × d_model` — the same embedding table whose parameter cost was counted in [[Vocabulary Size and Out-of-Vocabulary Trade-offs]].
-
-## A worked example
-
-A tiny 5-token, 4-dimensional embedding table, looking up token id `2`, with `d_model = 4` so `√d_model = 2`:
-
-```text
-raw embedding for token 2:    [-0.3, 0.5, 0.2, -0.4]
-scale = √4 = 2
-scaled embedding:             [-0.6, 1.0, 0.4, -0.8]
-
-raw vector norm:    0.7348
-scaled vector norm: 1.4697
+```output
+ids (1, 4) → vectors (1, 4, 512)
+same id, same vector: True
 ```
 
-Scaling by `√d_model` doubled the vector's length exactly as expected — every component simply multiplied by 2, and the overall magnitude grew by the same factor of 2, matching `√4`.
+## Why scale by √d
 
-## Bench
+With rows initialised this small, their entries are tiny beside the position signal added next. The original Transformer multiplies embeddings by √d:
 
-```bench
-id: embed-scale
-title: From token id to scaled vector
-fallback: Look up a token id's row in a small embedding table, then watch the vector scale as d_model (and so √d_model) changes.
+```python
+position = np.sin(np.arange(width) / 10000 ** (np.arange(width) / width))
+print(f"typical size of an embedding entry: {np.abs(x).mean():.3f}")
+print(f"after scaling by √d:                {np.abs(x * np.sqrt(width)).mean():.3f}")
+print(f"typical size of a position entry:   {np.abs(position).mean():.3f}")
 ```
 
-**Try this**
+```output
+typical size of an embedding entry: 0.035
+after scaling by √d:                0.798
+typical size of a position entry:   0.547
+```
 
-1. Look up a few different token ids and compare their raw embedding rows.
-2. Change `d_model` and watch the scaling factor, and the scaled vector's length, change together.
-3. Compare the scaled embedding's magnitude against a typical positional encoding value (from [[Positional Information Beyond Sinusoids]]) to see why the two need to be on a similar scale.
+Whether a model needs this depends on its initialisation and on how position is supplied; many current models do not add positions to embeddings at all ([[Relative Position and RoPE]]).
 
-**What you should notice:** the scaling factor depends only on `d_model`, never on the token itself — every token's embedding gets stretched by exactly the same amount.
+## Reading the sizes
 
-## Where it appears in AI
+An embedding entry of 0.035 next to a position entry of 0.547 means the sum is mostly position, and the word's identity is faint. Multiplying by √512, about 22.6, brings the embedding to 0.798, so that both are visible.
 
-* **It is the very first numeric operation inside a transformer**, immediately after [[Byte Pair Encoding|tokenization]] and before a single attention computation runs.
-* **The embedding table is also, usually, the output projection** — see [[Weight Tying]] next for why sharing that one matrix both ways is a common choice.
-* **Scaling choices like this recur throughout [[The Transformer Block]]**: normalization placement and residual connections are both, at heart, about keeping values at a consistent, trainable scale as they flow through many layers.
+## What is learned
 
-## Common pitfalls
+Tokens used in similar ways drift towards similar vectors ([[Word Embeddings]]). Inside a Transformer the same token's vector is then changed by context, block after block.
 
-* **Forgetting the scaling factor when reasoning about embedding magnitudes.** A raw embedding row understates the actual value flowing into the rest of the network by a factor of `√d_model`.
-* **Assuming scaling changes the embedding's direction.** It's a uniform multiplication — every component scales by the same factor, so the vector's direction is unchanged, only its length.
-* **Treating the embedding table as fixed.** It is trained along with the rest of the model — the rows aren't hand-assigned, they're learned.
+## Practise
 
-## Quick check
-
-<details><summary>1. What operation turns a token id into a vector?</summary>
-A direct row lookup in the embedding table — the token id selects which row to read.
-</details>
-
-<details><summary>2. Why is the embedding scaled by √d_model?</summary>
-To bring it onto a comparable scale with the positional encoding it gets added to next, so neither one dominates the sum.
-</details>
-
-<details><summary>3. In the worked example, by what factor did the embedding's vector norm grow after scaling?</summary>
-By exactly 2 — the same factor as √d_model with d_model = 4, since scaling multiplies every component (and so the whole vector's length) uniformly.
+<details><summary>How many parameters does a 50,000 × 768 table hold?</summary>
+38.4 million.
 </details>
 
 ## Key terms
 
-* **Embedding table:** a `vocabulary_size × d_model` matrix, one row per token, learned during training.
-* **d_model:** the width of every vector flowing through a transformer's layers.
-* **Embedding scaling:** multiplying a looked-up embedding by `√d_model` before it is combined with positional information.
-
-## Related
-
-[[Byte Pair Encoding]] · [[Weight Tying]] · [[Positional Information Beyond Sinusoids]]
+* **Embedding:** a learned vector standing for a token.

@@ -1,88 +1,76 @@
-Fine-tuning a model to be excellent at one narrow task can quietly make it worse at everything it used to do. The same gradient updates that pull the model toward the new task pull it away from whatever made it good at the old one.
+Train on something new and the old can be overwritten.
 
 **You need:** [[Fine-Tuning for a Specific Task]].
 
-## The question it answers
+## Why it happens
 
-"Why would teaching a model something new make it worse at something it already knew?" A model's weights are a single, shared resource. Fine-tuning moves those weights toward whatever minimizes loss on the new task's data — and unless that movement happens to also help the old task, it moves the weights away from wherever they were doing well on it. The more fine-tuning steps taken, the further the weights drift and the more of the old capability is lost.
+Every weight is shared by everything the model can do. Gradients from the new data move weights wherever that helps the new task, and nothing in the loss speaks for the old one.
 
-## Intuition
+## See it
 
-Imagine retraining a generalist nurse into a specialist anesthesiologist by having them practice nothing but anesthesia procedures for months. Their anesthesia skills sharpen fast — but if they never practice general wound care in the meantime, that skill doesn't stay frozen in place; it atrophies. The hours spent get reallocated, and so does the model's capacity.
+A classifier learns digits 0–4, then is trained only on 5–9:
 
-## Definition and notation
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+X, y = load_digits(return_X_y=True)
+X = np.c_[X / 16, np.ones(len(X))]
+order = np.random.default_rng(0).permutation(len(y))
+train_set, test_set = order[:1200], order[1200:]
 
-```text
-w: the model's weights (toy: a 2D vector)
-task A target: [1, 0]      task B target: [0, 1]
-lossA(w) = ‖w − [1,0]‖²     lossB(w) = ‖w − [0,1]‖²
-fine-tuning step:  w ← w − lr·(w − targetB)
+def train(W, index, steps=300, lr=0.5):
+    W = W.copy()
+    for _ in range(steps):
+        z = X[index] @ W
+        p = np.exp(z - z.max(1, keepdims=True))
+        p /= p.sum(1, keepdims=True)
+        p[np.arange(len(index)), y[index]] -= 1
+        W -= lr * X[index].T @ p / len(index)
+    return W
+
+def accuracy(W, digits):
+    index = test_set[np.isin(y[test_set], digits)]
+    return (np.argmax(X[index] @ W, 1) == y[index]).mean()
+
+old, new = [0, 1, 2, 3, 4], [5, 6, 7, 8, 9]
+old_data, new_data = train_set[np.isin(y[train_set], old)], train_set[np.isin(y[train_set], new)]
+
+W0 = train(np.zeros((65, 10)), old_data)
+W_new = train(W0, new_data)
+mixed = np.r_[new_data, old_data[:50]]                       # keep a few old examples
+W_replay = train(W0, mixed)
+for name, W in (("after old digits", W0), ("then new only", W_new), ("then new + 50 old", W_replay)):
+    print(f"{name:18} old {accuracy(W, old):4.0%}   new {accuracy(W, new):4.0%}")
 ```
 
-## A worked example
-
-Starting at w₀ = [1, 0] (perfectly tuned for task A, lossA = 0), fine-tuning toward task B's target at lr = 0.3:
-
-```text
-step 0: w=[1.000, 0.000]  lossA=0.0000  lossB=2.0000
-step 1: w=[0.700, 0.300]  lossA=0.1800  lossB=0.9800
-step 2: w=[0.490, 0.510]  lossA=0.5202  lossB=0.4802
-step 3: w=[0.343, 0.657]  lossA=0.8633  lossB=0.2353
-step 4: w=[0.240, 0.760]  lossA=1.1549  lossB=0.1153
-step 5: w=[0.168, 0.832]  lossA=1.3842  lossB=0.0565
-step 6: w=[0.118, 0.882]  lossA=1.5571  lossB=0.0277
+```output
+after old digits   old  99%   new   0%
+then new only      old   1%   new  97%
+then new + 50 old  old  76%   new  97%
 ```
 
-By step 6, loss on the new task B has dropped from 2.0 to 0.0277 — but loss on the old task A has climbed from 0 all the way to 1.5571. The model got much better at B by getting much worse at A, exactly as fast.
-
-## Bench
+Nothing told it to keep the old skill, so it did not. A few old examples (**replay**) keep much of it.
 
 ```bench
 id: catastrophic-forgetting
-title: Learning the new task un-learns the old one
-fallback: Step through fine-tuning updates and watch loss on the old task climb as loss on the new task falls.
+title: Learn and lose
+fallback: Fine-tune on new data and watch performance on the old task.
 ```
 
-**Try this**
+## Reading the three lines
 
-1. Step through all 6 fine-tuning steps and watch both loss curves move in opposite directions.
-2. Compare how much lossB drops by step 2 against how much lossA has already risen by then.
-3. Reset and imagine stopping fine-tuning early, at step 2 — how would that change the trade-off?
+Training on the new digits alone takes old accuracy from 99% to 1% while new reaches 97%. Mixing in only 50 old examples keeps old accuracy at 76% with no loss on the new. Test the old abilities after every fine-tune: nothing in the training loss will warn you.
 
-**What you should notice:** the two losses move in lockstep, in opposite directions — there's no point in this trace where the new task improves without the old one getting worse.
+## Other protections
 
-## Where it appears in AI
+Lower learning rate, fewer steps, adapters that leave original weights unchanged ([[LoRA and QLoRA]]), and penalties for moving important weights ([Kirkpatrick and others, 2017](https://arxiv.org/abs/1612.00796)).
 
-* **This is a direct risk of [[Fine-Tuning for a Specific Task]]** — the more aggressively a model is specialized, the more of its prior general capability it tends to lose.
-* **[[Model Merging and Weight Averaging]] is one practical way to recover some of what was lost**, by combining a forgetting specialist's weights back with the original (or another task's) weights.
-* **The same phenomenon appears earlier in this subject wherever a single model is pushed to serve multiple objectives in sequence** — any time an update moves shared weights toward a new target, it can degrade an old one.
+## Practise
 
-## Common pitfalls
-
-* **Assuming forgetting is binary (either the model forgets everything or nothing).** The worked example shows a smooth trade-off: a small number of fine-tuning steps causes a small amount of forgetting, more steps cause more.
-* **Expecting forgetting to be visible from the fine-tuning loss curve alone.** The fine-tuning run's own loss (on the new task) looks great the whole time — the degradation only shows up when you separately measure performance on the old task.
-* **Fine-tuning on a narrow task for far longer than needed "just to be safe."** The worked example shows loss on the new task saturating (0.0565 → 0.0277, a small further gain) while the old task keeps getting worse — extra steps past that point are nearly pure forgetting with little new-task benefit.
-
-## Quick check
-
-<details><summary>1. In the worked example, does the model's loss on task A ever stop increasing while loss on task B keeps decreasing?</summary>
-No — in this trace, every step that decreases lossB increases lossA; they move together because both are driven by the same shared weight update.
-</details>
-
-<details><summary>2. Why can't you see catastrophic forgetting just by watching the fine-tuning run's own training loss?</summary>
-The training loss only measures performance on the new task's data, which keeps improving — forgetting shows up only when performance on the old task is measured separately, which the fine-tuning run doesn't do by default.
-</details>
-
-<details><summary>3. What's one way to reduce how much a fine-tuned model forgets?</summary>
-Stop fine-tuning earlier (the worked example shows new-task gains flattening out well before old-task loss stops rising), or merge the fine-tuned weights back with the original model's weights, as in model merging.
+<details><summary>How would you notice forgetting in production?</summary>
+Only if your eval set includes the old tasks too.
 </details>
 
 ## Key terms
 
-* **Catastrophic forgetting:** the loss of a model's prior capability caused by further training on a new task.
-* **Shared weights:** the single set of parameters that every task's gradient update moves, with no separation between what's "for" one task and what's "for" another.
-* **Fine-tuning trade-off:** the relationship between how much a model improves on a new task and how much it degrades on tasks it previously performed well.
-
-## Related
-
-[[Fine-Tuning for a Specific Task]] · [[Model Merging and Weight Averaging]] · [[Supervised Fine-Tuning (SFT)|Supervised Fine-Tuning (SFT)]]
+* **Replay:** mixing old training examples into new training.

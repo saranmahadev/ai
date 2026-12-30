@@ -1,103 +1,83 @@
-A **set** is a collection of distinct things, and a few operations (union, intersection, difference, complement) combine sets. Sets are how probability describes events and how data scientists describe groups: the emails that are spam, the users who clicked.
+A **set** is a collection of distinct things. A few operations combine sets: union, intersection, difference and complement. Probability uses them to describe events, and data work uses them to describe groups.
 
 **You need:** [[Numbers and Their Kinds]] and [[Reading Math Notation]].
 
-## The question it answers
+## Membership
 
-"How do I describe a group and combine groups precisely?" "Emails that are spam and contain a link" is an intersection, and the fraction of them is a probability.
+A = {1, 2, 3, 4} has four elements. Order and repeats do not matter, so {3, 1, 1, 2} is just {1, 2, 3}. We write 3 ∈ A, and ∅ for the empty set.
 
-## Intuition: circles that overlap
+A **subset** B ⊂ A contains nothing that A lacks. A set of n elements has 2ⁿ subsets, since each element is in or out.
 
-Draw a set as a circle with its members inside. Two sets that share members overlap in a **Venn diagram**.
+## Four operations
 
-```text
-A = {1, 2, 3, 4}       B = {3, 4, 5}
+![Two overlapping circles labelled A and B: the left part is only in A, the overlap is in both, the right part is only in B.](_figures/venn.svg)
+
+| Operation | Symbol | Keeps |
+| --- | --- | --- |
+| Union | A ∪ B | in A or B or both |
+| Intersection | A ∩ B | in both |
+| Difference | A \ B | in A, not in B |
+| Complement | Aᶜ | everything (in the universe) outside A |
+
+The size of a union must not count the overlap twice: |A ∪ B| = |A| + |B| − |A ∩ B|.
+
+```python
+A, B = {1, 2, 3, 4}, {3, 4, 5}
+universe = set(range(1, 7))
+print(A | B, A & B, A - B, universe - A)
+print(len(A | B), len(A) + len(B) - len(A & B))
 ```
 
-A set has no order and no repeats: `{1, 2, 3}` and `{3, 2, 1, 1}` are the same set.
-
-## Operations
-
-```text
-x ∈ A         x is an element of A          A ⊂ B      A is a subset of B
-A ∪ B         union: in A or B (or both)    A ∩ B      intersection: in both
-A \ B         difference: in A but not B    Aᶜ         complement: everything not in A
-|A|           size (number of elements)     ∅          the empty set
+```output
+{1, 2, 3, 4, 5} {3, 4} {1, 2} {5, 6}
+5 5
 ```
 
-The size of a union corrects for double counting:
+## Reading the output
 
-```text
-|A ∪ B| = |A| + |B| − |A ∩ B|
+With A = {1, 2, 3, 4} and B = {3, 4, 5}, the union holds five elements, not seven, because 3 and 4 are shared. Subtracting the overlap once is all the correction needed for two sets.
+
+## Overlap as a score
+
+How well does a predicted region match the true one? Divide the overlap by the union. This is **intersection over union** (IoU), also called the Jaccard index: 1 for identical sets, 0 for no overlap.
+
+```python
+def iou(a, b):
+    return len(a & b) / len(a | b)
+
+def box(x, y, size):
+    return {(i, j) for i in range(x, x + size) for j in range(y, y + size)}
+
+truth = box(0, 0, 10)
+for shift in (0, 2, 5, 10):
+    print(f"shifted by {shift:2}: {iou(truth, box(shift, 0, 10)):.2f}")
 ```
 
-A set with `n` elements has `2ⁿ` subsets (each element is in or out).
-
-## A worked example
-
-With `A = {1, 2, 3, 4}` and `B = {3, 4, 5}`, and everything drawn from `{1, …, 6}`:
-
-```text
-A ∪ B = {1, 2, 3, 4, 5}        |A ∪ B| = 5
-A ∩ B = {3, 4}                 |A ∩ B| = 2
-A \ B = {1, 2}
-Aᶜ    = {5, 6}
-check: 4 + 3 − 2 = 5 ✓
+```output
+shifted by  0: 1.00
+shifted by  2: 0.67
+shifted by  5: 0.33
+shifted by 10: 0.00
 ```
 
-For a two-group survey: 40 people like tea, 30 like coffee, 15 like both. People liking at least one: `40 + 30 − 15 = 55`.
+A shift of a fifth of the box already costs a third of the score. Object detectors are commonly judged this way.
 
-## Bench
+## Why sets are fast in code
 
-```bench
-id: set-venn
-title: Sets and their overlaps
-fallback: Twelve numbers can each be placed in set A, set B, both or neither; a Venn diagram shows the union, intersection, difference or complement of your choice and checks the size formula.
-```
+Asking whether an item is in a Python list means looking along it. A set finds it in about constant time, using a hash table. Checking a million words against a list of known words is the difference between seconds and hours.
 
-**Try this**
+## Practise
 
-1. Put some numbers in A and some in B, including a few in both.
-2. Switch between union, intersection, difference and complement.
-3. Read the sizes and check |A ∪ B| = |A| + |B| − |A ∩ B|.
-4. Try making A a subset of B.
-
-**What you should notice:** the overlap is counted twice in |A| + |B|, so it must be subtracted once.
-
-## Where it appears in AI
-
-* **Events in probability** are sets of outcomes (see [[Events and Sample Spaces]]).
-* **Vocabularies and label sets** are sets of tokens or classes.
-* **Set overlap metrics** such as intersection-over-union (IoU) score object detectors.
-
-## Common pitfalls
-
-* **Counting the overlap twice** when adding sizes.
-* **Confusing ∈ and ⊂.** `3 ∈ A` for an element, `A ⊂ B` for a set.
-* **Treating a set as ordered.** Sets have no order.
-* **Forgetting the universe.** A complement depends on what "everything" is.
-
-## Quick check
-
-<details><summary>1. If |A| = 10, |B| = 8 and |A ∩ B| = 3, what is |A ∪ B|?</summary>
-15.
+<details><summary>40 people like tea, 30 coffee, 15 both. How many like at least one?</summary>
+40 + 30 − 15 = 55.
 </details>
 
-<details><summary>2. How many subsets does {a, b, c} have?</summary>
-2³ = 8.
-</details>
-
-<details><summary>3. What is A \ A?</summary>
-The empty set.
+<details><summary>If train and test are sets of record ids, what should their intersection be?</summary>
+Empty. Anything else is leakage.
 </details>
 
 ## Key terms
 
-* **Set:** a collection of distinct elements.
-* **Union / intersection:** elements in either / in both sets.
-* **Complement:** elements not in the set.
-* **Subset:** a set contained within another.
-
-## Related
-
-[[Logic and Truth Tables]] · [[Counting Rules]] · [[Events and Sample Spaces]] · [[Probability Rules]]
+* **Union, intersection:** members of either; members of both.
+* **Complement:** everything not in the set.
+* **IoU:** size of the overlap divided by size of the union.

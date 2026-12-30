@@ -20,6 +20,10 @@ Follow each lesson asking what became possible, what was promised, and what stop
 3. [[The Rise of Machine Learning]] (about 1986 to 2011)
 4. [[The Deep Learning Era]] (2012 onwards)
 
+## A way to remember the order
+
+Rules written by hand came first and struck a wall of too much to write. Learning from data followed and waited for data and computing. Deep networks arrived when both did. Each era kept something from the last: search and rules still run inside today's systems.
+
 ## What repeats
 
 * **The hard parts were not the expected ones.** Logic puzzles yielded early; seeing and walking did not. This is often called **Moravec's paradox**.

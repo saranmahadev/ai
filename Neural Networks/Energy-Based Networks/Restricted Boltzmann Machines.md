@@ -1,103 +1,76 @@
-A general Boltzmann machine connects every unit to every other unit, which makes exact training intractable past a handful of units. A restricted Boltzmann machine (RBM) removes exactly the connections that cause the trouble — visible-to-visible and hidden-to-hidden — leaving only visible-to-hidden connections, which makes an efficient approximate training rule possible.
+A **restricted** Boltzmann machine has one layer of visible units and one of hidden units, with no links inside a layer. That makes sampling a whole layer possible in one step.
 
 **You need:** [[Boltzmann Machines]].
 
-## The question it answers
+![Visible units below and hidden units above; connections run only between the two layers.](_figures/rbm.svg)
 
-"How can a Boltzmann machine be trained efficiently, given that exact learning requires computing an intractable sum over every possible state?" By restricting the connectivity to a bipartite structure — visible units and hidden units, with connections only between the two groups — so that all visible units become conditionally independent of each other given the hidden units (and vice versa), making sampling fast and a practical training rule, **contrastive divergence**, possible.
+## Two groups that only talk across
 
-## Intuition
+With no links inside a layer, nothing in the hidden layer depends on anything else there once the visible layer is known. So every hidden unit can be sampled at once, then every visible unit.
 
-In a general Boltzmann machine, updating one unit means reasoning about every other unit at once, which gets expensive fast. In an RBM, knowing all the hidden units tells you everything you need about any one visible unit — the other visible units are irrelevant once the hidden layer is fixed. That means you can update the *entire* visible layer in one parallel step from the hidden layer, then the entire hidden layer in one parallel step from the visible layer, bouncing back and forth quickly. This back-and-forth is exactly what the training rule uses.
+## Why the restriction helps
 
-## Definition and notation
+Given the visible layer, the hidden units are independent of each other, and the reverse:
 
-An RBM has visible units `v` and hidden units `h`, connected only by weights `W` (no `v`-`v` or `h`-`h` connections). Because of this bipartite structure:
+$$P(h_j = 1 \mid v) = \sigma(b_j + \textstyle\sum_i w_{ij} v_i)$$
 
-```text
-P(h_j = 1 | v) = sigmoid(Σᵢ W_ij vᵢ)
-P(vᵢ = 1 | h) = sigmoid(Σⱼ W_ij hⱼ)
+## Contrastive divergence
+
+Instead of running the model to equilibrium, start at a data point, go **up, down, up** once, and use that reconstruction as the model's sample ([[Contrastive Divergence]]).
+
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+from sklearn.linear_model import LogisticRegression
+digits = load_digits()
+X, y = (digits.data > 7).astype(float), digits.target
+rng = np.random.default_rng(0)
+order = rng.permutation(1797)
+tr, te = order[:1200], order[1200:]
+sig = lambda z: 1 / (1 + np.exp(-z))
+
+W, a, b = rng.normal(0, 0.01, (64, 64)), np.zeros(64), np.zeros(64)
+for epoch in range(1, 61):
+    for start in range(0, 1200, 20):
+        v0 = X[tr[start:start + 20]]
+        h0 = sig(v0 @ W + b)
+        h = (rng.random(h0.shape) < h0).astype(float)      # sample the hidden layer
+        v1 = sig(h @ W.T + a)                              # reconstruct
+        h1 = sig(v1 @ W + b)
+        W += 0.1 * (v0.T @ h0 - v1.T @ h1) / 20
+        a += 0.1 * (v0 - v1).mean(0)
+        b += 0.1 * (h0 - h1).mean(0)
+    if epoch in (1, 10, 60):
+        v = X[te]
+        recon = sig(sig(v @ W + b) @ W.T + a)
+        print(f"epoch {epoch:2}: reconstruction error {np.mean((recon - v) ** 2):.3f}")
+
+clf = LogisticRegression(max_iter=5000).fit(sig(X[tr] @ W + b), y[tr])
+print(f"classifier on the 64 hidden features: {clf.score(sig(X[te] @ W + b), y[te]):.3f}")
+raw = LogisticRegression(max_iter=5000).fit(X[tr], y[tr])
+print(f"classifier on the raw pixels:         {raw.score(X[te], y[te]):.3f}")
 ```
 
-**Contrastive divergence (CD-1)**, the standard approximate training rule, runs one short back-and-forth from real data `v⁰`:
-
-```text
-1. Sample h⁰ from v⁰ (visible → hidden)
-2. Sample v¹ from h⁰ (hidden → visible, the model's "reconstruction")
-3. Compute h¹'s probabilities from v¹ (no further sampling needed)
-4. ΔW = η · (v⁰ h⁰ᵗ − v¹ h¹ᵗ)
+```output
+epoch  1: reconstruction error 0.134
+epoch 10: reconstruction error 0.057
+epoch 60: reconstruction error 0.014
+classifier on the 64 hidden features: 0.943
+classifier on the raw pixels:         0.935
 ```
 
-The first term pushes weights toward correlations seen in the real data; the second term pushes them away from correlations in the model's own reconstruction. When the two agree, the update is zero — the model has nothing left to learn from this example.
+Learned without labels, the features serve about as well as the pixels, slightly better here: a modest gain on images this small. Reconstruction error is a handy progress signal, not the quantity being optimised.
 
-## A worked example
+## Place in history
 
-Two visible units, two hidden units, weights `W = [[0.8, −0.6], [−0.4, 0.7]]`, starting from data `v⁰ = [1, 1]`:
+Stacked RBMs started the 2006 deep learning revival ([[Deep Belief Networks]]), and RBMs were used in the Netflix Prize era for recommendations ([Salakhutdinov and others, 2007](https://doi.org/10.1145/1273496.1273596)). They are rarely used now.
 
-```text
-hidden probabilities from v⁰:   P(h) = sigmoid([0.4, 0.1]) = [0.599, 0.525]
-sampled h⁰ = [0, 1]
+## Practise
 
-visible probabilities from h⁰:  P(v) = sigmoid([−0.6, 0.7]) = [0.354, 0.668]
-sampled v¹ = [0, 0]   (the reconstruction — note it does not match v⁰)
-
-hidden probabilities from v¹:   P(h | v¹) = sigmoid([0, 0]) = [0.5, 0.5]
-
-ΔW (learning rate 0.1):
-row 0: 0.1 × (1×0.599 − 0×0.5, 1×0.525 − 0×0.5) = [0.0599, 0.0525]
-row 1: 0.1 × (1×0.599 − 0×0.5, 1×0.525 − 0×0.5) = [0.0599, 0.0525]
-```
-
-Because the reconstruction `v¹` came back as `[0, 0]` instead of the real `[1, 1]`, the negative term vanishes entirely and the full update pushes the weights to make the hidden units respond more strongly to this data — exactly the direction that would make `v⁰` more likely under the model.
-
-## Bench
-
-```bench
-id: rbm-cd
-title: One step of contrastive divergence
-fallback: Step through one contrastive-divergence update on a small RBM: sample the hidden layer from the data, reconstruct a visible guess, resample the hidden layer, and see the resulting weight change.
-```
-
-**Try this**
-
-1. Run the four-step CD-1 cycle on the default weights and data and watch the weight change.
-2. Compare a run where the reconstruction happens to match the original data exactly — the update should shrink toward zero.
-3. Change the starting weights and see how the first-step hidden probabilities shift.
-
-**What you should notice:** the weight update depends entirely on whether the model's own reconstruction matches the real data — it never needs a label, only the gap between data-driven and reconstruction-driven correlations.
-
-## Where it appears in AI
-
-* **It made the 2006 revival of deep learning practical**, by giving a way to train one RBM layer at a time before fine-tuning the whole stack — see [[Layer-Wise and Unsupervised Pretraining]] next.
-* **It is a genuinely different unsupervised learning signal** from anything on [[Machine Learning]]: no labels, no reconstructed-input loss computed by backpropagation, just the gap between two sampled correlations.
-* **Restricting connectivity to make inference tractable** is a pattern that recurs elsewhere in probabilistic modelling, wherever a fully general dependency structure is too expensive to work with directly.
-
-## Common pitfalls
-
-* **Assuming contrastive divergence computes an exact gradient.** It is a biased approximation — the "one step back and forth" is a deliberate shortcut, not the true (intractable) training rule.
-* **Forgetting the bipartite restriction is what makes the fast sampling possible.** Removing the visible-visible and hidden-hidden connections is not a minor simplification — it is the entire reason RBMs are trainable where general Boltzmann machines are not.
-* **Expecting one CD-1 step to fully train the model.** In practice this update is applied repeatedly over many data examples, the same as any other gradient-based training loop.
-
-## Quick check
-
-<details><summary>1. What structural restriction distinguishes an RBM from a general Boltzmann machine?</summary>
-No visible-to-visible or hidden-to-hidden connections — only connections between the visible and hidden layers.
-</details>
-
-<details><summary>2. In the worked example, why did the update not include any negative contribution to row 0?</summary>
-Because the reconstruction `v¹` came back as `[0, 0]`, and the negative term is multiplied by `v¹` — with `v¹ = 0`, that whole term vanishes.
-</details>
-
-<details><summary>3. What historical role did RBMs and contrastive divergence play in deep learning?</summary>
-They enabled layer-wise pretraining of deep networks in 2006, before end-to-end backpropagation of very deep networks was practical — see [[Layer-Wise and Unsupervised Pretraining]].
+<details><summary>Why can a whole layer be sampled at once?</summary>
+Its units do not interact given the other layer.
 </details>
 
 ## Key terms
 
-* **Bipartite connectivity:** connections only between two groups of units (visible and hidden), none within either group.
-* **Contrastive divergence:** an approximate training rule comparing data-driven correlations against the model's own short reconstruction.
-* **Reconstruction:** the visible-layer sample produced by running the hidden layer's sample back through the model.
-
-## Related
-
-[[Boltzmann Machines]] · [[Layer-Wise and Unsupervised Pretraining]] · [[Content-Addressable Memory and Capacity]]
+* **Restricted:** no connections within a layer.

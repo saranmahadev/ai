@@ -1,93 +1,60 @@
-A text-to-speech pipeline's prosody predictions describe *some* voice — but making it sound like a *specific* person, from only a few seconds of their recorded speech, is a separate problem. This note covers the simplest version of solving it: matching statistics instead of retraining anything.
+A multi-speaker model can imitate a new voice from a short recording, by describing the voice as a **vector**.
 
 **You need:** [[Text-to-Speech Pipelines]].
 
-## The question it answers
+## Separating what from who
 
-"How can a handful of reference recordings change a synthetic voice to sound like that speaker?" The simplest form of **speaker adaptation** measures a statistic of the reference speaker's voice — most directly, their average pitch — from a small number of samples, and rescales a generic voice's own pitch contour to match that target statistic. It's not a full voice clone (the generic voice's phoneme-level style, accent and other characteristics stay unchanged), but it captures one of the most perceptually obvious properties of "whose voice this sounds like."
+The synthesiser takes two inputs: the text, which says what to pronounce, and the voice vector, which says how this person sounds. Because they are separate, any text can be spoken in a new voice.
 
-## Intuition
+## A voice as numbers
 
-If you know someone's voice tends to sit noticeably higher or lower than your own, you can roughly impersonate the *pitch* of it just by scaling your own voice up or down by that ratio — without changing anything else about how you speak. That's the entire idea here: measure the target's average pitch from a few samples, compute how much higher or lower that is than the generic voice's average, and apply that same proportional shift across the whole pitch contour.
+A **speaker encoder** maps any clip of a person to nearly the same vector. The synthesiser is conditioned on it. A crude stand-in, using pitch and resonance:
 
-## Definition and notation
+```python
+import numpy as np
+rate = 8000
+t = np.arange(rate) / rate
 
-```text
-generic mean pitch:     average over the generic voice's pitch contour
-reference mean pitch:   average over a few samples of the target speaker's pitch
+def voice(pitch, resonance, seed):
+    rng = np.random.default_rng(seed)
+    harmonics = sum(np.sin(2 * np.pi * pitch * k * t + rng.random() * 6) / (1 + ((pitch * k - resonance) / 200) ** 2)
+                    for k in range(1, 20))
+    return harmonics + 0.05 * rng.normal(size=rate)
 
-pitch-shift ratio = reference mean pitch / generic mean pitch
+def embedding(x):
+    spectrum = np.abs(np.fft.rfft(x))[:2000]
+    v = spectrum.reshape(50, 40).sum(1)
+    return v / np.linalg.norm(v)
 
-cloned contour[i] = generic contour[i] × pitch-shift ratio
+alice, bob = embedding(voice(210, 900, 0)), embedding(voice(120, 500, 1))
+new = embedding(voice(212, 910, 7))
+print(f"new clip against Alice {new @ alice:.2f}, against Bob {new @ bob:.2f}")
 ```
 
-## A worked example
-
-A generic voice's pitch contour across five frames, averaging 125 Hz, adapted to a reference speaker whose three sampled frames average 178.67 Hz:
-
-```text
-generic contour:    120, 125, 130, 128, 122   (mean 125.00 Hz)
-reference samples:  175, 182, 179             (mean 178.67 Hz)
-
-pitch-shift ratio:  178.67 / 125.00 = 1.4293
+```output
+new clip against Alice 0.99, against Bob 0.38
 ```
 
-Applying that ratio to every value in the generic contour:
+Real encoders are trained on thousands of speakers to ignore what is said and keep who is saying it ([Jia and others, 2018](https://arxiv.org/abs/1806.04558)).
 
-```text
-cloned contour:  171.52, 178.67, 185.81, 182.95, 174.38   (mean 178.67 Hz)
-```
+## Adaptation
 
-The cloned contour's mean lands exactly on the reference speaker's measured mean — by construction, since that's exactly what the ratio was chosen to do — while the generic contour's internal shape (which frame is higher or lower than its neighbors) is fully preserved, just uniformly rescaled.
+With more audio, fine-tune part of the model on that voice ([[Parameter-Efficient Adaptation for Generation]]).
 
-## Bench
+## Reading the similarity
 
-```bench
-id: voice-clone-pitch
-title: Adapting a voice from a few reference samples
-fallback: Adjust a reference speaker's measured mean pitch and watch a generic pitch contour get rescaled to match it.
-```
+The new clip scores 0.99 against Alice and 0.38 against Bob. The toy uses two measurements, and many real voices would share them; trained encoders are far better, and still make mistakes. Voice similarity alone should not authorise anything: recordings and clones can pass such checks.
 
-**Try this**
+## Consent and fraud
 
-1. Raise the reference speaker's mean pitch and watch the cloned contour's bars grow taller.
-2. Lower it below the generic mean and watch the cloned contour shrink instead.
-3. Compare the *shape* of the two contours — notice it's identical, only the overall scale differs.
+Cloned voices have been used in impersonation scams. Use a person's voice only with their permission, disclose synthetic speech, and do not treat a familiar voice on a call as proof of identity: confirm through another channel.
 
-**What you should notice:** every cloned value is the same multiple of its generic counterpart — the adaptation changes the voice's overall register, not the pattern of ups and downs within it.
+## Practise
 
-## Where it appears in AI
-
-* **Real speaker adaptation systems go well beyond pitch alone**, adapting timbre, formant structure and speaking style — but pitch-ratio matching remains one of the simplest, most immediately audible components.
-* **Few-shot voice cloning (from seconds, not hours, of reference audio) is an active, hard research problem** precisely because a handful of samples give only a noisy estimate of a speaker's true statistics — more reference audio generally means a more reliable clone.
-* **It raises the same provenance concerns as any generative technique trained on a specific identifiable person's data** — see [[Content Safety and Red-Teaming|content safety practices]] built around synthetic voice misuse.
-
-## Common pitfalls
-
-* **Assuming a pitch shift alone constitutes a convincing voice clone.** Pitch is one perceptually important statistic, but a real-sounding clone also needs to match timbre, pacing, and other voice qualities this simple method doesn't touch.
-* **Using too few reference samples.** A mean estimated from very few samples (as in this worked example) can be noisy — more reference audio gives a more reliable target statistic to adapt toward.
-* **Forgetting the shift is applied uniformly.** This method rescales the whole contour by one ratio; it can't capture a reference speaker whose pitch *pattern* (not just average level) differs structurally from the generic voice's.
-
-## Quick check
-
-<details><summary>1. What single statistic does this worked example use to adapt a generic voice?</summary>
-Mean pitch — the average of the reference speaker's sampled pitch values, compared against the generic voice's own mean pitch.
-</details>
-
-<details><summary>2. In the worked example, why does the cloned contour's mean come out to exactly 178.67 Hz?</summary>
-Because the pitch-shift ratio was defined specifically as the reference speaker's mean divided by the generic mean, and applying that ratio to every value in the generic contour forces the cloned contour's mean to equal the reference mean exactly.
-</details>
-
-<details><summary>3. What aspect of the generic voice does this method leave completely unchanged?</summary>
-The relative shape of the pitch contour — which frames are higher or lower than their neighbors — since every value is scaled by the same ratio.
+<details><summary>Why can voice verification be attacked by cloning?</summary>
+The clone is built to match the same characteristics the verifier checks.
 </details>
 
 ## Key terms
 
-* **Speaker adaptation:** adjusting a generic synthetic voice to resemble a specific target speaker.
-* **Pitch-shift ratio:** the factor by which a generic voice's pitch is rescaled to match a target speaker's measured mean pitch.
-* **Few-shot cloning:** adapting a voice from only a small number of reference samples, rather than extensive training data.
-
-## Related
-
-[[Text-to-Speech Pipelines]] · [[Memorization and Training Data Leakage]] · [[Content Safety and Red-Teaming]]
+* **Speaker embedding:** a vector describing a voice.

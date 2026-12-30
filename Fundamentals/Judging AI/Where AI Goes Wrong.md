@@ -2,11 +2,9 @@ AI systems fail in patterned ways: they learn from **unrepresentative or biased 
 
 **You need:** [[Data as Raw Material]], [[Generalization]] and [[Measuring Performance]].
 
-## The question it answers
-
 A system passed its tests. Where might it still let people down?
 
-## Intuition: a model is a mirror of its data
+## A model is a mirror of its data
 
 A model learns the patterns in whatever it was shown. If the examples were lopsided, the model is lopsided. If the world moves on, the model is out of date. It has no way of knowing what its data left out.
 
@@ -33,6 +31,50 @@ Imagine one number, a reading, that decides "yes" or "no". For group A the truth
 With little of group B in the data, the cut-off sits at group A's value and group B loses out. Rebalance the data and the cost simply moves to group A, because **one cut-off cannot suit two groups**. The real problem is missing context: the model does not know which group it is looking at. Tell it, so that it can set a cut-off for each group, and at 10% share both groups do well (A 95%, B 93%).
 
 Then let the world shift. If group A's true switch-point later moves up by 0.2 while the model stays frozen, group A's accuracy falls from 95% to 79%, though nothing about the model changed. This is distribution shift.
+
+## The experiment in code
+
+```python
+import random
+SWITCH = {"A": 0.55, "B": 0.40}
+
+def people(n, share_b, rng, drift=0.0):
+    out = []
+    for _ in range(n):
+        g = "B" if rng.random() < share_b else "A"
+        reading = rng.random()
+        out.append((g, reading, reading > SWITCH[g] + (drift if g == "A" else 0)))
+    return out
+
+def best_cut(data):
+    return max((c / 100 for c in range(101)), key=lambda c: sum((x > c) == y for _, x, y in data))
+
+def accuracy(data, cut, group):
+    rows = [(x, y) for g, x, y in data if g == group]
+    return sum((x > cut) == y for x, y in rows) / len(rows)
+
+rng = random.Random(0)
+test = people(40_000, 0.5, rng)
+for share in (0.1, 0.5):
+    cut = best_cut(people(4_000, share, rng))
+    print(f"B is {share:.0%} of training: cut {cut:.2f}  A {accuracy(test, cut, 'A'):.0%}  B {accuracy(test, cut, 'B'):.0%}")
+
+cut = best_cut(people(4_000, 0.1, rng))
+later = people(40_000, 0.5, rng, drift=0.2)
+print(f"after the world shifts for A: {accuracy(later, cut, 'A'):.0%}")
+```
+
+```output
+B is 10% of training: cut 0.55  A 100%  B 85%
+B is 50% of training: cut 0.45  A 90%  B 95%
+after the world shifts for A: 80%
+```
+
+The figures differ from the table above, which comes from a smaller and noisier set of readings, but the pattern is the same.
+
+## Why the group label helped
+
+Without it the model has one line to draw through two different patterns. Given the label it can draw one for each. Whether it is lawful and fair to use such a label is a separate question that the accuracy figures cannot answer.
 
 ## Bench
 

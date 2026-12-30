@@ -1,95 +1,64 @@
-Vision, speech and language look like completely different fields from the outside — but underneath, the same handful of architectural ideas (convolution, recurrence, attention, embeddings) keep reappearing, each one adapted to whatever shape that modality's data happens to take.
+Images, sound, text and graphs look unlike each other. Deep learning handles them by turning each into **arrays of vectors** and reusing the same building blocks.
 
 **You need:** [[CNN Architectures: From LeNet to ResNet]] and [[Multi-Head Attention]].
 
-## The question it answers
+## The shared recipe
 
-"Do vision, speech and language each need their own, entirely separate set of deep learning ideas?" Not really — the same core building blocks recur across all of them; what differs is how the raw data gets turned into the grid, sequence, or set of vectors those building blocks expect.
+Cut the input into pieces, turn each piece into a vector, add information about where it was, and let attention or convolution relate the pieces. Only the first step depends on what kind of data it is.
 
-## Intuition: the same tools, a different-shaped material each time
+## Everything becomes a sequence of vectors
 
-A convolution doesn't care whether the grid it's sliding over represents pixel brightness or a spectrogram's time-and-frequency intensity — it just needs *some* grid. Attention doesn't care whether the sequence of vectors it's relating to each other represents words, audio frames, or image patches — it just needs a sequence of vectors to compare. Adapting an idea to a new modality is mostly about finding the right way to turn that modality's raw data into the shape (grid, sequence, or set) the architecture already knows how to use.
+```python
+import numpy as np
+rng = np.random.default_rng(0)
 
-## Definitions
+image = rng.random((224, 224, 3))
+patches = image.reshape(14, 16, 14, 16, 3).swapaxes(1, 2).reshape(196, -1)
 
-```text
-modality         raw data              typical "shape" used by the model
-vision            pixels                a 2D grid (an image, read by convolutions)
-speech/audio      waveform              a spectrogram (2D: time × frequency), or a 1D sequence of audio frames
-text/language     characters or words   a 1D sequence of token embeddings
+rate = 16000
+t = np.arange(rate) / rate
+sound = np.sin(2 * np.pi * (200 + 300 * t) * t)                       # a rising tone, one second
+frames = np.stack([sound[i:i + 400] for i in range(0, rate - 399, 160)])
+spectrum = np.abs(np.fft.rfft(frames * np.hanning(400)))
 
-once data is a sequence of vectors, attention applies identically regardless of what those
-vectors originally represented
+vocabulary = {w: i for i, w in enumerate("the cat sat on mat".split())}
+table = rng.normal(size=(len(vocabulary), 512))
+text = table[[vocabulary[w] for w in "the cat sat on the mat".split()]]
+
+for name, x in (("image patches", patches), ("sound frames", spectrum), ("text tokens", text)):
+    print(f"{name:14} {x.shape[0]:3} vectors of size {x.shape[1]}")
+print("strongest frequency, start and end:", int(spectrum[0].argmax() * 40), "Hz →", int(spectrum[-1].argmax() * 40), "Hz")
 ```
 
-## A worked example
-
-The exact same architectural idea, applied to three modalities:
-
-```text
-convolution:
-  vision:   slides a small 2D filter over an image's pixel grid
-  audio:    slides a small 2D filter over a spectrogram's time-frequency grid
-            (or a 1D filter directly over the raw waveform)
-
-attention:
-  vision:   relates patches of an image to each other (as in vision transformers)
-  audio:    relates frames of an audio sequence to each other
-  language: relates tokens (words or subwords) of a sentence to each other
-            — the attention computation itself is identical in all three cases,
-            only what the vectors represent differs
+```output
+image patches  196 vectors of size 768
+sound frames    98 vectors of size 201
+text tokens      6 vectors of size 512
+strongest frequency, start and end: 200 Hz → 800 Hz
 ```
 
-The attention mechanism's formula doesn't change at all between these three uses — only the meaning of what's being compared does.
+A linear layer then maps each to the model's width, and a Transformer can process any of them, or a mixture ([Dosovitskiy and others, 2020](https://arxiv.org/abs/2010.11929); [Whisper, 2022](https://arxiv.org/abs/2212.04356)).
 
-## Bench
+## Reading the shapes
 
-```bench
-id: modality-map
-title: The same idea, a different modality each time
-fallback: Pick an architectural idea (convolution, attention) and a modality (vision, audio, language) and see how that idea is adapted — what raw data becomes what shape before the idea applies.
-```
+An image becomes 196 vectors, a second of sound 98, a short sentence 6. The widths differ, 768, 201 and 512, which is why a linear layer maps each to the model's width first. The last line shows a pitch rising from 200 to 800 Hz, information that a spectrogram makes visible and raw samples hide.
 
-**Try this**
+## What still differs
 
-1. Compare how convolution is applied to vision versus audio and note what changed (the data's shape) and what didn't (the operation itself).
-2. Compare attention across all three modalities and notice the formula never changes.
-3. Think about what a "multimodal" model (handling two of these at once) needs to bridge between them.
+| | Images | Audio | Text | Graphs |
+| --- | --- | --- | --- | --- |
+| Structure | 2-D grid | time | token order | given links |
+| Typical first step | patches or convolutions | spectrogram | tokenizer | node features |
+| Special difficulty | resolution cost | long, noisy signals | ambiguity, long context | varying size |
 
-**What you should notice:** adapting a deep learning idea to a new modality is almost entirely about finding the right representation (grid? sequence? what resolution?) — the architectural idea itself usually transfers with little or no change.
+Augmentations, metrics and data problems also differ. [[CLIP and Shared Embedding Spaces]] joins two modalities.
 
-## Where it appears in AI
+## Practise
 
-* **Vision transformers** apply attention (originally developed for language) to images, by splitting an image into patches and treating each patch like a "word" in a sequence.
-* **Speech recognition and audio generation models** borrow heavily from both convolutional and sequence-modelling ideas developed first for vision and language respectively.
-* **Multimodal models** — handling images and text together, as in CLIP-style architectures (see [[Contrastive Learning]]) — are an increasingly central direction, and are the natural bridge toward the Transformers, Generative AI and LLMs subjects ahead.
-
-## Common pitfalls
-
-* **Assuming each modality needs a fundamentally different theory.** Most of deep learning's core ideas (convolution, attention, embeddings, normalization) are modality-agnostic; what's modality-specific is usually just the data representation.
-* **Underestimating how much representation choice matters.** Whether audio is represented as a raw waveform or a spectrogram, for instance, can matter as much as the architecture applied afterward.
-* **Treating "multimodal" as simply running two separate models side by side.** Genuinely combining modalities (as in contrastive vision-language training) usually requires the two modalities' representations to be brought into a shared space, not just processed independently.
-
-## Quick check
-
-<details><summary>1. What is the key difference in how convolution is applied to vision versus audio?</summary>
-Mostly just the shape of the grid the filter slides over — pixels for vision, a spectrogram's time-frequency grid (or the raw waveform) for audio; the convolution operation itself is unchanged.
-</details>
-
-<details><summary>2. Does attention's formula need to change depending on whether it's relating image patches, audio frames, or text tokens?</summary>
-No — the computation is identical in all three cases; only what the underlying vectors represent differs.
-</details>
-
-<details><summary>3. What does a genuinely multimodal model (handling two modalities together) typically need, beyond two separate single-modality models?</summary>
-A way of bringing both modalities' representations into a shared space, so they can be meaningfully related to each other, rather than simply processing each modality independently.
+<details><summary>What must each modality supply before a Transformer can read it?</summary>
+A sequence of vectors, with some indication of position.
 </details>
 
 ## Key terms
 
-* **Modality:** a kind of data (vision, audio, language, and others), each with its own typical raw representation.
-* **Multimodal model:** a model that combines information from more than one modality.
-* **Vision transformer:** an architecture applying attention to image patches, adapting an idea originally developed for language.
-
-## Related
-
-[[CNN Architectures: From LeNet to ResNet]] · [[Multi-Head Attention]] · [[Contrastive Learning]] · [[Capstone: Designing a Deep Learning System End to End]]
+* **Modality:** a kind of data, such as image or sound.

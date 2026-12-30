@@ -1,92 +1,87 @@
-**Cosine similarity** measures how closely two vectors point in the same direction, ignoring how long they are: `cos θ = (a · b) / (‖a‖ ‖b‖)`. It runs from 1 (same direction) through 0 (unrelated) to −1 (opposite), and it is the standard way to compare embeddings.
+**Cosine similarity** is the cosine of the angle between two vectors: the dot product divided by both lengths. It runs from −1 to 1, ignores size, and is the usual way to compare embeddings.
 
 **You need:** [[Dot Product]], [[Norms and Distance]] and [[Sine, Cosine and the Unit Circle]].
 
-## The question it answers
+## Direction, not size
 
-"Are these two things about the same thing, regardless of how much of it there is?" A long document and a short one on the same topic have very different word counts, but their word-count vectors point the same way.
-
-## Intuition: compare arrows by angle
-
-Length is often not the point. Two documents repeat the same words, one twice as often: the vectors are `(3, 1)` and `(6, 2)`. They differ in length but agree in direction. Dividing the dot product by both lengths removes the length and leaves the cosine of the angle between them.
-
-```text
 cos θ = (a · b) / (‖a‖ ‖b‖)
+
+| Value | Meaning |
+| --- | --- |
+| 1 | same direction |
+| 0 | at right angles |
+| −1 | opposite |
+
+A short and a long document on one subject have very different word counts that point the same way.
+
+```python
+import numpy as np
+
+def cosine(a, b):
+    a, b = np.asarray(a), np.asarray(b)
+    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))
+
+A, B, C = [3, 1], [6, 2], [1, 3]
+print(round(cosine(A, B), 3), round(cosine(A, C), 3))
+print(round(float(np.linalg.norm(np.subtract(A, B))), 3))
 ```
 
-A quick shortcut: if you first scale both vectors to length 1, cosine similarity is just their dot product.
-
-```text
-cos θ =  1    same direction (angle 0°)
-cos θ =  0    perpendicular (90°): no shared direction
-cos θ = −1    opposite directions (180°)
+```output
+1.0 0.6
+3.162
 ```
 
-## A worked example
+A and B are some distance apart and still have similarity 1.
 
-Take three toy document vectors (counts of two words): `A = (3, 1)`, `B = (6, 2)`, `C = (1, 3)`.
+## Why ignore length
 
-```text
-cos(A, B) = (3·6 + 1·2) / (√10 · √40) = 20 / 20 = 1.0
-cos(A, C) = (3·1 + 1·3) / (√10 · √10) = 6 / 10 = 0.6
+A long report and a short note on the same subject use words in similar proportions. Their vectors point the same way while differing greatly in length, and the angle is what says they match.
+
+## Searching a collection
+
+Scale every row to length 1 once. Then one matrix product gives all the similarities.
+
+```python
+documents = np.array([[5, 1, 0], [4, 0, 1], [0, 3, 4], [1, 4, 3]], dtype=float)
+query = np.array([1, 0, 0], dtype=float)
+
+unit = documents / np.linalg.norm(documents, axis=1, keepdims=True)
+scores = unit @ (query / np.linalg.norm(query))
+print(np.round(scores, 3), "best:", int(scores.argmax()))
 ```
 
-`B` is `A` doubled, so cosine similarity is exactly 1: same direction, different size. `C` leans towards the other word, so it is less similar (0.6, an angle of about 53°).
-
-Compare with plain distance: `A` and `B` are far apart (distance `√10 ≈ 3.16`) even though they point the same way, which is why cosine is preferred when only direction carries meaning.
-
-## Bench
-
-```bench
-id: cosine-angle
-title: Direction versus length
-fallback: A fixed vector A and a movable vector B show the cosine similarity, the angle, the dot product and the distance, with a control to rescale B without changing its direction.
+```output
+[0.981 0.97  0.    0.196] best: 0
 ```
 
-**Try this**
+This is the heart of vector search, which the [[RAG]] course builds on.
 
-1. Drag B around A. Where is the cosine 1? 0? −1?
-2. Use the scale slider to lengthen B without turning it. What changes, and what does not?
-3. Compare the cosine with the distance as B moves.
-4. Find a B that is far from A but has a high cosine.
+## Centre first, sometimes
 
-**What you should notice:** cosine similarity depends only on direction, so rescaling B leaves it unchanged, while distance and the dot product both change.
+If all vectors share a large common part, every pair looks similar. Subtracting the mean removes it. Cosine similarity of centred data is the **correlation coefficient**.
 
-## Where it appears in AI
+```python
+x, y = np.array([101, 102, 103]), np.array([103, 102, 101])
+print(round(cosine(x, y), 4), round(cosine(x - x.mean(), y - y.mean()), 4))
+```
 
-* **Embedding search:** find the documents or images whose vectors have the highest cosine with a query (see [[Embeddings and Similarity Search]]).
-* **Recommendation:** users and items with similar preference directions.
-* **Attention** compares queries and keys by an unnormalised dot product (see [[Attention as Dot Products]]).
-* **Duplicate detection** and clustering of text.
+```output
+0.9999 -1.0
+```
 
-## Common pitfalls
+Raw, the two look almost identical; centred, they are exact opposites.
 
-* **Using it when length matters.** It discards magnitude.
-* **Dividing by a zero vector.** Its direction is undefined.
-* **Reading 0.9 as "90% similar".** It is a cosine, not a percentage.
-* **Confusing similarity with distance.** High cosine means *small* angle.
+## Cautions
 
-## Quick check
+A cosine value has no universal meaning: what counts as "close" depends on where the vectors came from. And the zero vector has no direction, so code must handle it.
 
-<details><summary>1. What is the cosine similarity of (1, 0) and (0, 1)?</summary>
-0.
-</details>
+## Practise
 
-<details><summary>2. What is the cosine similarity of (2, 2) and (5, 5)?</summary>
-1.
-</details>
-
-<details><summary>3. If cos θ = −1, what does that tell you?</summary>
-The vectors point in opposite directions.
+<details><summary>If b = 10a, what is the cosine similarity?</summary>
+1. And if b = −10a, it is −1.
 </details>
 
 ## Key terms
 
-* **Cosine similarity:** the cosine of the angle between two vectors.
-* **Normalisation:** rescaling a vector to length 1.
-* **Angle:** the turn from one vector to the other.
-* **Embedding:** a vector representing a word, image or item.
-
-## Related
-
-[[Dot Product]] · [[Norms and Distance]] · [[Sine, Cosine and the Unit Circle]] · [[Embeddings and Similarity Search]] · [[Attention as Dot Products]]
+* **Cosine similarity:** the dot product of the two unit vectors.
+* **Correlation:** cosine similarity after subtracting the means.

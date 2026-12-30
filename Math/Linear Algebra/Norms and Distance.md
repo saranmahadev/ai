@@ -1,98 +1,70 @@
-A **norm** measures the size of a vector, and the distance between two vectors is the norm of their difference. Different norms (L1, L2, L∞) measure "size" differently, and choosing between them changes how models behave.
+A **norm** measures the size of a vector, and the distance between two vectors is the norm of their difference. Different norms answer "how big?" differently, and a model trained under one behaves differently from a model trained under another.
 
 **You need:** [[Scalars and Vectors]], [[Vector Operations]] and [[Coordinates and Distance]].
 
-## The question it answers
+## Three common norms
 
-"How big is this vector, and how far apart are these two?" Prediction error, regularisation and similarity search all rely on a chosen way of measuring size.
+| Norm | Formula | (3, 4) |
+| --- | --- | --- |
+| L1 | sum of absolute values | 7 |
+| L2 | square root of the sum of squares | 5 |
+| L∞ | largest absolute value | 4 |
 
-## Intuition: different rulers
+![The sets of points of size 1 under three norms: a diamond for L1, a circle for L2 and a square for L-infinity.](_figures/unit-balls.svg)
 
-For a vector `v = (3, 4)`:
-
-```text
-L2 norm (Euclidean):  ‖v‖₂ = √(3² + 4²) = 5           straight-line length
-L1 norm (Manhattan):  ‖v‖₁ = |3| + |4| = 7             sum of absolute values
-L∞ norm (maximum):    ‖v‖∞ = max(|3|, |4|) = 4         largest component
+```python
+import numpy as np
+v = np.array([3, -4])
+for order in (1, 2, np.inf):
+    print(order, float(np.linalg.norm(v, order)))
+unit = v / np.linalg.norm(v)
+print(unit, float(np.linalg.norm(unit)))
 ```
 
-The **unit ball** of each norm, all vectors of size 1, has a different shape in the plane: a circle for L2, a diamond for L1, a square for L∞. The general formula covers them all: `‖v‖ₚ = (Σ |vᵢ|ᵖ)^(1/p)`.
-
-## Distance and unit vectors
-
-```text
-distance(a, b) = ‖a − b‖
-unit vector:     v / ‖v‖        (same direction, length 1)
+```output
+1 7.0
+2 5.0
+inf 4.0
+[ 0.6 -0.8] 1.0
 ```
 
-For `v = (3, 4)`, the unit vector is `(3, 4) / 5 = (0.6, 0.8)`, and its length is `√(0.36 + 0.64) = 1` ✓.
+A norm is zero only for the zero vector, scales with the vector, and obeys the **triangle inequality**: ‖a + b‖ ≤ ‖a‖ + ‖b‖.
 
-Norms obey a few natural rules: a norm is never negative and is zero only for the zero vector, `‖c v‖ = |c| ‖v‖`, and the **triangle inequality** `‖a + b‖ ≤ ‖a‖ + ‖b‖` (a detour is never shorter).
+## Three travellers
 
-## A worked example
+From home to a point 3 blocks east and 4 north: a bird flies 5 (L2), a taxi drives 7 (L1), and a chess king, moving diagonally when it can, needs 4 steps (L∞).
 
-Two predictions `a = (2, 5)` and truth `b = (4, 1)`. The difference is `a − b = (−2, 4)`.
+## Which error to minimise
 
-```text
-L2 distance: √(4 + 16) = √20 ≈ 4.47
-L1 distance: 2 + 4 = 6
-L∞ distance: 4
+Squared error (L2) punishes a large miss heavily; absolute error (L1) counts every unit the same. The best single guess differs.
+
+```python
+data = np.array([2, 3, 3, 4, 40])          # one wild value
+guesses = np.arange(0, 401) / 10
+squared = [((data - g) ** 2).sum() for g in guesses]
+absolute = [np.abs(data - g).sum() for g in guesses]
+print("best under squared error: ", float(guesses[np.argmin(squared)]), "mean  ", float(data.mean()))
+print("best under absolute error:", float(guesses[np.argmin(absolute)]), "median", float(np.median(data)))
 ```
 
-L2 punishes one large miss more than several small ones (squares), while L1 treats every unit of miss the same. This is why squared error and absolute error train models differently (see [[Loss Functions]]).
-
-## Bench
-
-```bench
-id: norm-shapes
-title: Three ways to measure size
-fallback: Drag a vector on a grid to see its L1, L2 and L-infinity norms, with the unit circle of each norm drawn as a diamond, circle or square.
+```output
+best under squared error:  10.4 mean   10.4
+best under absolute error: 3.0 median 3.0
 ```
 
-**Try this**
+Squared error gives the **mean**, which the wild value drags upward. Absolute error gives the **median**, which hardly notices it.
 
-1. Drag the vector to (3, 4) and read the three norms.
-2. Move along an axis: which norms agree?
-3. Move along the diagonal: which norm is the largest?
-4. Switch on each unit ball and see which vectors have size 1.
+## As a penalty
 
-**What you should notice:** all norms agree along an axis and differ on a diagonal, and each norm has its own "circle".
+Adding λ‖w‖ to a model's error keeps weights small. With L2 all weights shrink. With L1 many become exactly zero, because the diamond has corners on the axes and solutions tend to land on them. The Machine Learning course builds on this.
 
-## Where it appears in AI
+## Practise
 
-* **Loss functions:** L2 (mean squared error) and L1 (mean absolute error).
-* **Regularisation:** L1 penalties push weights toward exactly zero, L2 penalties shrink them smoothly (see [[Regularization as a Constraint]]).
-* **Nearest-neighbour search** uses a norm to define "nearest".
-* **Gradient clipping** limits a gradient's norm.
-
-## Common pitfalls
-
-* **Comparing norms of different kinds.** L1 and L2 of the same vector differ.
-* **Forgetting the square root** in L2.
-* **Normalising the zero vector.** It has no direction.
-* **Ignoring feature scale** when using distance.
-
-## Quick check
-
-<details><summary>1. What are the L1 and L2 norms of (−6, 8)?</summary>
-14 and 10.
-</details>
-
-<details><summary>2. What is the unit vector for (0, 5)?</summary>
-(0, 1).
-</details>
-
-<details><summary>3. What is the L∞ norm of (2, −7, 4)?</summary>
-7.
+<details><summary>Which of L1, L2 and L∞ is largest for (1, 1, 1, 1)?</summary>
+L1 = 4, L2 = 2, L∞ = 1.
 </details>
 
 ## Key terms
 
 * **Norm:** a measure of a vector's size.
-* **L1 / L2 / L∞:** sum of absolute values, Euclidean length, largest component.
-* **Unit vector:** a vector of length 1.
-* **Triangle inequality:** `‖a + b‖ ≤ ‖a‖ + ‖b‖`.
-
-## Related
-
-[[Coordinates and Distance]] · [[Dot Product]] · [[Cosine Similarity]] · [[Loss Functions]] · [[Regularization as a Constraint]]
+* **Unit ball:** all vectors of norm at most 1.

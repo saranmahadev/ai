@@ -2,6 +2,7 @@ Before any alignment, reasoning, or instruction-following, an LLM starts as a pl
 
 Topics in this section:
 
+* [[What Is a Language Model]]: predicting the next token, and how that becomes an assistant.
 * [[Pretraining Corpora and Data Curation]]: what actually goes into the dataset a model sees first, and why that choice matters so much.
 * [[Causal Language Modeling as a Pretraining Objective]]: the one task — predict the next token — that pretraining optimizes for.
 * [[Data Deduplication and Quality Filtering]]: removing the content that would otherwise waste training compute or get memorized outright.

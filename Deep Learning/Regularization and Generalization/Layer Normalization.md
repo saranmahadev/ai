@@ -1,103 +1,70 @@
-**Layer normalization** computes exactly the same mean-and-variance normalization as [[Batch Normalization|batch normalization]] — but across a single example's own features, instead of across the batch. That one change in which axis you average over removes batch normalization's biggest practical headache: needing a sizeable, reliable batch to compute statistics from.
+**Layer normalisation** uses the same formula as batch normalisation but computes mean and variance **across the features of one example**. It needs no batch and behaves the same in training and testing.
 
 **You need:** [[Batch Normalization]] and [[Vector Operations]].
 
-## The question it answers
+## The same sum, a different direction
 
-"Batch normalization needs a batch to compute statistics from — what do I do when there isn't a meaningful batch, like generating one sequence element at a time?" Normalize across the example's own features instead, which needs nothing from any other example at all.
+Picture a table with one row per example and one column per feature. Batch norm takes its mean and variance down a column, so an example's result depends on its neighbours. Layer norm takes them along a row, so it depends only on itself.
 
-## Intuition: average down a column, or across a row
+## Which axis
 
-Lay a mini-batch out as a table: one row per example, one column per feature. Batch normalization computes each column's mean and variance — down the column, across examples, one statistic per feature. Layer normalization computes each row's mean and variance instead — across the row, across features, one statistic per example. Same arithmetic, different axis.
+```python
+import numpy as np
+x = np.array([[1.0, 2, 3, 6], [10, 20, 30, 60], [-1, 0, 1, 4]])       # 3 examples, 4 features
 
-## Definitions
-
-```text
-batch norm (per feature j):   μⱼ, σⱼ² over all examples in the batch, for that one feature
-layer norm (per example i):   μᵢ, σᵢ² over all features of that one example, needing no other example
-
-both then apply:  x̂ = (x − μ) / √σ²        y = γ·x̂ + β
+batch = (x - x.mean(axis=0)) / x.std(axis=0)
+layer = (x - x.mean(axis=1, keepdims=True)) / x.std(axis=1, keepdims=True)
+print("batch norm (down columns)\n", np.round(batch, 2))
+print("layer norm (along rows)\n", np.round(layer, 2))
 ```
 
-Because layer normalization's statistics come entirely from one example, it works identically whether the batch size is 256 or 1, and it needs no running statistics at test time — unlike batch normalization, there is no train/test mismatch to manage.
-
-## A worked example
-
-A tiny batch of 3 examples, 4 features each:
-
-```text
-     f0  f1  f2  f3
-e0:   2   4   4   4
-e1:   5   1   3   6
-e2:   0   2   8   2
+```output
+batch norm (down columns)
+ [[-0.49 -0.59 -0.63 -0.67]
+ [ 1.39  1.41  1.41  1.41]
+ [-0.91 -0.82 -0.78 -0.75]]
+layer norm (along rows)
+ [[-1.07 -0.53  0.    1.6 ]
+ [-1.07 -0.53  0.    1.6 ]
+ [-1.07 -0.53  0.    1.6 ]]
 ```
 
-**Batch norm** (down each column, across the 3 examples):
+Layer norm turns all three rows into the same values, because they differ only in overall level and scale, which it removes.
 
-```text
-feature       f0      f1      f2      f3
-mean         2.333   2.333   5.000   4.000
-variance     4.222   1.556   4.667   2.667
+```python
+alone = x[:1]
+print(np.round((alone - alone.mean(axis=1, keepdims=True)) / alone.std(axis=1, keepdims=True), 2))
 ```
 
-**Layer norm** (across each row, across the 4 features):
-
-```text
-example       e0      e1      e2
-mean         3.500   3.750   3.000
-variance     0.750   3.688   9.000
+```output
+[[-1.07 -0.53  0.    1.6 ]]
 ```
 
-Both compute a mean and a variance with the identical formula — they simply slide along different axes of the same table.
+One example gives the same answer on its own.
 
-## Bench
+## Reading the two tables
 
-```bench
-id: layernorm-axis
-title: Batch norm's column vs layer norm's row
-fallback: A small table of raw values. Toggle between batch normalization (statistics down each column) and layer normalization (statistics across each row) and watch which cells get highlighted together and what each one's mean and variance come out to.
-```
+In the layer-norm result all three rows are identical, although the originals differed: each was a shifted and scaled copy of the others, and that is exactly what layer norm throws away. If the overall level of an example carries information you need, this discards it.
 
-**Try this**
+## Choosing
 
-1. Switch between "batch norm" and "layer norm" and watch the highlighted group of cells rotate from columns to rows.
-2. Edit a single value and see that it changes one column's statistics under batch norm, but only its own row's statistics under layer norm.
-3. Shrink the table to a single row (one example) and see that batch norm's statistics per feature become degenerate, while layer norm is unaffected.
+| Normalisation | Statistics over | Typical use |
+| --- | --- | --- |
+| batch | examples | convolutional networks, large batches |
+| layer | features of one example | Transformers, recurrent networks |
+| group | groups of channels | vision with small batches |
+| instance | one channel of one image | style transfer |
 
-**What you should notice:** the two methods compute literally the same formula; the only difference is which group of cells — a column of same-feature values across examples, or a row of same-example values across features — is treated as the group to normalize over.
+[[Transformers]] mostly use layer normalisation or its cheaper variant RMSNorm, since sentences vary in length and generation runs one item at a time.
 
-## Where it appears in AI
+Sources: [Ba, Kiros and Hinton, 2016](https://arxiv.org/abs/1607.06450); group normalisation, [Wu and He, 2018](https://arxiv.org/abs/1803.08494).
 
-* **Recurrent networks and transformers** (see [[Recurrent Neural Networks]] and [[Multi-Head Attention]]) use layer normalization almost by default, since sequence lengths and batch composition vary too much for batch statistics to stay reliable.
-* **Any setting with a batch size of 1** (generating one example at a time, as in [[Encoder-Decoder Architectures with Attention|many generation setups]]) needs layer norm or similar, since batch norm has no batch to work with.
-* **Group normalization and instance normalization** are further variants, each choosing a different grouping of cells to normalize over.
+## Practise
 
-## Common pitfalls
-
-* **Assuming layer norm is strictly "better" than batch norm.** They solve different problems; batch norm's cross-example statistics can act as a mild regulariser that layer norm's per-example statistics do not provide.
-* **Forgetting layer norm still has learned γ and β**, just like batch norm — only the statistics it normalizes with are computed differently.
-* **Mixing up which axis is which when implementing either from scratch** — a frequent source of silent bugs, since both use the exact same formula.
-
-## Quick check
-
-<details><summary>1. What is the key difference between batch norm and layer norm?</summary>
-Batch norm computes mean and variance across the batch, per feature; layer norm computes them across the features, per example — otherwise the formula is identical.
-</details>
-
-<details><summary>2. Why does layer norm work fine with a batch size of 1?</summary>
-Its statistics come entirely from one example's own features, so it never needs more than one example to compute a meaningful mean and variance.
-</details>
-
-<details><summary>3. In the worked example, why do batch norm and layer norm produce different mean and variance numbers from the same table?</summary>
-They average over different groups of cells — columns (across examples) for batch norm, rows (across features) for layer norm — so the same raw numbers produce different statistics.
+<details><summary>Does batch size affect layer normalisation?</summary>
+No.
 </details>
 
 ## Key terms
 
-* **Layer normalization:** normalizing across one example's own features, independent of the batch.
-* **Batch normalization:** normalizing across the batch, for each feature (see [[Batch Normalization]]).
-* **Train/test mismatch:** the need for running statistics at test time that batch norm has and layer norm avoids.
-
-## Related
-
-[[Batch Normalization]] · [[Vector Operations]] · [[Recurrent Neural Networks]] · [[Multi-Head Attention]]
+* **Group normalisation:** normalising within groups of channels of one example.

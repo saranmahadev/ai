@@ -2,6 +2,7 @@ A network that trains well is not automatically one you can afford to run. This 
 
 Topics in this section:
 
+* [[Measuring Memory and Latency]]: the arithmetic that says what will fit and how fast it can run.
 * [[Model Pruning]]: removing weights or units a trained network turns out not to need.
 * [[Quantization]]: storing and computing with numbers that use fewer bits.
 * [[Knowledge Distillation]]: training a small network to mimic a large one.

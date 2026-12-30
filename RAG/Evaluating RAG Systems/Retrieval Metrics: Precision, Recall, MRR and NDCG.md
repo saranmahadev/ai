@@ -1,94 +1,65 @@
-Precision and recall, already covered as classification metrics, adapt naturally to retrieval — but a ranked list has structure a classifier's yes/no decision doesn't: *where* a relevant result lands matters, not just whether it's present at all. MRR and NDCG are specifically about that ordering, in two different ways.
+Before judging answers, judge **retrieval**: did the right passages come back, and how high?
 
 **You need:** [[Precision, Recall and F1]].
 
-## The question it answers
+## Why judge retrieval alone
 
-"How do you score a ranked list of retrieved documents, not just a yes/no classification?" **Precision@k** and **recall@k** apply [[Precision, Recall and F1|the same precision/recall definitions]] to just the top k results. **MRR (mean reciprocal rank)** looks only at where the *first* relevant result lands — 1/(its position) — rewarding a system that puts something useful right at the top, however the rest of the ranking looks. **NDCG (normalized discounted cumulative gain)** goes further: it uses *graded* relevance (not just relevant/irrelevant) and discounts each result by how far down the ranking it sits, normalized against the best possible ordering of the same results.
+If the needed passage never reaches the model, no prompt or model change can fix the answer. Retrieval metrics are also cheap: once questions are labelled with their passages, they run in seconds with no model calls.
 
-## Intuition
+## Four numbers from one ranking
 
-Judging a search engine's top 5 results only by how many are relevant (precision@5) misses *where* the good ones landed — a search with the single best result at position 1 feels very different from one with it buried at position 5, even if both have the same precision@5. MRR and NDCG are specifically about rewarding that difference.
+```python
+import math
+ranking = [0, 1, 0, 1, 0, 0, 0, 0, 0, 0]        # 1 = relevant, best first
+total_relevant = 3                               # one relevant passage was never retrieved
 
-## Definition and notation
+def precision(k): return sum(ranking[:k]) / k
+def recall(k):    return sum(ranking[:k]) / total_relevant
+def reciprocal_rank(): return next((1 / i for i, r in enumerate(ranking, 1) if r), 0)
+def ndcg(k):
+    dcg = sum(r / math.log2(i + 1) for i, r in enumerate(ranking[:k], 1))
+    ideal = sum(1 / math.log2(i + 1) for i in range(1, min(k, total_relevant) + 1))
+    return dcg / ideal
 
-```text
-precision@k = (relevant results in top k) / k
-recall@k    = (relevant results in top k) / (total relevant results)
-MRR         = 1 / (rank of the first relevant result)
-NDCG@k      = DCG@k / ideal_DCG@k,   where DCG@k = Σ gain_i / log2(i + 1)
+for k in (1, 3, 5):
+    print(f"k={k}: precision {precision(k):.2f}  recall {recall(k):.2f}  NDCG {ndcg(k):.2f}")
+print(f"reciprocal rank {reciprocal_rank():.2f}")
 ```
 
-## A worked example
-
-A 5-result ranking, with 2 truly relevant documents (graded relevance 3 and 2) out of a 5-document collection:
-
-```text
-rank 1: d3 (relevant, gain 3)
-rank 2: d1 (not relevant)
-rank 3: d5 (relevant, gain 2)
-rank 4: d2 (not relevant)
-rank 5: d4 (not relevant)
-
-precision@1: 1.000   recall@1: 0.500
-precision@3: 0.667   recall@3: 1.000
-precision@5: 0.400   recall@5: 1.000
-
-MRR: 1.000  (the very first result is relevant)
-NDCG@3: 0.939
-NDCG@5: 0.939  (unchanged past k=3, since nothing relevant appears after rank 3)
+```output
+k=1: precision 0.00  recall 0.00  NDCG 0.00
+k=3: precision 0.33  recall 0.33  NDCG 0.30
+k=5: precision 0.40  recall 0.67  NDCG 0.50
+reciprocal rank 0.50
 ```
 
-MRR is a perfect 1.0 because the top result happens to be relevant — it doesn't care that the second relevant result is further down. NDCG@3 at 0.939 reflects that the ranking is *close* to ideal but not quite: the higher-gain document (gain 3) is correctly first, but the gap between that and the true ideal ordering (which would put both relevant documents even more favorably) costs a small amount of discounted gain.
+| Metric | Asks | Matters when |
+| --- | --- | --- |
+| recall@k | were the needed passages found? | **first**: a missing fact cannot be used |
+| precision@k | how much of what we send is useful? | the window is costly |
+| MRR | how high is the first hit? | one passage is enough |
+| NDCG | are better ones higher? | relevance comes in grades |
 
-## Bench
+MRR averages the reciprocal rank over many questions.
 
 ```bench
 id: retrieval-ranking-metrics
-title: Different metrics, same ranked list
-fallback: Slide k and switch metrics to see precision, recall, MRR and NDCG score the same ranked list differently.
+title: Move the relevant results
+fallback: Change which positions are relevant and watch the metrics.
 ```
 
-**Try this**
+## Reading the values
 
-1. Slide k from 1 to 5 and watch precision fall while recall rises.
-2. Note that MRR doesn't change at all as k changes — it only depends on the first relevant result's position.
-3. Compare NDCG@3 and NDCG@5 — why do they come out identical here?
+Relevant passages sit at positions 2 and 4, and a third relevant one was never returned. At k = 1 everything is zero. By k = 5 two of five results are relevant (precision 0.40) and two of the three needed are present (recall 0.67). The first hit is at position 2, so the reciprocal rank is 1/2. NDCG gives each hit 1/log₂(position + 1) and divides by the best possible arrangement, so moving a relevant passage up raises it even when precision and recall do not change.
 
-**What you should notice:** these four metrics aren't redundant — each one is sensitive to a different aspect of the same ranked list (how many of the top k are relevant, how much of all relevant content got surfaced, where the first good result landed, how close to ideal the whole ordering is).
+Labels are the weak point. A passage nobody marked as relevant counts as a miss even if it answers the question, so review "failures" before trusting them.
 
-## Where it appears in AI
+## Practise
 
-* **Precision@k and recall@k reuse [[Precision, Recall and F1]]'s exact definitions**, just restricted to the top k results — this topic is about the retrieval-specific adaptation and the two new rank-aware metrics, not re-deriving precision and recall themselves.
-* **These metrics are exactly what [[Re-Ranking Retrieved Results]] is trying to improve** — a re-ranker's whole job is to push NDCG and MRR up by getting the ordering closer to ideal, even when the same set of documents was already retrieved.
-* **[[End-to-End RAG Evaluation Frameworks]] uses these as the "retrieval half" of a full evaluation suite**, paired with generation-side metrics like faithfulness.
-
-## Common pitfalls
-
-* **Using precision@k alone and ignoring recall.** A system that only ever returns 1 result can score a perfect precision@1 while missing most of the truly relevant documents in the collection — recall catches this, precision alone doesn't.
-* **Assuming MRR and NDCG measure the same thing.** MRR only cares about the position of the *first* relevant result; NDCG accounts for every result's graded relevance and position — two rankings can tie on MRR while differing substantially on NDCG.
-* **Forgetting that NDCG needs a sensible "ideal" ordering to normalize against.** If the graded relevance values themselves are poorly calibrated, NDCG's normalization won't fix that underlying problem.
-
-## Quick check
-
-<details><summary>1. Why does MRR stay the same regardless of which k value you choose, while precision@k and recall@k both change?</summary>
-MRR only depends on the position of the single first relevant result in the whole ranking, which doesn't change as you consider more or fewer top results — precision and recall are both computed specifically over the top k, so they shift as k changes.
-</details>
-
-<details><summary>2. In the worked example, why is NDCG@3 less than 1.0 even though the highest-gain document is ranked first?</summary>
-NDCG compares the actual ranking's discounted gain against the *ideal* ordering's discounted gain; here the second relevant document (gain 2) sits at rank 3 rather than rank 2, so its contribution is discounted slightly more than it would be under the ideal ordering.
-</details>
-
-<details><summary>3. When would MRR be a more appropriate metric than NDCG?</summary>
-When all that matters is getting at least one good result near the top quickly (as in many search or question-answering use cases) — MRR directly rewards that and ignores the rest of the ranking, which NDCG's full-list weighting doesn't isolate as cleanly.
+<details><summary>Recall@5 is 0.67. Can generation be perfect?</summary>
+Not for answers needing the missing third passage.
 </details>
 
 ## Key terms
 
-* **MRR (mean reciprocal rank):** the reciprocal of the position of the first relevant result in a ranking.
-* **NDCG (normalized discounted cumulative gain):** a ranking metric using graded relevance, discounted by position, normalized against the ideal ordering.
-* **Graded relevance:** a relevance score with more than two levels (not just relevant/irrelevant), as NDCG uses.
-
-## Related
-
-[[Precision, Recall and F1]] · [[Re-Ranking Retrieved Results]] · [[End-to-End RAG Evaluation Frameworks]]
+* **Relevance judgement:** a label saying a passage helps answer a question.

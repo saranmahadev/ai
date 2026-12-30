@@ -7,3 +7,4 @@ Topics in this section:
 * [[The Augmented LLM]]: tools, memory and retrieval, bolted onto a model, as the shared building block under almost every agent.
 * [[Open-Loop vs. Closed-Loop Behavior]]: whether an agent ever checks if its actions actually worked.
 * [[Anatomy of an Agent Architecture]]: the pieces every agent architecture has, named consistently, before this subject looks at each one separately.
+* [[Build an Agent from Scratch]]: the whole loop in about thirty lines, then with a real model.

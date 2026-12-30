@@ -1,99 +1,73 @@
-**Composition** feeds the output of one function into another: `g(f(x))`. An **inverse** undoes a function: `f⁻¹(f(x)) = x`. A neural network is a long composition, and many tricks in machine learning are inverse operations.
+**Composition** feeds one function's output into another, g(f(x)). An **inverse** undoes a function, so that f⁻¹(f(x)) = x. A deep network is one long composition.
 
 **You need:** [[Functions]] and [[Equations and Solving]].
 
-## The question it answers
+## Chaining
 
-"What happens if I chain two rules, and can I run a rule backwards?" Every deep network chains layer after layer, and every logarithm undoes an exponential.
+(g ∘ f)(x) = g(f(x)), read "g after f": the inside runs first. Order matters. With f(x) = 2x + 3 and g(x) = x²: g(f(2)) = 49, while f(g(2)) = 11.
 
-## Intuition: two machines in a row
+```python
+def compose(*functions):
+    def chained(x):
+        for f in functions:        # applied in the order listed
+            x = f(x)
+        return x
+    return chained
 
-Put machine `f` next to machine `g` and feed the chute of the first into the slot of the second. The combined machine is `g ∘ f`, read "g after f":
-
-```text
-(g ∘ f)(x) = g(f(x))
+double_add = lambda x: 2 * x + 3
+square = lambda x: x * x
+print(compose(double_add, square)(2), compose(square, double_add)(2))
 ```
 
-**Order matters.** Putting on socks then shoes is not the same as shoes then socks.
-
-An **inverse** is a machine that runs backwards. If `f` doubles and adds 3, the inverse subtracts 3 and halves. It exists only when every output comes from a single input (the function is one-to-one); otherwise going back is ambiguous.
-
-## Finding an inverse
-
-Swap the roles of input and output and solve:
-
-```text
-y = 2x + 3
-x = 2y + 3       (swap)
-y = (x − 3) / 2  (solve for y)     so f⁻¹(x) = (x − 3) / 2
+```output
+49 11
 ```
 
-The graphs of `f` and `f⁻¹` are mirror images across the line `y = x`.
+A three-layer network is compose(layer₁, layer₂, layer₃). Training it needs the slope of a composition, which is the [[Chain Rule]].
 
-## A worked example
+## Reading the two outputs
 
-Let `f(x) = 2x + 3` and `g(x) = x²`.
+Doubling and adding 3, then squaring, turns 2 into 49. Squaring first turns it into 11. The same two steps in a different order are a different function.
 
-```text
-g(f(2)) = g(7)  = 49
-f(g(2)) = f(4)  = 11          different: order matters
+## Undoing
 
-f⁻¹(7) = (7 − 3)/2 = 2        and f(2) = 7 ✓
+To invert y = 2x + 3, solve for x: x = (y − 3)/2. Undo the steps in **reverse order**, as you would take off shoes before socks.
+
+An inverse exists only if no two inputs give the same output (the function is **one-to-one**) and you only ask about outputs that occur. x² is not invertible on all numbers, but on x ≥ 0 its inverse is √x. The graphs of f and f⁻¹ mirror each other in the line y = x.
+
+| Function | Inverse | Used for |
+| --- | --- | --- |
+| eˣ | ln x | turning products into sums |
+| sigmoid | logit: ln(p/(1 − p)) | turning a probability back into a score |
+| (x − μ)/σ | σz + μ | standardising, then returning to real units |
+
+```python
+from math import exp, log
+sigmoid = lambda z: 1 / (1 + exp(-z))
+logit = lambda p: log(p / (1 - p))
+print([round(logit(sigmoid(z)), 6) for z in (-3, 0, 2.5)])
 ```
 
-`g(x) = x²` has no inverse on all reals (both 3 and −3 give 9), but restricting to `x ≥ 0` gives the inverse `√x`. Exponential and logarithm are inverses: `ln(eˣ) = x` and `e^(ln x) = x`.
-
-## Bench
-
-```bench
-id: compose-invert
-title: Chain functions and undo them
-fallback: Choose two functions f and g, move an input slider to see it flow through f then g, swap the order, and turn on the inverse to see the graph mirrored across y = x.
+```output
+[-3.0, 0.0, 2.5]
 ```
 
-**Try this**
+## Information can be lost
 
-1. Push a value through f then g. Swap the order and compare.
-2. Turn on the inverse and check that it returns your input.
-3. Try `x²` and see why its inverse needs a restriction.
-4. Find an f and g whose order does not matter.
+Softmax is not invertible: adding the same number to every score gives the same probabilities. ReLU is not either, since every negative input becomes 0. Knowing what a step throws away tells you what later steps cannot recover.
 
-**What you should notice:** composition is not commutative, and the inverse's graph is the original reflected across the diagonal.
+## Practise
 
-## Where it appears in AI
-
-* **A deep network** is `f₃(f₂(f₁(x)))`, layer after layer.
-* **The chain rule** differentiates compositions (see [[Chain Rule]]).
-* **Log and exp**, and **normalise and un-normalise**, are inverse pairs.
-
-## Common pitfalls
-
-* **Reading `g(f(x))` as `g(x)·f(x)`.** It is application, not multiplication.
-* **Assuming order does not matter.**
-* **Writing `f⁻¹(x)` as `1/f(x)`.** The inverse is a different function.
-* **Ignoring domain restrictions** when inverting.
-
-## Quick check
-
-<details><summary>1. If f(x) = x + 1 and g(x) = 3x, what is g(f(2))?</summary>
-g(3) = 9.
+<details><summary>Find the inverse of f(x) = (x − 1)/4.</summary>
+f⁻¹(y) = 4y + 1.
 </details>
 
-<details><summary>2. What is the inverse of f(x) = 5x?</summary>
-f⁻¹(x) = x / 5.
-</details>
-
-<details><summary>3. Why does x² lack an inverse on all reals?</summary>
-Two inputs (3 and −3) give the same output.
+<details><summary>Write ln(1 + e^(−x)) as a composition.</summary>
+Negate, then exponentiate, then add 1, then take the log.
 </details>
 
 ## Key terms
 
-* **Composition:** applying one function after another, `g(f(x))`.
-* **Inverse function:** the function that undoes another.
-* **One-to-one:** each output comes from a single input.
-* **Reflection across y = x:** how an inverse's graph relates to the original.
-
-## Related
-
-[[Functions]] · [[Exponential and Logarithmic Functions]] · [[Chain Rule]] · [[A Forward Pass by Hand]]
+* **Composition:** applying one function to the result of another.
+* **Inverse:** the function that undoes another.
+* **One-to-one:** different inputs always give different outputs.

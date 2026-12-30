@@ -8,3 +8,4 @@ Topics in this section:
 * [[Tool Result Verification]]: checking a tool's output before trusting it, instead of feeding it straight into the next step.
 * [[Designing Tools for Agent Reliability]]: what makes a tool's interface easy for an agent to use correctly, versus one it keeps misusing.
 * [[Code as a Tool-Calling Interface]]: writing and running a snippet of code as the action itself, instead of calling one fixed tool at a time.
+* [[Model Context Protocol and the Tool Ecosystem]]: the open standard for plugging tools into AI applications, and what to trust.

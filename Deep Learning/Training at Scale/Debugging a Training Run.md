@@ -1,89 +1,127 @@
-A training run that looks "broken" is usually not a mystery — most failures leave a recognisable signature in the loss curve or the gradient statistics, and reading that signature correctly points straight at the likely cause.
+Networks fail quietly: the code runs and the result is merely bad. A fixed order of checks finds most bugs quickly.
 
 **You need:** [[Vanishing and Exploding Gradients]] and [[Learning Rate Schedules and Warmup]].
 
-## The question it answers
+## Why the order
 
-"The loss isn't behaving — where do I even start looking?" Start with the shape of the loss curve (and the gradient norm, if available) — a handful of recognisable patterns cover most real training failures.
+Each check is cheap and rules out a whole family of bugs before the next, more expensive one. A week of training on mislabelled data is found by the first item in a minute.
 
-## Intuition: a doctor reading symptoms, not guessing blindly
+## Check in this order
 
-A flat loss that never moves, a loss that suddenly shoots to infinity, a loss that looks great on training data but terrible on validation data — each of these is a distinct "symptom" with a short list of usual causes, the same way a doctor narrows down a diagnosis from a specific set of symptoms rather than guessing at random.
+1. **Data:** look at actual inputs and labels as the model receives them.
+2. **Loss at the start:** with C balanced classes it should be near ln C.
+3. **Overfit one small batch:** the loss should go to nearly zero.
+4. **Gradients:** check one numerically if you wrote them.
+5. **Then** train on everything, watching training and validation curves.
 
-## Definitions
+Karpathy's [recipe for training neural networks](https://karpathy.github.io/2019/04/25/recipe/) (2019) expands on this.
 
-```text
-symptom                          likely cause(s)
-loss never moves                 learning rate far too small; a bug stopping gradients from flowing;
-                                  bad initialization (see Weight Initialization)
-loss explodes to NaN/Infinity    learning rate far too large; exploding gradients (see
-                                  Vanishing and Exploding Gradients); missing gradient clipping
-train loss great, val loss bad   overfitting; see Overfitting and Double Descent
-train loss suspiciously perfect, immediately   data leakage: the model can "see" the answer
-                                  somewhere it shouldn't (see Pipelines and Leakage)
-loss oscillates noisily          learning rate too high; batch size too small (see
-                                  Batch Size and Training Dynamics)
+## Reading the output
+
+The starting loss 2.45 is close to ln 10 = 2.30, so the output layer begins nearly undecided, as it should. Sixteen examples reach a loss of 0.0046, so gradients flow from the loss to the weights. The two gradient values agree to six figures.
+
+## Run the checks
+
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+digits = load_digits()
+X, y = digits.data / 16.0, digits.target
+rng = np.random.default_rng(0)
+order = rng.permutation(len(y))
+tr, te = order[:1200], order[1200:]
+
+class Net:
+    """A small ReLU network trained with Adam. `linear` lists hidden layers that skip the ReLU."""
+    def __init__(self, sizes, seed=0, linear=()):
+        r = np.random.default_rng(seed)
+        self.W = [r.normal(0, np.sqrt(2 / a), (a, b)) for a, b in zip(sizes, sizes[1:])]
+        self.B = [np.zeros(b) for b in sizes[1:]]
+        self.linear, self.state, self.t = set(linear) | {len(self.W) - 1}, {}, 0
+
+    def forward(self, x):
+        self.hs = [x]
+        for i, (W, B) in enumerate(zip(self.W, self.B)):
+            z = self.hs[-1] @ W + B
+            self.hs.append(z if i in self.linear else np.maximum(z, 0))
+        return self.hs[-1]
+
+    def step(self, d, lr=0.003, frozen=0):               # d is the loss gradient at the output
+        self.t += 1
+        for i in range(len(self.W) - 1, -1, -1):
+            grads = (self.hs[i].T @ d, d.sum(0))
+            if i:
+                d = d @ self.W[i].T
+                if i - 1 not in self.linear:
+                    d = d * (self.hs[i] > 0)
+            if i < frozen:
+                continue
+            for j, (p, g) in enumerate(zip((self.W[i], self.B[i]), grads)):
+                m, v = self.state.get((i, j), (0, 0))
+                m, v = 0.9 * m + 0.1 * g, 0.999 * v + 0.001 * g * g
+                self.state[i, j] = (m, v)
+                p -= lr * (m / (1 - 0.9 ** self.t)) / (np.sqrt(v / (1 - 0.999 ** self.t)) + 1e-8)
+
+def softmax(z):
+    e = np.exp(z - z.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
+
+def fit_classifier(net, x, t, steps, lr=0.003, frozen=0):
+    for _ in range(steps):
+        rows = rng.integers(0, len(t), 32)
+        p = softmax(net.forward(x[rows]))
+        p[np.arange(32), t[rows]] -= 1
+        net.step(p / 32, lr, frozen)
+
+def loss(model, rows):
+    p = softmax(model.forward(X[rows]))
+    return -np.mean(np.log(p[np.arange(len(rows)), y[rows]] + 1e-12))
+
+model = Net([64, 64, 10])
+print(f"initial loss {loss(model, tr):.2f}   expected about ln 10 = {np.log(10):.2f}")
+
+few = tr[:16]
+for _ in range(200):
+    p = softmax(model.forward(X[few]))
+    p[np.arange(16), y[few]] -= 1
+    model.step(p / 16)
+print(f"after 200 steps on 16 examples: loss {loss(model, few):.4f}")
 ```
 
-## A worked example
-
-Gradient norms logged at six consecutive training steps:
-
-```text
-step        1     2     3      4       5       6
-grad norm  1.2   1.5   1.8   15.3    890.2    NaN
+```output
+initial loss 2.45   expected about ln 10 = 2.30
+after 200 steps on 16 examples: loss 0.0046
 ```
 
-Steps 1–3 look healthy (small, slowly changing norms). Step 4's jump to 15.3 (an order of magnitude larger) is the first clear warning sign — exactly the kind of spike [[Gradient Clipping]] exists to cap. By step 5 the norm has exploded further (890.2), and by step 6 it has become `NaN` — a training run that has, numerically, already failed. Catching this at step 4, before it cascades, is exactly what gradient-norm monitoring and clipping are for.
+A **gradient check** compares your gradient with a finite difference:
 
-## Bench
-
-```bench
-id: loss-symptoms
-title: Reading a loss curve's symptoms
-fallback: Pick a common failure pattern (flat loss, exploding loss, overfitting gap, noisy oscillation) and see an example curve alongside the likely causes to check first.
+```python
+model = Net([64, 16, 10])
+rows = tr[:8]
+p = softmax(model.forward(X[rows]))
+p[np.arange(8), y[rows]] -= 1
+before = model.W[1][3, 2]
+model.forward(X[rows])
+mine = (model.hs[1].T @ (p / 8))[3, 2]
+h = 1e-5
+model.W[1][3, 2] = before + h; up = loss(model, rows)
+model.W[1][3, 2] = before - h; down = loss(model, rows)
+model.W[1][3, 2] = before
+print(f"backpropagation {mine:.6f}   finite difference {(up - down) / (2 * h):.6f}")
 ```
 
-**Try this**
+```output
+backpropagation -0.069208   finite difference -0.069208
+```
 
-1. Step through each failure pattern and compare its curve shape to the others.
-2. For "exploding loss," find the step the gradient norm first crosses a danger threshold.
-3. For "overfitting gap," compare how early the train and validation curves start to diverge.
+Worked broken runs are in [[A Debugging Casebook]].
 
-**What you should notice:** each failure pattern has a visually distinct shape — flat, diverging-to-infinity, train-vs-val-gap, or noisy-but-not-diverging — and that shape alone narrows down the likely cause well before any deeper investigation.
+## Practise
 
-## Where it appears in AI
-
-* **Monitoring gradient norms (not just the loss) during training** is standard practice precisely because it can catch an impending explosion before the loss itself turns to `NaN`.
-* **A suspiciously perfect early training loss is one of the most common signs of a labelling or data-leakage bug** (see [[Pipelines and Leakage]]), worth checking before assuming the model is simply very good.
-* **Logging and visualization tooling** (TensorBoard and similar) exist largely to make exactly these symptom patterns easy to spot quickly during a long training run.
-
-## Common pitfalls
-
-* **Assuming a flat loss always means "wrong learning rate."** It is the most common cause, but a bug that silently stops gradients from flowing to some part of the network produces the identical symptom.
-* **Not checking validation performance until training is "done."** Catching an overfitting gap early can save a great deal of wasted training time.
-* **Treating a single `NaN` step as unrecoverable without investigation.** Sometimes resuming from the last good [[Checkpointing and Reproducibility|checkpoint]] with a lower learning rate (or with gradient clipping newly enabled) is enough to continue successfully.
-
-## Quick check
-
-<details><summary>1. What are two possible causes of a training loss that never moves at all?</summary>
-A learning rate far too small to make visible progress, or a bug preventing gradients from actually flowing to the weights being updated.
-</details>
-
-<details><summary>2. In the worked example, at which step does the gradient norm first show a clear warning sign, and what tool exists specifically to handle it?</summary>
-Step 4 (norm 15.3, an order of magnitude larger than the previous steps); gradient clipping exists specifically to cap spikes like this before they cascade.
-</details>
-
-<details><summary>3. What does a suspiciously perfect training loss, appearing immediately, often indicate?</summary>
-A data leakage bug — the model has access, somewhere in the pipeline, to information it shouldn't have, such as the true label leaking into the input features.
+<details><summary>The initial loss is 30 with 10 classes. What does that suggest?</summary>
+The outputs start far too large or confident: check initialisation and input scaling.
 </details>
 
 ## Key terms
 
-* **Gradient norm:** the size (magnitude) of the overall gradient vector at a given training step, often monitored to catch instability early.
-* **Data leakage:** information about the target leaking into the training inputs in a way that inflates apparent performance unrealistically.
-* **Loss curve:** the plot of training (and validation) loss over time, the first and most informative diagnostic tool for a training run.
-
-## Related
-
-[[Vanishing and Exploding Gradients]] · [[Learning Rate Schedules and Warmup]] · [[Gradient Clipping]] · [[Checkpointing and Reproducibility]]
+* **Sanity check:** a quick test whose correct answer is known.

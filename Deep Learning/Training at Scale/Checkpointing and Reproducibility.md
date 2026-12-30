@@ -1,90 +1,95 @@
-A training run that takes days can fail for all kinds of reasons that have nothing to do with the model — a machine reboots, a job gets pre-empted, a bug crashes the process. **Checkpointing** periodically saves everything needed to resume exactly where training left off; **reproducibility** is the related, separate goal of being able to get the *same* result twice, given the same starting conditions.
+Long runs get interrupted. A **checkpoint** must hold everything needed to carry on as if nothing had happened, and **reproducibility** needs the sources of randomness pinned down.
 
 **You need:** [[Random Numbers and Seeds]] and [[Debugging a Training Run]].
 
-## The question it answers
+## What to save
 
-"If a multi-day training run fails three-quarters of the way through, do I really have to start over from scratch?" Not if you've been checkpointing — saving the model weights, optimizer state and step count regularly lets a run resume from the last save instead of from zero.
+Weights, **optimiser state**, schedule position, random-number generator states, data position, and the configuration.
 
-## Intuition: a save point in a long, interruption-prone game
+## Why the optimiser state matters
 
-A checkpoint is exactly a video game's save point: if something goes wrong, you reload from the last save instead of replaying the entire game from the beginning. Checkpointing too rarely risks losing a lot of progress if something fails right before the next save; checkpointing too often wastes time on the saving itself — there's a real trade-off, not an obviously "more is better" answer.
+Momentum and Adam remember past gradients. Restart without that memory and the next steps differ, sometimes with a visible jump in the loss. The random state decides which examples come next, so losing it changes the data order.
 
-## Definitions
+## Leave one out and see
 
-```text
-checkpoint:   a saved snapshot of the model's weights, the optimizer's internal state,
-              the current step number, and (for true reproducibility) the random-number
-              generator's state
+```python
+import copy
+import numpy as np
+data = np.random.default_rng(0).normal(size=(200, 3))
+target = data @ np.array([2.0, -1.0, 0.5])
 
-checkpoint interval C:  how many steps between saves
-expected cost(C) ≈ C/2  (expected wasted progress if a failure happens, on average, mid-interval)
-                  + S·T/C   (total time spent saving, S = cost per save, T = total training steps)
+def train(state, steps):
+    w, m, rng = state["w"], state["m"], state["rng"]
+    for _ in range(steps):
+        rows = rng.integers(0, 200, 8)
+        g = data[rows].T @ (data[rows] @ w - target[rows]) / 8
+        m = 0.9 * m + g                                    # momentum
+        w = w - 0.02 * m
+    return {"w": w, "m": m, "rng": rng}
+
+start = lambda: {"w": np.zeros(3), "m": np.zeros(3), "rng": np.random.default_rng(1)}
+straight = train(start(), 40)["w"]
+saved = copy.deepcopy(train(start(), 20))
+
+full = train(copy.deepcopy(saved), 20)["w"]
+no_momentum = train({**copy.deepcopy(saved), "m": np.zeros(3)}, 20)["w"]
+new_rng = train({**copy.deepcopy(saved), "rng": np.random.default_rng(1)}, 20)["w"]
+for name, w in (("uninterrupted", straight), ("full checkpoint", full), ("momentum lost", no_momentum), ("generator reset", new_rng)):
+    print(f"{name:16} {np.round(w, 4)}  identical: {np.array_equal(w, straight)}")
 ```
 
-**Reproducibility** needs more than a saved checkpoint: fixing every source of randomness (data shuffling order, weight initialization, dropout masks) to the same seed, and sometimes disabling certain parallel floating-point operations whose exact rounding order can otherwise vary run to run even with identical seeds.
-
-## A worked example
-
-A training run of `T = 10,000` steps, where saving a checkpoint costs the equivalent of `S = 10` steps, compared across different checkpoint intervals `C`:
-
-```text
-C = 100:    expected cost ≈ 100/2  + 10×10000/100  = 50 + 1000  = 1050
-C = 300:    expected cost ≈ 300/2  + 10×10000/300  = 150 + 333  = 483
-C = 447:    expected cost ≈ 447/2  + 10×10000/447  = 224 + 224  = 447    ← minimum
-C = 1000:   expected cost ≈ 1000/2 + 10×10000/1000 = 500 + 100  = 600
+```output
+uninterrupted    [ 1.786  -1.0227  0.5088]  identical: True
+full checkpoint  [ 1.786  -1.0227  0.5088]  identical: True
+momentum lost    [ 1.78   -0.9625  0.4594]  identical: False
+generator reset  [ 1.775  -1.0125  0.4824]  identical: False
 ```
 
-The cost at the extremes (checkpointing too rarely, at `C=100`, or too often relative to run length, at `C=1000`) is noticeably higher than at the balanced point near `C ≈ 447`, where the two costs — wasted progress on failure, and time spent saving — are almost exactly equal.
+## Why exact repeats are hard
 
-## Bench
+Floating-point addition depends on order, and parallel hardware may change the order:
+
+```python
+print((0.1 + 0.2) + 0.3 == 0.1 + (0.2 + 0.3))
+```
+
+```output
+False
+```
+
+Frameworks offer deterministic modes, at some cost in speed ([PyTorch notes](https://pytorch.org/docs/stable/notes/randomness.html)). Record versions and hardware, and report results over several seeds.
+
+## Reading the interval
+
+With a few minutes to save and a day or two between failures, the rule gives about 76 minutes. Saving more often wastes time writing; less often risks redoing more work. The formula is an approximation that assumes saving is quick compared with the time between failures.
+
+## How often to save
+
+Saving costs time; not saving risks lost work. For save time C and mean time between failures M, a good interval is about √(2CM) (Young, 1974).
+
+```python
+C, M = 2.0, 24 * 60.0                                     # minutes
+print(f"save every {np.sqrt(2 * C * M):.0f} minutes")
+```
+
+```output
+save every 76 minutes
+```
 
 ```bench
 id: checkpoint-interval
-title: Finding a good checkpoint interval
-fallback: Sliders for total training steps and the cost of one save. See the expected total cost (wasted progress plus saving overhead) across a range of checkpoint intervals, and find the minimum.
+title: How often to save
+fallback: Change the run length and the cost of saving and watch the total overhead.
 ```
 
-**Try this**
+Write to a new file and rename it when complete, so a crash during saving cannot destroy the last good checkpoint.
 
-1. Move the checkpoint-interval slider and watch the two cost components trade off against each other.
-2. Increase the cost of a single save and watch the optimal interval shift longer.
-3. Increase total training steps and see how the optimal interval changes.
+## Practise
 
-**What you should notice:** the optimal interval balances two opposing costs almost exactly at the minimum — too frequent saving wastes time on the saves themselves, too infrequent saving risks losing too much progress on failure.
-
-## Where it appears in AI
-
-* **Large, long-running training jobs checkpoint routinely**, often every few minutes to every few hours depending on run length and save cost, precisely to avoid catastrophic loss from an interruption.
-* **True bit-for-bit reproducibility across different hardware or software versions is notoriously hard to guarantee**, even with every seed fixed, because of exactly the floating-point rounding-order sensitivity mentioned above.
-* **Checkpoints are also used for purposes beyond crash recovery**: evaluating the model's performance at intermediate points, or rolling back to an earlier checkpoint if a later one turns out to have diverged (see [[Debugging a Training Run]]).
-
-## Common pitfalls
-
-* **Checkpointing only the weights, not the optimizer's state.** Resuming without the optimizer's internal statistics (such as Adam's running averages) can behave noticeably differently from an uninterrupted run.
-* **Assuming a fixed random seed guarantees identical results across different hardware or software versions.** It greatly improves reproducibility but doesn't always guarantee it exactly, due to non-deterministic parallel floating-point operations.
-* **Picking a checkpoint interval based on intuition alone.** As the worked example shows, there's a genuine, calculable trade-off, not just "more checkpoints are always safer."
-
-## Quick check
-
-<details><summary>1. What does a checkpoint need to include, beyond just the model's weights, to let training resume properly?</summary>
-The optimizer's internal state and the current step number at minimum; for exact reproducibility, the random-number generator's state too.
-</details>
-
-<details><summary>2. Why isn't checkpointing as frequently as possible always the best choice?</summary>
-Each checkpoint has its own time cost; checkpointing extremely often wastes a large fraction of total training time on saving rather than training.
-</details>
-
-<details><summary>3. Does fixing all random seeds guarantee bit-for-bit identical results across two different training runs?</summary>
-Not always — some parallel floating-point operations can have a non-deterministic rounding order even with identical seeds, which can cause small differences despite careful seeding.
+<details><summary>Is saving the weights alone enough to resume?</summary>
+No: optimiser state, schedule, generators and data position also matter.
 </details>
 
 ## Key terms
 
-* **Checkpoint:** a saved snapshot of a model's weights, optimizer state and training progress.
-* **Checkpoint interval:** how many training steps elapse between saved checkpoints.
-* **Reproducibility:** the ability to obtain the same training result given the same starting conditions.
-
-## Related
-
-[[Random Numbers and Seeds]] · [[Debugging a Training Run]] · [[Distributed and Data-Parallel Training]] · [[Hyperparameter Tuning for Deep Networks]]
+* **Checkpoint:** saved training state.

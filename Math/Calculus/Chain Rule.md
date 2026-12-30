@@ -1,102 +1,88 @@
-The **chain rule** finds the derivative of a function built from other functions: `d/dx f(g(x)) = f′(g(x)) · g′(x)`. Rates multiply along the chain, like gears turning one another. It is the rule behind backpropagation, since a network is a long chain of functions.
+The **chain rule** differentiates one function inside another: rates multiply along the chain. A neural network is a long chain, and backpropagation is this rule applied carefully.
 
 **You need:** [[Derivative Rules]] and [[Composition and Inverses]].
 
-## The question it answers
+## Gears
 
-"If `y` depends on `u`, and `u` depends on `x`, how does `y` respond to `x`?" A network's loss depends on its output, which depends on the layer before it, which depends on the weights.
+If u turns 3 times as fast as x, and y turns 2 times as fast as u, then y turns 6 times as fast as x:
 
-## Intuition: gears
+**dy/dx = dy/du × du/dx**
 
-Gear A turns 3 times for each turn of a handle; gear B turns 2 times for each turn of gear A. One turn of the handle turns B `3 × 2 = 6` times. Rates of change along a chain **multiply**:
+## Why
 
-```text
-dy/dx = (dy/du) · (du/dx)
+Near a point, each function acts like multiplication by its slope. A nudge Δx makes Δu ≈ g′(x)Δx, which makes Δy ≈ f′(u)Δu = f′(g(x)) g′(x) Δx. So
+
+(f(g(x)))′ = f′(g(x)) · g′(x)
+
+The outer slope is taken **at the inner value**.
+
+## Worked
+
+y = (3x + 1)². Outer u², inner 3x + 1. So y′ = 2(3x + 1) × 3 = 18x + 6.
+
+## Long chains
+
+Multiply all the local slopes. Keeping the intermediate values from a forward pass makes this cheap.
+
+```python
+from math import exp
+sigmoid = lambda z: 1 / (1 + exp(-z))
+
+x, w, b, y = 1.5, 0.8, -0.5, 1.0
+# forward
+z = w * x + b
+p = sigmoid(z)
+loss = (p - y) ** 2
+# backward
+dloss_dp = 2 * (p - y)
+dp_dz = p * (1 - p)
+dz_dw = x
+grad = dloss_dp * dp_dz * dz_dw
+print(round(loss, 6), round(grad, 6))
+
+f = lambda w: (sigmoid(w * x + b) - y) ** 2
+print(round((f(w + 1e-6) - f(w - 1e-6)) / 2e-6, 6))
 ```
 
-## The rule
-
-```text
-h(x) = f(g(x))       h′(x) = f′(g(x)) · g′(x)
-                             ↑ outer derivative,        ↑ inner derivative
-                               evaluated at the inner value
+```output
+0.110099 -0.220701
+-0.220701
 ```
 
-Steps: name the inner function `u = g(x)`, differentiate the outer function with respect to `u`, differentiate the inner one with respect to `x`, and multiply.
+That is one neuron, trained by hand.
 
-## A worked example
+## Why early layers can stall
 
-Differentiate `h(x) = (3x + 1)²`. Inner `u = 3x + 1` (so `du/dx = 3`), outer `u²` (so `d/du = 2u`):
+Each layer contributes one factor to the product. Twenty factors of at most 0.25 leave about 1e-12 of the signal. The early weights are told almost nothing about how to change.
 
-```text
-h′(x) = 2u · 3 = 2(3x + 1) · 3 = 6(3x + 1) = 18x + 6
-at x = 1:  18 + 6 = 24
+## Several paths
+
+If x affects y through more than one route, **add** the routes: dy/dx = ∂y/∂u · du/dx + ∂y/∂v · dv/dx.
+
+## Vanishing and exploding
+
+A product of many factors below 1 shrinks towards zero; many above 1 blow up.
+
+```python
+for slope in (0.25, 1.0, 1.5):
+    print(slope, f"{slope ** 30:.3g}")
 ```
 
-Check by expanding: `(3x + 1)² = 9x² + 6x + 1`, whose derivative is `18x + 6` ✓.
-
-Another: `sin(x²)`. Inner `x²` (derivative `2x`), outer `sin` (derivative `cos`):
-
-```text
-d/dx sin(x²) = cos(x²) · 2x
-at x = 1:  cos 1 · 2 = 0.5403 × 2 = 1.0806
+```output
+0.25 8.67e-19
+1.0 1
+1.5 1.92e+05
 ```
 
-And `e^(2x)`: outer `eᵘ`, inner `2x`, so the derivative is `e^(2x) · 2`.
+Sigmoid's slope is at most 0.25, which is why long chains of sigmoids learn slowly in their early layers.
 
-For longer chains, keep multiplying: `f(g(h(x)))` has derivative `f′(g(h(x))) · g′(h(x)) · h′(x)`.
+## Practise
 
-## Bench
-
-```bench
-id: gear-chain
-title: Rates multiply along a chain
-fallback: Choose an inner and an outer function and an input; the bench shows the value at each stage, the derivative of each, their product, and a numerical check of the total.
-```
-
-**Try this**
-
-1. Pick inner 3x + 1 and outer u², and read the two derivatives.
-2. Compare their product with the numerical derivative of the whole chain.
-3. Change the input: which derivative changes?
-4. Try sin as the outer function.
-
-**What you should notice:** the outer derivative is evaluated at the *inner value*, and the two factors multiply to give the chain's slope.
-
-## Where it appears in AI
-
-* **Backpropagation** applies the chain rule layer by layer (see [[Automatic Differentiation]]).
-* **Vanishing gradients:** a product of many small factors (like sigmoid slopes) shrinks toward zero.
-* **Exploding gradients:** a product of large factors grows quickly.
-
-## Common pitfalls
-
-* **Forgetting the inner derivative** (a very common slip).
-* **Evaluating the outer derivative at `x` instead of `g(x)`.**
-* **Adding the two derivatives** instead of multiplying.
-* **Applying it to a product** (that needs the product rule as well).
-
-## Quick check
-
-<details><summary>1. Differentiate (2x + 5)³.</summary>
-3(2x + 5)² · 2 = 6(2x + 5)².
-</details>
-
-<details><summary>2. Differentiate e^(x²).</summary>
-e^(x²) · 2x.
-</details>
-
-<details><summary>3. If dy/du = 4 and du/dx = 0.5, what is dy/dx?</summary>
-2.
+<details><summary>Differentiate (x² + 1)³.</summary>
+3(x² + 1)² × 2x.
 </details>
 
 ## Key terms
 
-* **Chain rule:** the derivative of a composition is a product of derivatives.
-* **Inner / outer function:** the function applied first / last.
-* **Composite function:** a function built by chaining others.
-* **Backpropagation:** the chain rule applied through a network.
-
-## Related
-
-[[Derivative Rules]] · [[Composition and Inverses]] · [[Derivatives of Exp, Log and Sigmoid]] · [[Automatic Differentiation]] · [[Backpropagation by Hand]]
+* **Chain rule:** multiply the derivatives of the outer and inner functions.
+* **Backpropagation:** the chain rule applied from the output backwards.

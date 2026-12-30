@@ -8,3 +8,5 @@ Topics in this section:
 * [[The Feed-Forward Sublayer]]: the per-position network sitting alongside attention in every block.
 * [[Modern Feed-Forward Variants: SwiGLU and GeGLU]]: the gated activations that replaced the original ReLU feed-forward layer.
 * [[Assembling One Transformer Block]]: putting every piece together and tracing one input all the way through.
+* [[Training a Transformer]]: the data, loss and schedule, and what residuals and norm placement do in practice.
+* [[The Transformer Paper, End to End]]: "Attention Is All You Need", its full design and what has changed since.

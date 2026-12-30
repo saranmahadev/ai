@@ -1,92 +1,105 @@
-**Batch normalization** re-centres and re-scales a layer's activations, using the statistics of the current mini-batch, so every unit sees roughly mean-0, unit-variance inputs no matter how the layers before it are shifting during training. It then lets the network undo that normalization, with two learned numbers, if a different scale turns out to work better.
+**Batch normalisation** rescales each feature to mean 0 and variance 1 using the current batch, then applies a learned scale and shift. It makes deep networks far easier to train.
 
 **You need:** [[Weight Initialization]] and [[Variance and Standard Deviation]].
 
-## The question it answers
+![A table of examples by features: batch normalisation works down a column, layer normalisation along a row.](_figures/norm-axes.svg)
 
-"As earlier layers' weights keep changing during training, doesn't every later layer have to keep adapting to a constantly shifting input distribution?" Batch normalization pins that distribution down to a fixed mean and variance at every step, so later layers train against a far steadier target.
+## The problem it eases
 
-## Intuition: a thermostat for each layer
+Each layer learns from whatever the layers below send it, and that keeps changing in scale as they learn. Resetting every feature to a standard scale gives each layer steadier input.
 
-Without normalization, a layer's inputs can drift in scale as training changes the weights feeding into it — like trying to cook with a stove whose heat setting keeps recalibrating itself. Batch normalization adds a thermostat: whatever the raw signal's scale happens to be this batch, rescale it back to a known, fixed range before using it. A learned scale `γ` and shift `β` then let the network dial the temperature back up or down deliberately, if that helps.
+## The computation
 
-## Definitions
+$$\hat x = \frac{x - \mu_B}{\sqrt{\sigma_B^2 + \varepsilon}},\qquad y = \gamma\hat x + \beta$$
 
-```text
-for one unit, over a batch of values x₁, …, xₘ:
+γ and β are learned, so the layer can restore any scale that is useful.
 
-mean  μ = (1/m) Σ xᵢ
-variance  σ² = (1/m) Σ (xᵢ − μ)²
+## What it buys
 
-normalized  x̂ᵢ = (xᵢ − μ) / √σ²          (mean 0, variance 1 across the batch)
-output      yᵢ = γ · x̂ᵢ + β               (γ, β are learned, per unit)
+A deep network with badly scaled weights, with and without it:
+
+```python
+import numpy as np
+
+def train(bn, scale, depth=8, steps=200, lr=0.1, seed=0):
+    r = np.random.default_rng(seed)
+    X = r.normal(size=(512, 10)); y = (np.sum(X[:, :3], axis=1) > 0).astype(float)[:, None]
+    sizes = [10] + [32] * depth + [1]
+    W = [r.normal(0, scale / np.sqrt(a), (a, b)) for a, b in zip(sizes, sizes[1:])]
+    G = [np.ones(b) for b in sizes[1:-1]]; B = [np.zeros(b) for b in sizes[1:]]
+    for _ in range(steps):
+        rows = r.integers(0, 512, 64)
+        h, caches = X[rows], []
+        for i in range(depth):
+            z = h @ W[i]
+            if bn:
+                mu, sd = z.mean(0), np.sqrt(z.var(0) + 1e-5)
+                zn = (z - mu) / sd
+                z = G[i] * zn
+            else:
+                zn = sd = None
+            z = z + B[i]
+            caches.append((h, zn, sd, z))
+            h = np.maximum(z, 0)
+        out = h @ W[-1] + B[-1]
+        d = (1 / (1 + np.exp(-np.clip(out, -50, 50))) - y[rows]) / len(rows)
+        dz = d @ W[-1].T
+        W[-1] -= lr * h.T @ d; B[-1] -= lr * d.sum(0)
+        for i in range(depth - 1, -1, -1):
+            h_in, zn, sd, z = caches[i]
+            dz = dz * (z > 0)
+            B[i] -= lr * dz.sum(0)
+            if bn:
+                dn = dz * G[i]
+                G[i] -= lr * (dz * zn).sum(0)
+                dz = (dn - dn.mean(0) - zn * (dn * zn).mean(0)) / sd      # gradient through mean and variance
+            gW = h_in.T @ dz
+            if i:
+                dz = dz @ W[i].T
+            W[i] -= lr * gW
+    h = X
+    for i in range(depth):
+        z = h @ W[i]
+        if bn:
+            z = G[i] * (z - z.mean(0)) / np.sqrt(z.var(0) + 1e-5)
+        h = np.maximum(z + B[i], 0)
+    return np.mean(((h @ W[-1] + B[-1]) > 0) == y)
+
+for scale in (0.3, 1.4):
+    print(f"weight scale {scale}:  plain {train(False, scale):.2f}   with batch norm {train(True, scale):.2f}")
 ```
 
-If training ever finds that `γ = √σ²` and `β = μ` is best, the layer can fully undo the normalization — so batch normalization never removes the ability to use any scale, it just starts from a stable, fixed one.
-
-## A worked example
-
-One unit's values across a batch of 5: `x = (2, 4, 4, 4, 5)`, with learned `γ = 2`, `β = 1`:
-
-```text
-mean  μ = 3.8
-variance σ² = 0.96,  √σ² ≈ 0.9798
-
-x̂ = (−1.8371, 0.2041, 0.2041, 0.2041, 1.2247)
-
-y = 2·x̂ + 1 = (−2.6742, 1.4082, 1.4082, 1.4082, 3.4495)
+```output
+weight scale 0.3:  plain 0.51   with batch norm 0.97
+weight scale 1.4:  plain 1.00   with batch norm 1.00
 ```
 
-The three repeated values of 4 all normalize to the same `x̂`, and the output simply tracks their relative distance from the batch mean, rescaled to whatever `γ` and `β` the network has learned.
+With sensible weights both learn. With weights that are too small, only the normalised network does: it is forgiving of a poor start.
 
-## Bench
+## Training and testing differ
 
-```bench
-id: batchnorm-step
-title: Normalizing a batch of activations
-fallback: Five adjustable activation values for one unit, plus learned scale γ and shift β. See the batch mean and variance, the normalized values, and the final output after applying γ and β.
-```
+At test time one example may arrive alone, so the layer uses **running averages** collected during training. In PyTorch this is what `model.eval()` switches.
 
-**Try this**
+## Reading the two lines
 
-1. Spread the five values far apart and watch the normalized values spread to match, always centred on 0.
-2. Set all five values equal and see what happens to the variance (and watch the small stabiliser avoid a division by zero).
-3. Set `γ = √(current variance)` and `β =` the current mean, and watch the output return to the original values.
+With weights at 1.4 both networks reach 1.00. At 0.3 the plain one is stuck at 0.51, which is guessing between two classes, because the signal shrinks layer after layer. Normalisation restores the scale at each step and reaches 0.97.
 
-**What you should notice:** the normalized values always have mean 0 regardless of the raw values' scale; `γ` and `β` are the only things standing between the normalized output and recovering the original input exactly.
+## Weaknesses
 
-## Where it appears in AI
+* Small batches give noisy statistics.
+* Examples in a batch influence each other.
+* Running statistics can be wrong when the data shifts.
 
-* **Convolutional networks** (see [[Convolutional Neural Networks]]) use batch normalization heavily between convolutional layers.
-* **Why batch size matters for batch normalization:** a very small batch (see [[Batch Size and Training Dynamics]]) gives a noisy estimate of the batch mean and variance, which can hurt training.
-* **At test time**, batch normalization uses a running average of mean and variance collected during training, not the statistics of whatever single example is being evaluated.
+## Why does it work?
 
-## Common pitfalls
+The original paper (Ioffe and Szegedy, [2015](https://arxiv.org/abs/1502.03167)) credited reduced "internal covariate shift". Later work found that its main effect is a smoother loss landscape ([Santurkar and others, 2018](https://arxiv.org/abs/1805.11604)).
 
-* **Using a batch size of 1.** The "batch" variance of a single example is 0, making normalization undefined without extra care.
-* **Forgetting it behaves differently at train and test time.** Training uses the current batch's statistics; inference uses accumulated running statistics instead.
-* **Confusing batch normalization with [[Layer Normalization]].** Batch normalization normalizes across the batch for each unit; layer normalization normalizes across the unit's own features for each example instead.
+## Practise
 
-## Quick check
-
-<details><summary>1. What does batch normalization compute the mean and variance over?</summary>
-The values of one unit across every example in the current mini-batch.
-</details>
-
-<details><summary>2. What can γ and β do, in principle?</summary>
-Fully undo the normalization (recovering the original scale and shift) if that turns out to be what the network needs.
-</details>
-
-<details><summary>3. Why is batch normalization awkward with a batch size of 1?</summary>
-The variance of a single value is 0, so normalizing by it is undefined (or requires an added stabilising constant).
+<details><summary>Why can a layer with γ and β represent no normalisation at all?</summary>
+Setting γ to the batch's standard deviation and β to its mean undoes it.
 </details>
 
 ## Key terms
 
-* **Batch normalization:** normalizing a layer's activations using the current batch's mean and variance, then applying a learned scale and shift.
-* **γ, β:** the learned per-unit scale and shift applied after normalization.
-* **Running statistics:** the accumulated mean and variance used at test time instead of a single batch's.
-
-## Related
-
-[[Weight Initialization]] · [[Variance and Standard Deviation]] · [[Layer Normalization]] · [[Convolutional Neural Networks]]
+* **Running statistics:** averages kept for use at test time.

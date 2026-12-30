@@ -1,88 +1,65 @@
-Running a model on a phone, a smartwatch, or a tiny embedded chip is a different problem from running it on a server: memory, compute, power and network connectivity are all far more constrained, and often there's no network connection to a server at all. **Edge deployment** combines everything from this section — pruning, quantization, distillation — to fit a model within those limits.
+Running a model on a phone, camera or microcontroller avoids the network: lower delay, work offline, data stays on the device. The budget is small.
 
 **You need:** [[Quantization]], [[Model Pruning]] and [[Knowledge Distillation]].
 
-## The question it answers
+## The constraints
 
-"A model trained on a data centre's GPUs needs to run on a phone with a tiny fraction of that power — how do you get it to actually fit?" By stacking compression techniques together: a smaller architecture (via distillation or direct design), fewer non-zero weights (pruning), and lower-precision numbers (quantization) — each buying back some of the budget a server-sized model would otherwise need.
+* **Memory:** from hundreds of kilobytes on a microcontroller to a few gigabytes on a phone.
+* **Power and heat:** sustained speed is lower than the first burst.
+* **Hardware:** accelerators support particular operations and number formats; unsupported ones fall back to the slow processor.
 
-## Intuition: packing for a trip with a much smaller bag
+## Why on the device
 
-A server can carry a huge, roomy suitcase. A phone's "bag" for a model is tiny by comparison — limited memory, a battery that drains with every computation, and often no cloud connection to lean on. Shrinking a model for the edge is exactly like packing for that much smaller bag: everything that isn't earning its keep (pruning), stored more compactly (quantization), and ideally designed smaller to begin with (distillation into a purpose-built small architecture) rather than crammed in as an afterthought.
+A camera that must react in milliseconds cannot wait for a network round trip, and a hearing aid should not send audio anywhere. Those needs justify the effort of fitting a small budget.
 
-## Definitions
+## Stack the savings, and count honestly
 
-```text
-on-device inference:  running the model entirely on the local device, no network round-trip needed
-
-benefits:  lower latency (no network delay), works offline, keeps data private (never leaves the device)
-costs:     limited memory, compute and power compared to a server
+```python
+params = 4_000_000
+print(f"float32:                 {params * 4 / 1e6:5.1f} MB")
+print(f"int8:                    {params * 1 / 1e6:5.1f} MB")
+kept = int(params * 0.3)                                        # prune 70% of weights
+print(f"70% pruned, int8 values + 2-byte positions: {kept * (1 + 2) / 1e6:5.1f} MB")
+print(f"distilled to 1M, int8:   {1_000_000 / 1e6:5.1f} MB")
 ```
 
-## A worked example
-
-A 100 MB model, compressed in stages:
-
-```text
-original (32-bit, dense):                        100 MB
-
-structured pruning (removes 50% of channels):     50 MB     (2× smaller)
-8-bit quantization (32-bit → 8-bit, 4× smaller):   50 MB / 4 = 12.5 MB
-
-combined reduction:  2× (pruning) × 4× (quantization) = 8× smaller overall
-final size:           100 MB / 8 = 12.5 MB
+```output
+float32:                  16.0 MB
+int8:                      4.0 MB
+70% pruned, int8 values + 2-byte positions:   3.6 MB
+distilled to 1M, int8:     1.0 MB
 ```
 
-Pruning and quantization attack different kinds of redundancy (how many weights, versus how precisely each one is stored), so their size reductions multiply rather than merely add — an 8× total reduction from two techniques that individually only gave 2× and 4×.
+Unstructured pruning saves less than it appears, because positions must be stored. A smaller **architecture** is often the better first step: [MobileNet](https://arxiv.org/abs/1704.04861) splits convolutions into cheap parts.
 
-## Bench
-
-```bench
-id: compression-stack
-title: Stacking compression techniques
-fallback: A starting model size, with pruning and quantization reduction factors as sliders. See each stage's resulting size and the combined reduction factor.
+```python
+full = 3 * 3 * 128 * 128
+separable = 3 * 3 * 128 + 128 * 128
+print(f"3×3 convolution, 128 → 128: {full:,} weights; depthwise separable: {separable:,}")
 ```
 
-**Try this**
+```output
+3×3 convolution, 128 → 128: 147,456 weights; depthwise separable: 17,536
+```
 
-1. Apply pruning alone and note the resulting size.
-2. Apply quantization alone (reset pruning) and compare.
-3. Apply both together and confirm the combined reduction is the product of the two individual factors.
+## Reading the sizes
 
-**What you should notice:** the two techniques compound multiplicatively because they reduce different things (weight count versus bits per weight) — stacking them is far more effective than relying on either alone.
+int8 takes 16 MB to 4 MB. Pruning 70% gives only 3.6 MB, not 1.2, because each surviving value carries a 2-byte position. A distilled 1-million-parameter model at 1 MB beats both. The separable convolution needs about a ninth of the weights of the ordinary one.
 
-## Where it appears in AI
+## A workflow
 
-* **On-device voice assistants, cameras and keyboards** run models locally specifically for latency and privacy — no round trip to a server, and raw data (what you said, what you typed) never has to leave the device.
-* **Specialised mobile and embedded hardware** (neural processing units, dedicated low-power chips) often support only specific operations or precisions efficiently, which shapes which compression techniques are practical on a given device.
-* **Federated learning**, a related but distinct idea not covered here, trains a shared model across many devices' local data without that data ever being centrally collected.
+1. Set targets: size, latency, accuracy, power.
+2. Start with a small architecture; distil from a larger one.
+3. Quantize, then prune if still needed.
+4. Convert to the device's runtime (for example ONNX Runtime, LiteRT, Core ML, ExecuTorch).
+5. **Test on the device**, including that the converted model gives the same answers.
 
-## Common pitfalls
+## Practise
 
-* **Assuming compression techniques always compound as cleanly as the worked example.** Real combined effects on actual accuracy (not just size) can interact in less predictable ways, and need to be validated, not just assumed.
-* **Forgetting hardware support matters as much as the compression technique itself.** A quantization scheme or pruning pattern a specific chip doesn't support efficiently may provide little real speedup despite the smaller file size.
-* **Treating edge deployment as purely a size problem.** Latency, power consumption and thermal limits can matter just as much as how many megabytes a model occupies.
-
-## Quick check
-
-<details><summary>1. What are two advantages of running a model entirely on-device rather than on a server?</summary>
-Lower latency (no network round trip) and keeping data private, since it never has to leave the device; it also works without a network connection at all.
-</details>
-
-<details><summary>2. In the worked example, why does the combined reduction (8×) equal the product, not the sum, of the two individual factors (2× and 4×)?</summary>
-Pruning and quantization reduce different kinds of redundancy (how many weights versus how precisely each is stored), so applying both multiplies their effects rather than adding them.
-</details>
-
-<details><summary>3. Why might a compression technique that reduces file size not actually speed up inference on a given device?</summary>
-The device's hardware may not efficiently support that particular precision or sparsity pattern, so the theoretical size reduction doesn't translate into a real compute speedup.
+<details><summary>Why test accuracy again after conversion?</summary>
+Quantization and different operator implementations can change outputs.
 </details>
 
 ## Key terms
 
-* **Edge deployment:** running a model directly on the end-user's device rather than a remote server.
-* **On-device inference:** inference computed locally, with no network round trip.
-* **Compression stack:** combining multiple size-reduction techniques (pruning, quantization, distillation) together.
-
-## Related
-
-[[Quantization]] · [[Model Pruning]] · [[Knowledge Distillation]] · [[Neural Architecture Search]]
+* **Runtime:** the software that executes a model on a device.

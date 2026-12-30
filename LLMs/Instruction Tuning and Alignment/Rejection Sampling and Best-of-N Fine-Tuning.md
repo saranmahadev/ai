@@ -1,88 +1,48 @@
-[[Self-Consistency and Best-of-N Sampling|best-of-N sampling]] picks the best of several candidates at *answer time*. Rejection sampling fine-tuning takes the same idea and moves it earlier — into building the training set itself.
+A simpler route: generate several answers, keep the best-scored one, and **fine-tune on the winners**.
 
-**You need:** [[Reward Modeling]], [[Self-Consistency and Best-of-N Sampling]].
+**You need:** [[Reward Modeling]] and [[Self-Consistency and Best-of-N Sampling]].
 
-## The question it answers
+## Two uses of the same idea
 
-"Can you improve a model without a full RLHF or DPO training loop?" **Rejection sampling fine-tuning** (sometimes called RAFT) samples N candidate responses per prompt from the current model, scores every one with a reward model, keeps only the single best-scoring candidate per prompt, and runs ordinary [[Supervised Fine-Tuning (SFT)|supervised fine-tuning]] on that curated set of "winners." No policy gradient, no preference-pair loss — just SFT, but on a dataset that's been pre-filtered to contain disproportionately good examples.
+Best-of-N at **answering** time generates N replies and returns the best one, paying N times for every request. Using the winners as **training data** pays that cost once, and the tuned model then produces something like them in a single attempt.
 
-## Intuition
+## How much does choosing help?
 
-Instead of trying to directly teach someone to write better by critiquing every draft (RLHF's approach) or showing them exactly which of two drafts was better (DPO's approach), you could simply have them write ten different drafts, pick the best one by whatever judgment you trust, and have them study and imitate *that* draft specifically. Do this across many prompts, and the resulting "imitate your own best work" training set is measurably better than what the model would produce from a single, unfiltered attempt — purely because filtering removed the weaker attempts before training ever saw them.
-
-## Definition and notation
-
-```text
-for each prompt:
-  sample N candidate responses from the current model
-  score all N with a reward model
-  keep only the single highest-scoring candidate
-
-fine-tune (ordinary SFT) on the curated {prompt: best-of-N response} set
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+for n in (1, 4, 16, 64):
+    best = rng.normal(size=(100_000, n)).max(1)          # reward scores of n answers
+    print(f"best of {n:2}: average score {best.mean():5.2f}")
 ```
 
-## A worked example
-
-The expected reward of the kept response, as N grows, averaged over many simulated prompts:
-
-```text
-N =  1:  mean reward of kept sample = 0.4005
-N =  2:  mean reward of kept sample = 0.5049
-N =  4:  mean reward of kept sample = 0.5901
-N =  8:  mean reward of kept sample = 0.6507
-N = 16:  mean reward of kept sample = 0.6941
+```output
+best of  1: average score -0.00
+best of  4: average score  1.03
+best of 16: average score  1.76
+best of 64: average score  2.34
 ```
 
-At N=1 there's no selection at all — the "kept" response is just whatever was sampled, with a mean reward of 0.4005. By N=16, the kept response's mean reward has risen to 0.6941, nearly 75% higher, purely from keeping only the best of 16 independent tries rather than accepting the first one. A model fine-tuned on these higher-reward examples inherits some of that improvement.
+Each quadrupling adds less than the one before.
 
-## Bench
+## Then learn from them
 
-```bench
-id: best-of-n-rejection
-title: Keeping only the best of N samples
-fallback: Adjust how many samples are drawn per prompt before keeping only the best one, and watch the kept sample's mean reward improve.
-```
+Ordinary SFT on the selected answers moves the model towards them, and the cycle can repeat. It is stable and easy, at the price of generating many answers that are thrown away. Llama 2 used it alongside PPO ([Touvron and others, 2023](https://arxiv.org/abs/2307.09288)).
 
-**Try this**
+## Reading the gains
 
-1. Compare N=1 (no selection) against N=2.
-2. Keep raising N and track how much more the mean reward improves.
-3. Notice the improvement's rate slowing as N grows further.
+Going from 1 to 4 samples adds about 1.03, from 4 to 16 about 0.73, from 16 to 64 about 0.58: each fourfold increase in cost buys less. A second limit: you can only pick from what the model can already produce. If no sample solves the problem, choosing among them does not help.
 
-**What you should notice:** this is exactly the same underlying effect as [[Self-Consistency and Best-of-N Sampling|best-of-N sampling at generation time]] — the difference here is that the selected "winners" become training data, rather than being the final answer shown to a user.
+## The same risk
 
-## Where it appears in AI
+Selecting hard for a flawed score selects for its flaws ([[Reward Hacking and Sycophancy]]).
 
-* **Rejection sampling fine-tuning is a popular, comparatively simple alignment step** — it reuses ordinary SFT machinery, with all the alignment improvement coming from how the training data was curated rather than from a new training algorithm.
-* **It composes naturally with [[Reinforcement Learning from Human Feedback (RLHF)|RLHF]] or [[Direct Preference Optimization (DPO)|DPO]]**, often as an earlier, cheaper stage before (or instead of) a full preference-optimization pass.
-* **Its effectiveness is capped by the reward model's quality**, exactly the same dependency [[Reinforcement Learning from Human Feedback (RLHF)|RLHF]] has — selecting the reward model's favorite candidate is only useful if the reward model's favorites are actually good.
+## Practise
 
-## Common pitfalls
-
-* **Assuming larger N always keeps improving training data proportionally.** The worked example's own curve shows diminishing returns — going from N=8 to N=16 gains far less than going from N=1 to N=2 did.
-* **Forgetting this still needs a reward model.** The selection step is only as good as whatever scores the N candidates — a poor reward model means "best of N" selects something that only looks good by a flawed metric.
-* **Treating this as equivalent to RLHF or DPO.** It's a simpler, cheaper technique that captures part of the same benefit (training toward higher-reward behavior) without a policy-gradient or preference-pair loss — it's not a drop-in replacement for either.
-
-## Quick check
-
-<details><summary>1. What does rejection sampling fine-tuning actually train on?</summary>
-Ordinary supervised fine-tuning, but on a dataset curated by sampling N candidates per prompt and keeping only the single highest-reward-model-scored one.
-</details>
-
-<details><summary>2. In the worked example, roughly how much did the kept sample's mean reward improve from N=1 to N=16?</summary>
-From about 0.4005 to about 0.6941 — nearly a 75% increase, purely from selecting the best of more independent samples.
-</details>
-
-<details><summary>3. What's the key difference between rejection sampling fine-tuning and RLHF?</summary>
-Rejection sampling fine-tuning uses ordinary SFT on a reward-model-filtered dataset, with no policy gradient or RL loop; RLHF directly optimizes the policy against the reward model's scores using reinforcement learning.
+<details><summary>Why can best-of-N be used without any training?</summary>
+Do the selection when answering: generate N and return the top one.
 </details>
 
 ## Key terms
 
-* **Rejection sampling fine-tuning (RAFT):** fine-tuning on a dataset built by keeping only the best-of-N reward-model-scored samples per prompt.
-* **Curated training set:** a dataset filtered to disproportionately contain high-quality examples, rather than a raw, unfiltered sample.
-* **Best-of-N selection:** sampling several candidates and keeping only the highest-scoring one.
-
-## Related
-
-[[Reward Modeling]] · [[Self-Consistency and Best-of-N Sampling]] · [[Supervised Fine-Tuning (SFT)]]
+* **Rejection sampling:** keeping only samples that pass a test.

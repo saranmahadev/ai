@@ -1,97 +1,139 @@
-Value iteration needs to know how the world works. **Q-learning** learns without a model: it tries actions, sees the reward and the next state, and nudges its estimate of how good each (state, action) pair is. After many episodes the table of **Q-values** tells the agent the best action in every state.
+**Q-learning** (Watkins, 1989) learns how good each action is in each state from experience alone, with no model of the world.
 
 **You need:** [[Value Functions]], [[Bandits and Exploration]] and [[The Learning Loop]].
 
-## The question it answers
+## The update
 
-"How can an agent learn good behaviour just by experience?" It never sees the transition probabilities, only what happened. Each step provides a small piece of evidence that is blended into its running estimate.
+Q(s, a) estimates the return for taking a in s and acting well afterwards. After each step:
 
-## Intuition: a guess corrected by the next step
+$$Q(s,a) \leftarrow Q(s,a) + \alpha\,\big[r + \gamma\max_{a'}Q(s',a') - Q(s,a)\big]$$
 
-Suppose the agent believes taking action `a` in state `s` is worth 0. It tries it, receives −0.04 and lands in a state it currently values at 0.5. A better estimate of the action's worth is what it just received plus the discounted best it expects from there: `−0.04 + 0.9 × 0.5 = 0.41`. The old belief was too low, so it moves part of the way toward 0.41. Repeated over many steps, estimates near the goal become accurate first, and accuracy spreads backwards, just as in value iteration, but learned from samples.
+The bracket is the **temporal-difference error**: how much the step differed from what was expected.
 
-## Definitions
+## Learn the grid
 
-```text
-Q(s, a)   the expected return of taking action a in state s, then acting well
-update    after (s, a, reward r, next state s′):
-          Q(s, a) ← Q(s, a) + α · [ r + γ · max over a′ of Q(s′, a′) − Q(s, a) ]
-          α = learning rate;  the bracket is the "temporal-difference error"
-behaviour ε-greedy: mostly take the action with the highest Q, sometimes explore
+```python
+import numpy as np
+ROWS, COLS = 3, 4
+WALL, GOAL, PIT = (1, 1), (0, 3), (1, 3)
+STATES = [(r, c) for r in range(ROWS) for c in range(COLS) if (r, c) != WALL]
+MOVES = {"↑": (-1, 0), "↓": (1, 0), "←": (0, -1), "→": (0, 1)}
+A = list(MOVES)
+
+def move(s, a):
+    r, c = s[0] + MOVES[a][0], s[1] + MOVES[a][1]
+    return (r, c) if 0 <= r < ROWS and 0 <= c < COLS and (r, c) != WALL else s
+
+def step(s, a):
+    s2 = move(s, a)
+    reward = 1.0 if s2 == GOAL else -1.0 if s2 == PIT else -0.04
+    return s2, reward, s2 in (GOAL, PIT)
+
+def show(value):
+    for r in range(ROWS):
+        print("  ".join("  ##" if (r, c) == WALL else "   G" if (r, c) == GOAL else "   P" if (r, c) == PIT else f"{value[(r, c)]}" for c in range(COLS)))
+
+rng = np.random.default_rng(0)
+Q = {s: {a: 0.0 for a in A} for s in STATES}
+lengths = []
+for episode in range(2000):
+    s, done, n = (2, 0), False, 0
+    while not done and n < 200:
+        a = A[rng.integers(4)] if rng.random() < 0.2 else max(A, key=Q[s].get)
+        s2, r, done = step(s, a)
+        target = r + (0 if done else 0.95 * max(Q[s2].values()))
+        Q[s][a] += 0.2 * (target - Q[s][a])
+        s, n = s2, n + 1
+    lengths.append(n)
+
+print("steps per episode: first 20", np.mean(lengths[:20]), " last 200", np.mean(lengths[-200:]))
+show({s: f"{max(Q[s].values()):+.2f}" for s in STATES})
+show({s: f"   {max(A, key=Q[s].get)}" for s in STATES})
 ```
 
-Q-learning is **off-policy**: it learns the value of the best policy even while behaving exploratorily. On tables of states it converges given enough exploration. For huge state spaces the table is replaced by a neural network (deep Q-networks).
-
-## A worked example
-
-One update. `Q(s, a) = 0`, learning rate `α = 0.5`, reward `r = −0.04`, discount `γ = 0.9`, and the best Q-value of the next state is `0.5`.
-
-```text
-target = r + γ · max Q(s′, ·) = −0.04 + 0.9 × 0.5 = 0.41
-new Q  = 0 + 0.5 × (0.41 − 0) = 0.205
+```output
+steps per episode: first 20 11.65  last 200 6.15
++0.82  +0.91  +1.00     G
++0.74    ##  +0.91     P
++0.67  +0.74  +0.82  +0.74
+   →     →     →     G
+   ↑    ##     ↑     P
+   →     →     ↑     ←
 ```
-
-On the 4×4 grid (goal +1, pit −1, step −0.04, γ = 0.9, α = 0.5, ε = 0.2, one fixed random seed):
-
-```text
-episodes played           1     3     10     30     100
-best Q at the start     0.000 0.000 −0.082  0.426  0.427       (exact optimum: 0.427)
-```
-
-The start cell's estimate is stuck near zero for the first few episodes (the agent has barely reached the goal), then becomes correct. The greedy policy first reaches the goal in the optimal six steps after 8 episodes. Steps per episode stay somewhere between 6 and 13 because the agent still explores 20% of the time, so the number of steps in one episode is not the same as how good the learned policy is.
-
-## Bench
 
 ```bench
 id: q-learning
-title: Learn by trying
-fallback: An agent explores a grid world with a goal and a pit using Q-learning; buttons play 1, 10 or 100 episodes, sliders set the learning rate and exploration, and the grid shows the best value and best action the agent currently believes in each cell.
+title: Learn from experience
+fallback: Run episodes and watch the table of values and the best actions form.
 ```
 
-**Try this**
+## Reading the run
 
-1. Play 1 episode a few times and watch which cells acquire values first.
-2. Play 100 episodes and read the greedy path.
-3. Set ε to 0 and start again.
-4. Try a very small and a very large learning rate α.
+Episodes shorten from 11.65 steps to 6.15 as the estimates improve. The learned values match those from value iteration on the same grid, although Q-learning was never told how moves work. It learned them by trying.
 
-**What you should notice:** values appear first next to the goal and spread backwards, ε = 0 may never find the goal in some starts, and a tiny α learns slowly while a huge one jitters.
+## How the reward travels back
 
-## Where it appears in AI
+Follow one fixed route to the goal five times over, updating as we go. The columns are the five moves, from the start to the step into the goal.
 
-* **Games:** deep Q-networks played Atari from pixels.
-* **Robotics and control,** with simulators for cheap trial and error.
-* **Resource allocation and scheduling** where the dynamics are complicated.
-* **Ancestors of many modern RL methods** for tuning language models.
+```python
+path = [((2, 0), "↑"), ((1, 0), "↑"), ((0, 0), "→"), ((0, 1), "→"), ((0, 2), "→")]
+table = {s: {a: 0.0 for a in A} for s in STATES}
+for episode in range(1, 6):
+    for s, a in path:
+        s2, r, done = step(s, a)
+        target = r + (0 if done else 0.95 * max(table[s2].values()))
+        table[s][a] += 0.2 * (target - table[s][a])
+    print(f"after run {episode}:", "  ".join(f"{table[s][a]:+.3f}" for s, a in path))
+```
 
-## Common pitfalls
+```output
+after run 1: -0.008  -0.008  -0.008  -0.008  +0.200
+after run 2: -0.014  -0.014  -0.014  +0.024  +0.360
+after run 3: -0.020  -0.020  -0.015  +0.079  +0.488
+after run 4: -0.024  -0.024  -0.005  +0.148  +0.590
+after run 5: -0.027  -0.027  +0.016  +0.223  +0.672
+```
 
-* **Too little exploration,** so the agent never finds the rewards.
-* **Sparse rewards:** the agent may wander for ages before seeing anything.
-* **Unstable training with function approximation** (neural networks) unless carefully stabilised.
-* **Reward hacking:** the agent optimises the score you wrote, not the goal you meant.
+On the first run only the last move learns anything about the goal; the others learn only the small step cost. Each later run passes the good news back one move further, because each target looks just one step ahead. In large problems this is slow, and it is why methods that replay stored experience, or look several steps ahead, help.
 
-## Quick check
+## What exploring buys
 
-<details><summary>1. What does the Q-learning target r + γ · max Q(s′, ·) represent?</summary>
-An improved estimate of the action's value: the reward received plus the discounted best value of the next state.
-</details>
+```python
+pays = {"near door": 0.1, "far door": 1.0}          # one choice, repeated
 
-<details><summary>2. Why is Q-learning "model-free"?</summary>
-It learns from sampled experience and never needs the transition probabilities.
-</details>
+for explore in (0.0, 0.1):
+    r_ = np.random.default_rng(0)
+    value = {a: 0.0 for a in pays}
+    count = {a: 0 for a in pays}
+    for _ in range(500):
+        a = list(pays)[r_.integers(2)] if r_.random() < explore else max(value, key=value.get)
+        value[a] += 0.2 * (pays[a] - value[a])
+        count[a] += 1
+    print(f"explore {explore}: chosen {count}")
+```
 
-<details><summary>3. What does ε control?</summary>
-How often the agent explores by taking a random action.
+```output
+explore 0.0: chosen {'near door': 500, 'far door': 0}
+explore 0.1: chosen {'near door': 32, 'far door': 468}
+```
+
+With no exploration, the agent tries the near door first, finds it pays something, and from then on it looks better than a door still valued at 0. It never learns that the other pays ten times more. One random choice in ten is enough to find out. On the grid above this trap is hidden, because the step cost makes a tried action turn negative and pushes the agent to try others.
+
+## Off-policy
+
+The target uses the best next action even when the agent explored. So it can learn the best policy while behaving differently. **SARSA** uses the action actually taken, and learns the value of behaving as it does.
+
+## Larger problems
+
+Replace the table with a network: **DQN** learned Atari games from pixels (Mnih and others, [2015](https://doi.org/10.1038/nature14236)), using a memory of past steps and a slowly updated target to keep training stable.
+
+## Practise
+
+<details><summary>What if ε = 0 from the start?</summary>
+The agent may never try the actions that would reveal a better route.
 </details>
 
 ## Key terms
 
-* **Q-value:** the expected return of an action in a state.
-* **Temporal-difference error:** target minus current estimate.
-* **Off-policy:** learning about one policy while following another.
-* **Episode:** one run from the start state to a terminal state.
-
-## Related
-
-[[Value Functions]] · [[Bandits and Exploration]] · [[Rewards, States and Policies]] · [[The Learning Loop]] · [[Policy Gradients]]
+* **Temporal-difference error:** the surprise in one step.
+* **Off-policy:** learning about a policy other than the one acting.

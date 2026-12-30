@@ -1,86 +1,80 @@
-Every generation method so far in this subject produces a flat grid of values — pixels, a spectrogram, a sequence of frames. A genuinely three-dimensional object needs a different kind of representation entirely: something that can answer "is this point inside the shape, or outside it?" for *any* point in space, not just at fixed grid positions.
+Generating 3D means producing something that looks right **from every viewpoint**.
 
 **You need:** [[ControlNet-Style Structural Conditioning]].
 
-## The question it answers
+## Ways to represent a shape
 
-"How do you represent and generate a three-dimensional shape, rather than a flat image?" A **signed distance function (SDF)** represents a shape implicitly: given any point in space, it returns how far that point is from the shape's surface — negative if the point is inside, positive if outside, zero exactly on the surface. Combining two SDFs with a **smooth minimum** blends their shapes into one rounded union, rather than a sharp, un-blended overlap — one of the simplest building blocks for generating 3D content without ever specifying a fixed grid of voxels or vertices.
+| Representation | Stores |
+| --- | --- |
+| mesh | vertices and triangles |
+| signed distance field | distance to the surface at any point |
+| radiance field (NeRF) | colour and density at any point |
+| Gaussian splats | many small coloured blobs |
 
-## Intuition
+## Why represent a shape as a function
 
-A flat image is a fixed table of color values, one per pixel — there's no "value" for a point between pixels unless you interpolate. An SDF is the opposite: it's a *function*, answerable at any point in continuous space, not a fixed table at all. Two SDF shapes placed near each other and combined with a plain minimum would meet at a sharp seam, like two separate lumps of clay just touching. A *smooth* minimum is like actually pressing the clay together — the transition rounds out into one continuous surface instead of staying two distinct shapes with a crease where they meet.
+The value at a point is its distance to the surface, negative inside. Combining shapes is then arithmetic: the minimum of two distances is their union, and a soft minimum blends them with a smooth join.
 
-## Definition and notation
+## Signed distance: shapes as functions
 
-```text
-signed distance of a point p from a circle of radius r centered at c:
-  sd(p) = |p − c| − r          (negative inside, zero on the boundary, positive outside)
+```python
+import numpy as np
+sphere = lambda p, c, r: np.linalg.norm(p - c) - r            # negative inside
 
-plain union of two shapes:        min(d₁, d₂)                  -- sharp seam
-smooth union, blend amount k:     smoothMin(d₁, d₂, k)          -- rounded seam
-  k = 0 reduces exactly to the plain (sharp) union
+def smooth_union(a, b, k=0.3):
+    h = max(k - abs(a - b), 0) / k
+    return min(a, b) - h * h * k / 4
+
+p = np.array([0.0, 0.0])
+a, b = sphere(p, np.array([-0.6, 0]), 0.5), sphere(p, np.array([0.6, 0]), 0.5)
+print(f"distances {a:.2f} and {b:.2f} → union {min(a, b):.3f}, smooth union {smooth_union(a, b):.3f}")
 ```
 
-## A worked example
-
-Two circles (toy 2D stand-ins for spheres), each radius 0.6, centered at `(−0.5, 0)` and `(0.5, 0)` — close enough to overlap. The signed distance exactly at the midpoint between them, `(0, 0)`, under different blend amounts:
-
-```text
-k = 0.0 (plain union, sharp seam):     distance at midpoint = −0.1000
-k = 0.3 (some blending):               distance at midpoint = −0.1750
-k = 0.8 (strong blending):             distance at midpoint = −0.3000
+```output
+distances 0.10 and 0.10 → union 0.100, smooth union 0.025
 ```
-
-As the blend amount increases, the midpoint reads as *further inside* the combined shape than either circle alone would suggest (each circle alone gives exactly −0.1 at that point) — exactly what a smoothly filled-in join between the two shapes should look like, with no sharp crease anywhere in between.
-
-## Bench
 
 ```bench
 id: sdf-blend-3d
-title: Blending two implicit shapes
-fallback: Adjust the blend amount between two overlapping implicit shapes and watch the join between them round out.
+title: Melt two shapes
+fallback: Move two shapes and change how smoothly they merge.
 ```
 
-**Try this**
+## Rendering a radiance field
 
-1. Set the blend amount to 0 and look at the sharp seam where the two circles meet.
-2. Raise it and watch the seam round into a single smooth shape.
-3. Note how the midpoint's signed distance value changes as blending increases.
+A pixel's colour is gathered along a ray; dense points block what is behind them ([NeRF, 2020](https://arxiv.org/abs/2003.08934)):
 
-**What you should notice:** the two circles' individual shapes barely change — almost all the visible difference happens exactly where they overlap, which is precisely where a smooth minimum differs from a plain one.
+```python
+density = np.array([0.0, 0.1, 3.0, 3.0, 0.2])             # five points along a ray, near to far
+colour = np.array([0.0, 0.2, 0.9, 0.9, 0.1])
+alpha = 1 - np.exp(-density * 0.5)
+through = np.cumprod(np.r_[1, 1 - alpha[:-1]])            # light still getting past
+weights = through * alpha
+print("weights along the ray:", np.round(weights, 2).tolist())
+print(f"pixel value: {weights @ colour:.2f}")
+```
 
-## Where it appears in AI
+```output
+weights along the ray: [0.0, 0.05, 0.74, 0.16, 0.0]
+pixel value: 0.82
+```
 
-* **Many 3D generative models (and classical computer graphics before them) represent shapes as neural or explicit SDFs**, rendered by ray marching (stepping along a ray until the SDF reports a point on the surface) rather than storing an explicit mesh or voxel grid.
-* **NeRF-style scene representations use a related but distinct idea** — a learned function of 3D position (and viewing direction) that predicts density and color, rather than signed distance specifically — solving the same core problem of representing 3D content without a fixed grid.
-* **[[Video Generation and Temporal Consistency|the same consistency problem from video]] shows up again in 3D**: a generated 3D scene viewed from different angles needs to agree with itself, the spatial analogue of frames needing to agree with each other over time.
+The first solid surface dominates. Because every step is differentiable, the field can be fitted from photographs. [Gaussian splatting](https://arxiv.org/abs/2308.04079) renders much faster.
 
-## Common pitfalls
+## Reading the ray
 
-* **Confusing "signed distance" with "just distance."** The sign is what makes an SDF useful for defining a shape's interior at all — without it, there's no way to distinguish "inside" from "outside" using the distance value alone.
-* **Assuming smooth blending only affects appearance.** It changes the actual signed-distance values (and so, where the true surface boundary lies) in the overlap region — it's a real geometric operation, not a cosmetic rendering effect.
-* **Treating k=0 as a special, different algorithm.** It's simply the smooth-minimum formula at its weakest setting, reducing exactly to a plain minimum — not a separate method requiring different code.
+Samples along the ray get weights 0, 0.05, 0.74, 0.16 and 0. Most of the colour comes from the third, where density first becomes high; a little comes from behind it, and nothing from empty space. To fit a scene, the densities and colours are adjusted until rendered rays match the photographs.
 
-## Quick check
+## Generating from text
 
-<details><summary>1. What does a signed distance function return for a point exactly on a shape's surface?</summary>
-Zero — positive values mean outside the shape, negative values mean inside it, and zero marks the boundary itself.
-</details>
+[DreamFusion (2022)](https://arxiv.org/abs/2209.14988) optimises a 3D model until its renders look right to a 2D diffusion model. It is slow and can produce faces on several sides; newer methods generate several consistent views or predict 3D directly.
 
-<details><summary>2. In the worked example, why did the midpoint's distance value get more negative as the blend amount increased?</summary>
-Because stronger blending fills in the overlap region more fully, making points there read as further inside the combined shape than either individual circle would suggest on its own.
-</details>
+## Practise
 
-<details><summary>3. What does the blend amount k=0 case reduce to?</summary>
-A plain (sharp) union — the smooth-minimum formula, at its weakest setting, is mathematically identical to just taking the minimum of the two distances.
+<details><summary>Why does a mesh from a generator often need cleaning?</summary>
+Extracted surfaces can have uneven triangles, holes and no sensible structure for animation.
 </details>
 
 ## Key terms
 
-* **Signed distance function (SDF):** a function of position that returns distance to a shape's surface, negative inside and positive outside.
-* **Smooth minimum:** a blending operation that rounds the join between two combined shapes instead of leaving a sharp seam.
-* **Ray marching:** rendering an SDF-defined shape by stepping along a ray until the function reports a point on the surface.
-
-## Related
-
-[[ControlNet-Style Structural Conditioning]] · [[Video Editing and Interpolation]] · [[Any-to-Any Generative Models]]
+* **Radiance field:** a function giving colour and density at each point in space.

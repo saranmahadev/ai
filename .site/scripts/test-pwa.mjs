@@ -44,6 +44,9 @@ try {
     return reg.active ? reg.active.state : null;
   });
   check("service worker reaches the active state", swState === "activated", String(swState));
+  // the worker saves the lesson a moment after taking control: going offline before that would be a race
+  // (polled here because waitForFunction treats a returned promise as true at once)
+  for (let i = 0; i < 100 && !(await page.evaluate(async () => Boolean(await caches.match("/content/math/logarithms.json")))); i++) await page.waitForTimeout(100);
   await shot(page, "pwa-online");
   check("no console errors while online", errors.length === 0, errors.slice(0, 3).join(" | "));
 

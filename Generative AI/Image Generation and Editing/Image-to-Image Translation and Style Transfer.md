@@ -1,95 +1,79 @@
-Structural conditioning keeps a generated output faithful to an exact structure; this note covers a different kind of faithfulness — matching an image's *statistics* rather than its exact values, which is what lets a model "paint in the style of" something without copying it pixel for pixel.
+Start from an existing image and change it: a sketch into a photo, summer into winter, a photo into a painting.
 
 **You need:** [[Inpainting and Outpainting]].
 
-## The question it answers
+## The dial
 
-"How do you transform an image's style while keeping its content recognizable?" **Neural style transfer** optimizes a generated image's features to simultaneously match a content image's features *position by position* (preserving what's where) and a style image's **Gram matrix** — the correlations between feature channels, computed across *all* positions at once, which captures texture and color relationships without caring where in the image they occur.
+Noise destroys fine detail first and overall layout last. Adding a little lets the model rewrite texture while keeping composition; adding a lot lets it redraw almost everything.
 
-## Intuition
+## Add noise, then denoise
 
-Two photographs of completely different scenes can still share a "feel" — the same palette, the same texture of brushstrokes — without having a single matching shape between them. That shared feel is a statistical property of the whole image (which colors and textures tend to co-occur), not a position-by-position one. Content loss asks "is the right thing in the right place?" Style loss asks a completely different question: "do these same textures and color-relationships show up somewhere, regardless of where?"
+**SDEdit** noises the input part of the way and lets the model clean it up ([Meng and others, 2021](https://arxiv.org/abs/2108.01073)). The amount of noise is the **strength**:
 
-## Definition and notation
+```python
+import numpy as np
+# "Real images" are 2D points lying near the line y = x.
+CENTRES = np.array([[t, t] for t in (-2.0, -1.0, 0.0, 1.0, 2.0)])
 
-```text
-Gram matrix of feature map F (positions × channels):
-  G = FᵗF        (channels × channels; entry (a,b) = Σ over positions of Fₚ,ₐ·Fₚ,ᵦ)
+def score(x, sigma, spread=0.2):
+    d = CENTRES[None] - x[:, None]
+    var = spread ** 2 + sigma ** 2
+    w = -(d ** 2).sum(2) / (2 * var)
+    w = np.exp(w - w.max(1, keepdims=True))
+    w /= w.sum(1, keepdims=True)
+    return (w[..., None] * d).sum(1) / var
 
-style transfer loss:
-  L = α · Σ (generated_position − content_position)²        (content: position-wise)
-    + β · ‖Gram(generated) − Gram(style)‖²                   (style: Gram-matrix match)
+def distance_to_data(x):
+    return np.abs(x[:, 0] - x[:, 1]) / np.sqrt(2)
+
+def edit(point, strength, n=2000):
+    rng = np.random.default_rng(0)
+    sigmas = np.geomspace(strength, 0.02, 100)
+    x = point + strength * rng.normal(size=(n, 2))
+    for now, after in zip(sigmas[:-1], sigmas[1:]):
+        x = x + (now - after) * now * score(x, now)
+    return x
+
+sketch = np.array([1.5, -0.5])                        # far from the data
+for strength in (0.1, 0.5, 1.0, 3.0):
+    out = edit(sketch, strength)
+    print(f"strength {strength}: off the data by {distance_to_data(out).mean():.2f}, moved from the input by {np.linalg.norm(out - sketch, axis=1).mean():.2f}")
 ```
 
-## A worked example
-
-A tiny 4-position, 2-channel "content" feature map with a left-to-right gradient, and a "style" feature map whose channels are much more strongly correlated with each other:
-
-```text
-content Gram matrix:  [1.68  0.32]      style Gram matrix:  [16.08  15.92]
-                       [0.32  1.68]                           [15.92  16.08]
+```output
+strength 0.1: off the data by 1.27, moved from the input by 0.21
+strength 0.5: off the data by 0.52, moved from the input by 1.06
+strength 1.0: off the data by 0.29, moved from the input by 1.47
+strength 3.0: off the data by 0.18, moved from the input by 2.12
 ```
 
-Optimizing a generated feature map to minimize `α·content_loss + β·style_loss` (α=1, β=0.05) by gradient descent, starting from the content image itself:
+Low strength keeps the input but leaves it unrealistic; high strength makes it realistic and forgets the input.
 
-```text
-loss before optimizing: 45.0720
-loss after 500 steps:   15.3642
+## Reading the strengths
 
-generated Gram matrix after optimizing:  [12.98  11.85]
-                                           [11.85  12.98]
+At 0.1 the result stays close to the input (moved 0.21) and far from realistic data (off by 1.27). At 3.0 it is realistic (0.18) and far from the input (2.12). No setting wins on both, so the strength is chosen per task.
+
+## Style as statistics
+
+The older neural style transfer matched **which features occur together**, ignoring where ([Gatys and others, 2015](https://arxiv.org/abs/1508.06576)):
+
+```python
+rng = np.random.default_rng(1)
+features = rng.normal(size=(100, 3))                  # 100 positions, 3 feature channels
+gram = lambda f: f.T @ f / len(f)
+print("same style after shuffling positions:", np.allclose(gram(features), gram(features[rng.permutation(100)])))
 ```
 
-The generated Gram matrix moved sharply away from content's weakly-correlated `[1.68, 0.32]` pattern toward style's strongly-correlated one — while the generated features themselves still preserve content's original left-to-right ordering (the first position still has a higher first-channel value than the last position does), just rescaled to larger magnitudes consistent with the style's statistics.
-
-## Bench
-
-```bench
-id: style-transfer-gram
-title: Matching content structure and style statistics
-fallback: Step through a gradient-descent optimization that pulls a generated feature map's statistics toward a style image's, while keeping content's structure.
+```output
+same style after shuffling positions: True
 ```
 
-**Try this**
+## Practise
 
-1. Step through the optimization and watch the loss fall.
-2. Compare the generated values at step 0 against after many steps — the relative ordering across positions should still resemble content's.
-3. Reset and step through again, noticing the loss curve's shape doesn't change — it's a deterministic optimization from a fixed starting point.
-
-**What you should notice:** the generated feature map's channel correlations move toward the style's Gram matrix, while the position-by-position structure that encodes "content" is preserved by the separate content-loss term pulling against it.
-
-## Where it appears in AI
-
-* **This is the original Gatys et al. neural style transfer algorithm**, using a pretrained CNN's feature maps (not toy 2-channel vectors) and optimizing pixels directly, usually over hundreds of gradient steps.
-* **Diffusion-based image-to-image tools achieve a similar effect differently**, by partially noising a content image and denoising it back out under a different (style- or prompt-) conditioned score, rather than optimizing a Gram-matrix loss directly.
-* **The same Gram-matrix idea underlies texture synthesis more broadly**, since a texture is, almost by definition, a pattern defined by its statistics rather than by exact pixel positions.
-
-## Common pitfalls
-
-* **Confusing style transfer's Gram matching with [[ControlNet-Style Structural Conditioning|structural conditioning]]'s exact locking.** Structural conditioning pins specific values exactly; style transfer only matches aggregate statistics across the whole image, leaving individual positions free to vary.
-* **Setting the style weight (β) too high relative to content weight (α).** Push it too far and the content's own structure gets overwhelmed, producing something that matches the style's statistics but no longer resembles the original content image at all.
-* **Assuming the Gram matrix captures spatial layout.** It explicitly doesn't — it's a sum over all positions, which is exactly why it captures "style" (occurring everywhere) rather than "content" (happening at specific positions).
-
-## Quick check
-
-<details><summary>1. What does a Gram matrix capture, and what does it deliberately throw away?</summary>
-It captures how strongly pairs of feature channels are correlated across an entire image; it deliberately throws away *where* in the image those correlations occur, by summing over every position.
-</details>
-
-<details><summary>2. In the worked example, what evidence shows the generated features kept content's structure while adopting style's statistics?</summary>
-The generated Gram matrix moved from content's weakly-correlated pattern toward style's strongly-correlated one, while the generated feature map's position-by-position ordering still matched content's original left-to-right gradient direction.
-</details>
-
-<details><summary>3. Why can two very different-looking images have the same Gram matrix?</summary>
-Because the Gram matrix only captures aggregate channel correlations summed over the whole image — it contains no information about which position any particular feature value occurred at.
+<details><summary>Which setting would you raise if the result ignores your sketch?</summary>
+Lower the strength, or add structural conditioning such as ControlNet.
 </details>
 
 ## Key terms
 
-* **Gram matrix:** the matrix of correlations between feature channels, summed across every spatial position.
-* **Content loss:** a position-by-position comparison between generated and content features, preserving layout.
-* **Style loss:** a comparison between generated and style Gram matrices, preserving texture and color statistics without regard to position.
-
-## Related
-
-[[Inpainting and Outpainting]] · [[Instruction-Based Image Editing]] · [[Latent Space Interpolation and Manipulation]]
+* **Strength:** how much noise is added before regenerating.

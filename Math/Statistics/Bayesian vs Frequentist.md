@@ -1,90 +1,89 @@
-Statisticians have two philosophies. **Frequentists** treat probability as a long-run frequency and parameters as fixed but unknown numbers, so they ask how data would behave over repeated experiments. **Bayesians** treat probability as a degree of belief and parameters as uncertain quantities, so they combine a **prior** belief with data to get a **posterior** belief.
+Two ways of reasoning from data. A **frequentist** treats the parameter as fixed and asks how methods behave over repeated samples. A **Bayesian** treats it as uncertain and updates a probability distribution over it.
 
 **You need:** [[Bayes Theorem]], [[Maximum Likelihood]] and [[Confidence Intervals]].
 
-## The question it answers
+## Updating a rate
 
-"What does it mean to be uncertain about a parameter, and how do I update?" The two views give different-looking answers to the same problem, and modern machine learning uses ideas from both.
-
-## Intuition: repeated experiments versus updated beliefs
-
-**Frequentist:** the coin's heads-chance `p` is a fixed number. We estimate it (say by maximum likelihood) and quote a confidence interval, whose meaning is about repeating the experiment many times. We do not assign probabilities to `p` itself.
-
-**Bayesian:** we describe our uncertainty about `p` with a distribution, the **prior**. Data arrives, and Bayes' rule updates it into the **posterior**:
-
-```text
-posterior  ∝  likelihood × prior            P(θ | data) ∝ P(data | θ) · P(θ)
-```
-
-The posterior can then be the prior for the next batch of data.
-
-## A worked example: a coin
-
-Flip 10 times, see 7 heads. Frequentist maximum likelihood: `p̂ = 0.7`.
-
-Bayesian, with a **Beta** prior (a flexible distribution over `[0, 1]`): a `Beta(α, β)` prior updated with `h` heads and `t` tails becomes `Beta(α + h, β + t)`, whose mean is `(α + h)/(α + β + h + t)`.
-
-```text
-flat prior Beta(1, 1):    posterior Beta(8, 4)     mean 8/12 = 0.667
-sceptical prior Beta(5, 5) (a fair-ish coin):   posterior Beta(12, 8)    mean 12/20 = 0.600
-```
-
-With a flat prior the posterior sits close to the data (0.667 versus 0.7). A strong prior belief in fairness pulls the estimate toward 0.5 (0.6). With more data the prior matters less: at 700 heads in 1,000 flips both priors give a posterior mean of about 0.70.
-
-The prior acts like **imaginary earlier flips**, a natural way to add caution when data is scarce. It is also how **regularisation** can be read: an L2 penalty is a normal prior on the weights (see [[Regularization as a Constraint]]).
-
-## Bench
+Start with a **Beta(a, b)** prior over a success rate. After k successes and m failures the posterior is Beta(a + k, b + m): multiply prior by likelihood and the exponents simply add.
 
 ```bench
 id: prior-posterior
 title: Beliefs before and after the data
-fallback: Sliders set how strongly you believe the coin is fair, and the heads and flips observed; curves show the prior, the likelihood and the posterior, with the posterior mean and the maximum-likelihood estimate compared.
+fallback: Set a prior and add data to see the posterior move and narrow.
 ```
 
-**Try this**
+## Which tool solves more?
 
-1. Start with a flat prior (strength 1) and 7 heads in 10.
-2. Strengthen the prior toward fairness and watch the posterior shift.
-3. Keep the same fraction of heads and increase the flips.
-4. Compare the posterior mean with the frequentist estimate.
+```python
+import numpy as np
 
-**What you should notice:** the posterior is a compromise between prior and data, and more data pulls it toward what the data says.
+def tickets(n=400, seed=7, randomised=True):
+    rng = np.random.default_rng(seed)
+    hard = rng.random(n) < 0.3
+    chance_new = 0.5 if randomised else np.where(hard, 0.2, 0.8)
+    new = rng.random(n) < chance_new
+    minutes = np.exp(rng.normal(np.log(20) + 0.7 * hard - 0.15 * new, 0.5))
+    solved = rng.random(n) < 0.70 - 0.25 * hard + 0.05 * new
+    return hard, new, minutes, solved
 
-## Where it appears in AI
+hard, new, minutes, solved = tickets()
+rng = np.random.default_rng(0)
+def posterior(mask):
+    k, n = solved[mask].sum(), mask.sum()
+    return rng.beta(1 + k, 1 + n - k, 200_000)
 
-* **Bayesian machine learning** keeps distributions over model parameters.
-* **Regularisation** has a Bayesian reading as a prior.
-* **Naive Bayes, Bayesian optimisation and Gaussian processes** use these ideas directly.
-* **Frequentist tools** still dominate evaluation: p-values and confidence intervals.
+a, b = posterior(new), posterior(~new)
+print("P(new is better)", round(float(np.mean(a > b)), 3))
+print("95% credible interval for the gain", np.round(np.percentile(a - b, [2.5, 97.5]), 3))
+```
 
-## Common pitfalls
+```output
+P(new is better) 0.729
+95% credible interval for the gain [-0.064  0.122]
+```
 
-* **Treating the prior as arbitrary.** It should encode real knowledge and be reported.
-* **Ignoring the prior** when data is scarce.
-* **Confusing credible and confidence intervals.**
-* **Thinking one philosophy is always right.** Each suits different questions.
+That sentence, "the probability that new is better", is what people usually want, and what a p-value does not give.
 
-## Quick check
+## Reading the priors
 
-<details><summary>1. What is posterior ∝ ?</summary>
-Likelihood times prior.
-</details>
+With a strong prior at 0.5, three successes out of three move the estimate only to 0.535. With 300 out of 500 all priors land near 0.6 to 0.63: enough data overrules the starting belief.
 
-<details><summary>2. A Beta(1, 1) prior and 3 heads, 1 tail: which Beta is the posterior?</summary>
-Beta(4, 2).
-</details>
+## The price
 
-<details><summary>3. How does more data affect the influence of the prior?</summary>
-It shrinks.
+It depends on the prior. With much data the prior hardly matters; with little it matters a lot.
+
+```python
+for a0, b0 in ((1, 1), (20, 20), (80, 20)):
+    for k, n in ((3, 3), (300, 500)):
+        print(f"prior Beta({a0},{b0})  {k}/{n}  posterior mean {(a0 + k) / (a0 + b0 + n):.3f}")
+```
+
+```output
+prior Beta(1,1)  3/3  posterior mean 0.800
+prior Beta(1,1)  300/500  posterior mean 0.600
+prior Beta(20,20)  3/3  posterior mean 0.535
+prior Beta(20,20)  300/500  posterior mean 0.593
+prior Beta(80,20)  3/3  posterior mean 0.806
+prior Beta(80,20)  300/500  posterior mean 0.633
+```
+
+## Side by side
+
+| | Frequentist | Bayesian |
+| --- | --- | --- |
+| parameter | fixed, unknown | has a distribution |
+| interval | method covers the truth 95% of the time | 95% probability, given model and prior |
+| needs | a sampling design | a prior |
+
+Good practitioners use both. A credible interval is only as good as its model.
+
+## Practise
+
+<details><summary>Start at Beta(1, 1) and see one success. Posterior mean?</summary>
+Beta(2, 1): 2/3.
 </details>
 
 ## Key terms
 
-* **Frequentist:** probability as long-run frequency.
-* **Bayesian:** probability as a degree of belief.
-* **Prior / posterior:** belief before / after seeing data.
-* **Conjugate prior:** a prior that keeps the posterior in the same family (Beta for coins).
-
-## Related
-
-[[Bayes Theorem]] · [[Maximum Likelihood]] · [[Confidence Intervals]] · [[Regularization as a Constraint]] · [[Estimation and Bias]]
+* **Posterior:** belief about the parameter after the data.
+* **Credible interval:** a range holding a stated posterior probability.

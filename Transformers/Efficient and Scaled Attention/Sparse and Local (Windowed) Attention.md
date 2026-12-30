@@ -1,93 +1,71 @@
-[[KV-Caching for Autoregressive Inference|KV-caching]] fixes redundant recomputation, but the underlying attention computation itself still scales with the square of sequence length. Windowed attention attacks that directly, by simply refusing to compute most of those pairs in the first place — each position only attends to a fixed-size neighbourhood around itself.
+Let each token look only at a **window** of nearby tokens. Cost then grows in proportion to length instead of its square.
 
-**You need:** [[Attention Masks: Padding and Causal Masking]], [[Why Attention Replaced Recurrence]].
+**You need:** [[Attention Masks: Padding and Causal Masking]] and [[Why Attention Replaced Recurrence]].
 
-## The question it answers
+## The assumption
 
-"Does every position really need to attend to every other position, or would a fixed-size local neighbourhood capture most of what matters?" Windowed (local) attention restricts each position to attending only within a fixed radius — not the whole sequence — using exactly the same masking mechanism from [[Attention Masks: Padding and Causal Masking]], just with a banded pattern instead of a triangular or all-ones one. The attention computation's cost drops from scaling with the square of sequence length to scaling only linearly with it.
+Most of what a token needs is nearby: the previous words, the current sentence. A window bets on that and drops direct links to distant text.
 
-## Intuition
+## Count the pairs
 
-Most of what a word's meaning depends on tends to come from nearby words — the sentence it's in, maybe the one before or after. Full attention computes every pair regardless, including distant ones that, for many tokens, contribute little. Windowed attention makes that assumption explicit: give every position a fixed-size window of neighbours it's allowed to attend to, and simply never compute anything outside it. The window slides along with the position — position 50's window is centred on position 50, position 51's window shifts along with it.
+```python
+def full(n):
+    return n * (n + 1) // 2
 
-## Definition and notation
+def windowed(n, w):
+    return sum(min(i + 1, w) for i in range(n))
 
-```text
-windowed mask: allowed(i, j) = |i − j| ≤ radius
-
-full attention cost:      ≈ n²
-windowed attention cost:  ≈ n × (2·radius + 1)       (a fixed band width per position)
+for n in (1_000, 10_000, 100_000):
+    print(f"{n:7,} tokens: full {full(n):14,}   window 512: {windowed(n, 512):11,}")
 ```
 
-As `radius` shrinks relative to the sequence length `n`, the windowed cost grows linearly in `n` instead of quadratically — a structural change in how the cost scales, not just a smaller constant factor.
-
-## A worked example
-
-An 8-position sequence with a window radius of 2 (each position sees up to 2 neighbours on either side):
-
-```text
-position 0: [1,1,1,0,0,0,0,0]
-position 1: [1,1,1,1,0,0,0,0]
-position 2: [1,1,1,1,1,0,0,0]
-position 3: [0,1,1,1,1,1,0,0]
-position 4: [0,0,1,1,1,1,1,0]
-position 5: [0,0,0,1,1,1,1,1]
-position 6: [0,0,0,0,1,1,1,1]
-position 7: [0,0,0,0,0,1,1,1]
-
-allowed pairs: 34 of 64 possible — 53.1%
+```output
+  1,000 tokens: full        500,500   window 512:     381,184
+ 10,000 tokens: full     50,005,000   window 512:   4,989,184
+100,000 tokens: full  5,000,050,000   window 512:  51,069,184
 ```
 
-At this small scale the saving is modest. At a realistic scale — `n = 1000`, `radius = 4` — the picture changes completely: full attention computes `1,000,000` pairs; windowed attention computes only `8,980` — a **111× reduction**, purely from refusing to compute pairs the window excludes.
+## Reading both tables
 
-## Bench
+At 1,000 tokens a 512 window saves little, since the window covers most of the text. At 100,000 it cuts five billion pairs to 51 million, about a hundredfold. Reach grows with depth, but information relayed through many layers can be diluted, which is why models mix in some full-attention layers or global tokens.
+
+## Information still travels
+
+With layers stacked, a token reaches further through its neighbours: each layer extends the reach by w − 1.
+
+```python
+import numpy as np
+n, w = 30, 4
+allowed = np.array([[0 <= i - j < w for j in range(n)] for i in range(n)])
+reach = np.eye(n, dtype=bool)
+for layer in range(1, 5):
+    reach = allowed.astype(int) @ reach.astype(int) > 0
+    print(f"after {layer} layers, the last token can draw on the previous {reach[-1].sum()} tokens")
+```
+
+```output
+after 1 layers, the last token can draw on the previous 4 tokens
+after 2 layers, the last token can draw on the previous 7 tokens
+after 3 layers, the last token can draw on the previous 10 tokens
+after 4 layers, the last token can draw on the previous 13 tokens
+```
 
 ```bench
 id: windowed-attention
-title: A sliding neighbourhood instead of the whole sequence
-fallback: Set a sequence length and window radius, and compare the number of attention pairs computed against full attention at the same length.
+title: A moving window
+fallback: Change the window size and see which tokens each position can reach.
 ```
 
-**Try this**
+## Variants
 
-1. Shrink the window radius and watch the allowed-pairs percentage drop.
-2. Increase the sequence length at a fixed radius and watch the savings grow dramatically.
-3. Set the radius equal to half the sequence length and see the windowed and full costs converge.
+Models mix windows with a few **global** tokens, strided patterns, or some full-attention layers ([Child and others, 2019](https://arxiv.org/abs/1904.10509); [Longformer](https://arxiv.org/abs/2004.05150); Mistral 7B uses a sliding window).
 
-**What you should notice:** the savings grow with sequence length even at a fixed radius — windowed attention's advantage over full attention gets *more* dramatic the longer the sequence, exactly because full attention's cost grows quadratically while windowed attention's stays linear.
+## Practise
 
-## Where it appears in AI
-
-* **It is one of several practical answers to attention's quadratic cost**, alongside the different approach taken next in [[Linear Attention Approximations]].
-* **It trades some global context for efficiency** — a real cost, since information more than `radius` positions away can only reach a given position indirectly, through multiple layers, rather than in a single attention computation.
-* **Stacking several windowed-attention layers lets information still travel further than one window's radius**, the same way stacking convolutions on [[Deep Learning]] expands an effective receptive field beyond a single layer's kernel size.
-
-## Common pitfalls
-
-* **Assuming windowed attention can see nothing beyond its radius, ever.** A single layer can't, but information can still propagate further across multiple stacked layers, each extending the effective reach a little more.
-* **Picking a radius without considering the task.** A radius too small can genuinely lose information a task depends on; the right radius is task- and data-dependent, not a universal default.
-* **Confusing this with causal masking.** Windowed masking restricts by distance in both directions (unless explicitly combined with a causal mask); causal masking restricts only by direction.
-
-## Quick check
-
-<details><summary>1. What determines whether a position can attend to another position under windowed attention?</summary>
-Whether the distance between them is within the fixed window radius — nothing else about the two positions matters to the mask itself.
-</details>
-
-<details><summary>2. In the worked example, why did the savings become so much larger at n = 1000 than at n = 8?</summary>
-Full attention's cost grows with the square of sequence length while windowed attention's cost grows only linearly (for a fixed radius), so the gap between the two widens dramatically as the sequence gets longer.
-</details>
-
-<details><summary>3. How can information travel further than one layer's window radius?</summary>
-Across multiple stacked layers — each layer can pass information one window's width further, so depth extends the effective range beyond any single layer's radius.
+<details><summary>What is lost?</summary>
+Direct, one-step access to distant tokens; information must be relayed and can be diluted.
 </details>
 
 ## Key terms
 
-* **Window radius:** the fixed distance within which a position may attend to its neighbours under windowed attention.
-* **Local attention:** attention restricted to a neighbourhood around each position, instead of the full sequence.
-* **Effective receptive field:** how far information can travel across multiple stacked layers, even when each individual layer's range is limited.
-
-## Related
-
-[[Attention Masks: Padding and Causal Masking]] · [[Why Attention Replaced Recurrence]] · [[Linear Attention Approximations]]
+* **Window:** the recent tokens a position may attend to.

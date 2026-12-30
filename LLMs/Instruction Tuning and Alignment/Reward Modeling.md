@@ -1,86 +1,85 @@
-Judging "which of these two responses is better" is a question most people can answer confidently; assigning an absolute numerical quality score to a single response, consistently, is much harder for the same person to do reliably. Reward modeling builds a scoring function from exactly the easier kind of judgment.
+People find it easier to say **which of two** answers is better than to write the ideal one. A **reward model** learns to score answers from such choices.
 
-**You need:** [[Instruction Dataset Construction]], [[Human Evaluation of Generated Content]].
+**You need:** [[Instruction Dataset Construction]] and [[Human Evaluation of Generated Content]].
 
-## The question it answers
+## Why comparisons
 
-"How do you turn a pile of pairwise human preferences into a single numerical quality score?" A **reward model** is trained to assign a scalar score to a response, fit so that higher-scored responses are predicted to win pairwise comparisons more often. The **Bradley-Terry model** gives this a precise form: the probability that response A beats response B in a comparison is `sigmoid(score(A) − score(B))`, and fitting scores to match a large set of observed comparisons (via gradient-based maximum likelihood) recovers a consistent, ranked scalar reward — the same underlying idea as [[Human Evaluation of Generated Content|the Elo rating system]], but trained as a differentiable model's output rather than updated incrementally match by match.
+Ask two people to score an answer from 1 to 10 and their scales differ. Ask which of two is better and they agree far more often. The model below turns many such choices back into a single score per answer.
 
-## Intuition
+## Bradley–Terry
 
-If you only ever watched pairs of chess games and never saw a single numerical "skill score," you could still, given enough games, work backward to a consistent ranking — someone who reliably beats people who reliably beat someone else must be better than both. Reward modeling does exactly this kind of backward inference from human comparisons: it never gets told any response's "true quality" directly, only which of two responses a person preferred, and from enough of those pairwise judgments, a consistent scalar score for every response emerges.
+The probability that answer a is preferred to b:
 
-## Definition and notation
+$$P(a \succ b) = \sigma\big(r(a) - r(b)\big)$$
 
-```text
-Bradley-Terry model:
-  P(A beats B) = sigmoid(score(A) − score(B))
+Train r to make the observed choices likely.
 
-fitting from observed comparisons (winner, loser):
-  increase score(winner), decrease score(loser),
-  by an amount proportional to how surprising that outcome was
-  under the CURRENT scores (small if already expected, large if not)
+## Learn a hidden preference
+
+Answers have three features; raters mostly care about correctness, and a little about length:
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+names = ["correct", "polite", "length"]
+true_weights = np.array([3.0, 1.0, 0.8])
+
+a, b = rng.random((2, 2000, 3))
+chose_a = rng.random(2000) < 1 / (1 + np.exp(-((a - b) @ true_weights)))
+
+w = np.zeros(3)
+for step in range(3000):
+    p = 1 / (1 + np.exp(-((a - b) @ w)))
+    w += 1.0 * (a - b).T @ (chose_a - p) / 2000
+print("learned weights:", {n: round(float(v), 2) for n, v in zip(names, w)})
 ```
 
-## A worked example
-
-Three responses with true (hidden) latent quality 2.0, 0.5 and −1.0, scored only from simulated pairwise comparisons — 500 of them — with no access to the true values at all:
-
-```text
-true quality:     A = 2.0    B = 0.5    C = -1.0
-learned scores:   A = 1.489  B = 0.210  C = -1.698
+```output
+learned weights: {'correct': 3.2, 'polite': 1.13, 'length': 0.74}
 ```
 
-The learned scores aren't identical to the true values (Bradley-Terry only recovers scores up to a scale and shift from finite data), but the **ranking** is recovered exactly: A > B > C, matching the true ordering, purely from which response won each sampled comparison.
-
-## Bench
+It recovers what the raters reward, **including the taste for length** whether or not you wanted it.
 
 ```bench
 id: reward-model-bradley-terry
-title: Learning a scalar score from "which is better"
-fallback: Step through simulated pairwise comparisons and watch learned reward scores converge toward the true ranking.
+title: Learn from choices
+fallback: Record preferences between answers and watch the scores adjust.
 ```
 
-**Try this**
+## Reading the weights
 
-1. Step through a few rounds of comparisons and watch the scores start to separate.
-2. Keep stepping and check whether the ranking stabilizes at A > B > C.
-3. Reset and run again — the exact scores will vary, but the ranking should recover reliably.
+The learned weights come out ordered like the raters' tastes: correctness first, then politeness, then length. Length was a minor preference, but it is in the reward now, and anything that optimises this score can gain by being longer. Where raters disagree with one another, the model learns the average, which may match none of them.
 
-**What you should notice:** the reward model never sees a single absolute quality number during training — every piece of information it learns from comes in the form of "this one beat that one."
+## One comparison, followed
 
-## Where it appears in AI
+```python
+a = np.array([1.0, 0.2, 0.9])          # correct, polite, long
+b = np.array([0.0, 0.9, 0.3])          # wrong, polite, short
+w = np.zeros(3)
+for turn in range(3):                   # the rater chose a, three times over
+    p = 1 / (1 + np.exp(-((a - b) @ w)))
+    print(f"model's probability that a wins: {p:.3f}   weights {np.round(w, 2).tolist()}")
+    w += 1.0 * (1 - p) * (a - b)
+```
 
-* **A trained reward model is the component [[Reinforcement Learning from Human Feedback (RLHF)|RLHF]] optimizes against** — it replaces a human in the loop after the (comparatively small) set of human comparisons used to train it.
-* **Reward model quality is a hard ceiling on RLHF's final result**: a policy trained to maximize a reward model's score can only ever be as good, at best, as that reward model's judgments actually are.
-* **[[Reward Hacking and Sycophancy|a reward model that's imperfectly calibrated]] creates a specific, serious risk** — optimizing a policy against its scores can exploit whatever the reward model gets systematically wrong.
+```output
+model's probability that a wins: 0.500   weights [0.0, 0.0, 0.0]
+model's probability that a wins: 0.716   weights [0.5, -0.35, 0.3]
+model's probability that a wins: 0.810   weights [0.78, -0.55, 0.47]
+```
 
-## Common pitfalls
+At first the model has no opinion: 0.5. The update moves each weight in proportion to how much the two answers differ on that feature, and by less as the model grows more confident. Politeness gets a **negative** weight here, since the winner had less of it. From one comparison the model cannot know which difference the rater cared about; only many pairs that vary the features separately can untangle them.
 
-* **Assuming reward model scores are meaningful in absolute terms.** Like Elo ratings, Bradley-Terry scores are only meaningful relative to each other within the same comparison pool — an absolute number alone doesn't mean much.
-* **Expecting a reward model trained on limited comparisons to generalize perfectly.** Its scores are only as reliable as the comparisons it was trained on are representative of the full range of responses it will later be asked to score.
-* **Forgetting the reward model is itself a trained, imperfect approximation.** It's standing in for human judgment, not a ground-truth oracle — treating its output as infallible is exactly how [[Reward Hacking and Sycophancy|reward hacking]] goes unnoticed.
+## In a real system
 
-## Quick check
+The reward model is itself a language model with a single output number, and it is only as good as the raters, their instructions and their agreement.
 
-<details><summary>1. What kind of information does a reward model learn from, under the Bradley-Terry model?</summary>
-Pairwise comparisons — which of two responses a human preferred — rather than any absolute quality score assigned directly to a single response.
-</details>
+## Practise
 
-<details><summary>2. In the worked example, was the learned ranking correct even though the learned scores didn't exactly match the true values?</summary>
-Yes — the relative ordering (A > B > C) was recovered exactly, even though the specific numerical scores differed from the true latent values, which is expected since Bradley-Terry scores are only identifiable up to a shift and scale from finite data.
-</details>
-
-<details><summary>3. Why is reward model quality described as a "ceiling" on RLHF's final result?</summary>
-Because RLHF optimizes a policy to maximize the reward model's score — if the reward model itself is a poor approximation of true human preference, optimizing against it can never produce a policy better than what that imperfect approximation rewards.
+<details><summary>What can a reward model never learn?</summary>
+Anything the raters could not see, such as whether a confident claim is false when they did not check.
 </details>
 
 ## Key terms
 
-* **Reward model:** a trained model that assigns a scalar quality score to a response.
-* **Bradley-Terry model:** a model of pairwise comparison outcomes as a function of two latent scalar scores.
-* **Pairwise preference:** a judgment that one response is better than another, without an absolute quality value.
-
-## Related
-
-[[Human Evaluation of Generated Content]] · [[Reinforcement Learning from Human Feedback (RLHF)]] · [[Reward Hacking and Sycophancy]]
+* **Preference pair:** two answers and which one was chosen.

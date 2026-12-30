@@ -2,8 +2,11 @@ Models see numbers, not the world, so how data is cleaned and represented decide
 
 Topics in this section:
 
-* [[Missing Values and Cleaning]]: blanks, outliers and why the reason matters.
+* [[Missing Values and Cleaning]]: blanks, errors, duplicates and why the reason matters.
 * [[Scaling and Normalisation]]: putting features on comparable footing.
-* [[Encoding Categories]]: integer codes, one-hot and their hidden claims.
+* [[Encoding Categories]]: turning names into numbers without inventing facts.
 * [[Feature Engineering]]: making the pattern easier to see.
+* [[Feature Selection]]: keeping the inputs that help.
+* [[Class Imbalance]]: when the thing you care about is rare.
+* [[Time-Series Data and Leakage]]: when order matters and the future must stay hidden.
 * [[The Curse of Dimensionality]]: why more features can hurt.

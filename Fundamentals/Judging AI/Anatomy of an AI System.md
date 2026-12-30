@@ -2,9 +2,7 @@ Every AI system, from a thermostat to a chatbot, can be described with the same 
 
 **You need:** everything in this subject so far, especially [[PDA Loop]], [[A Model Is a Function]] and [[Measuring Performance]].
 
-## The question it answers
-
-Faced with any AI product, how do you make sense of it quickly?
+Faced with any AI product, these seven questions make sense of it quickly.
 
 ## The seven parts
 
@@ -34,22 +32,21 @@ Some parts may be simple or missing. A thermostat has a rule but no data to lear
 
 Change any part and the system changes: a different goal (never hide anything from a boss), different data (new spam tactics), a different model, or a different measure.
 
-## Bench
+## Using the table to find a fault
 
-```bench
-id: label-the-system
-title: Anatomy of an AI system
-fallback: Four familiar systems (thermostat, spam filter, self-driving car, chatbot). For each, seven statements are sorted into the roles they play: goal, data, model or rule, perceive, decide, act and how we judge it.
-```
+When a product disappoints, walk down the seven rows. Was the goal wrong, the data stale, the input misread, or the measure blind to the complaint? Often the model is the last thing that needs changing.
 
-**Try this**
+## Try it on a chatbot
 
-1. Label the **Spam filter**, then check. Which roles were easiest to mix up?
-2. Try the **Thermostat**. Which part of the anatomy is thin or missing compared with the spam filter?
-3. Label the **Chatbot**. Which of the seven parts is hardest to define for it?
-4. Pick a product you use and write its seven parts.
+Write down your own seven answers before opening these.
 
-**What you should notice:** the same seven questions apply to a rule-based thermostat and a billion-parameter chatbot. The answers differ enormously, and the framework keeps you oriented.
+<details><summary>What are the seven parts of a chat assistant?</summary>
+Goal: replies that are helpful and safe. Data: large text collections, then examples and ratings of good answers. Model: a language model. Perceive: your message and the conversation so far. Decide: choose the next word piece, repeatedly. Act: show the reply, or call a tool. Judge: tests, human ratings and reports from use.
+</details>
+
+<details><summary>Which part of a thermostat is missing compared with a spam filter?</summary>
+It has no training data. Its rule and target were set by a person.
+</details>
 
 ## What comes next
 

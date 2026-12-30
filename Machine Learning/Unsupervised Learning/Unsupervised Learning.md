@@ -8,3 +8,5 @@ Topics in this section:
 * [[Gaussian Mixtures and EM]]: soft clusters with bell curves.
 * [[Dimensionality Reduction in Practice]]: keeping the components that matter.
 * [[Anomaly Detection]]: modelling normal to find the unusual.
+* [[Recommendation and Matrix Factorisation]]: predicting what someone will like.
+* [[Association Rules]]: which items turn up together.

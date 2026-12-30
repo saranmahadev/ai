@@ -1,84 +1,57 @@
-Every topic in this subject so far has zoomed into one stage of a RAG system. Running the whole thing means those stages have to actually fit together into one pipeline, each one handing its output to the next — and the time each stage takes adds up into a single number a real user actually waits for.
+In production, indexing runs in the background and answering runs on demand, with monitoring around both.
 
-**You need:** [[Anatomy of a RAG Pipeline]], [[Re-Ranking Retrieved Results]].
+**You need:** [[Anatomy of a RAG Pipeline]] and [[Re-Ranking Retrieved Results]].
 
-## The question it answers
+![Ingestion feeds the index; the query service searches it, re-ranks, calls the model and logs.](_figures/production.svg)
 
-"How do all the pieces this subject covered separately fit into one running system?" A production pipeline chains together everything from earlier sections: embed the query, search the vector index, re-rank the shortlist, assemble the context, and generate an answer — each stage built from a specific technique this subject already covered, run in sequence for every single request.
+## Two paths, two sets of demands
 
-## Intuition
+**Ingestion** runs when documents change. It must be repeatable, handle broken files without stopping and remove what was deleted. It can be slow. The **query path** runs while someone waits, so it has a time budget, and every dependency in it can fail.
 
-A restaurant kitchen doesn't just have a chef — it has a specific sequence of stations (prep, grill, plating) each handing off to the next, and the total time a diner waits is the sum of however long each station actually takes, not just however good any one station is at its job.
+Keeping them apart lets you rebuild an index without affecting users.
 
-## Definition and notation
+## Where time goes
 
-```text
-total latency = embed_query + vector_search + rerank + assemble + generate
+```python
+stages = {"rewrite query": 300, "embed": 20, "search": 30, "re-rank": 150, "generate first token": 500, "generate rest": 2500}
+total = sum(stages.values())
+for name, ms in stages.items():
+    print(f"{name:22} {ms:5} ms  {ms / total:4.0%}")
+print(f"first words after {total - stages['generate rest']} ms")
 ```
 
-## A worked example
-
-A typical request's latency, broken down by stage:
-
-```text
-embed query:          15ms   ( 0.6%)
-vector search:         20ms   ( 0.8%)
-re-rank:                80ms   ( 3.1%)
-assemble context:        5ms   ( 0.2%)
-generate (LLM call):  2,500ms  (95.4%)
-total:                2,620ms
+```output
+rewrite query            300 ms    9%
+embed                     20 ms    1%
+search                    30 ms    1%
+re-rank                  150 ms    4%
+generate first token     500 ms   14%
+generate rest           2500 ms   71%
+first words after 1000 ms
 ```
 
-Generation dominates the total by a wide margin — everything retrieval contributes (embedding, searching, re-ranking, assembling) adds up to barely 5% of the total request time. The retrieval stages are individually fast; it's the generation call at the end that a user is mostly waiting on.
-
-## Bench
+(Illustrative timings.) Generation dominates; **stream** it. Run independent searches in parallel.
 
 ```bench
 id: pipeline-latency-breakdown
-title: One request, five stages, very unequal shares
-fallback: See where a RAG request's total latency actually goes, stage by stage.
+title: Find the slow stage
+fallback: Change each stage's time and see the total.
 ```
 
-**Try this**
+## Reading the timings
 
-1. Look at the default breakdown and note how small retrieval's total share is.
-2. Slide the re-rank shortlist size up and watch re-ranking's share grow.
-3. Imagine re-ranking a shortlist large enough that it actually rivals generation's latency — what shortlist size would that take?
+The total is 3.5 s, but the person sees words after 1 s if the answer is streamed, which changes how slow it feels. Search and embedding are 2% together: optimising them would be invisible. The query rewrite costs 300 ms before anything else can start, so ask whether it earns that in measured quality.
 
-**What you should notice:** even as re-ranking's cost grows with shortlist size, generation stays the dominant cost across a wide range — retrieval has to get dramatically more expensive before it meaningfully changes the total latency a user experiences.
+## What production adds
 
-## Where it appears in AI
+Timeouts and fallbacks for every dependency, versioned prompts and indexes, permission checks, logs of question, passages and answer (with personal data protected), and dashboards for quality, cost and delay.
 
-* **Every stage in this pipeline is a specific technique from an earlier section**: embedding ([[Bi-Encoders and Dense Embeddings]]), searching ([[Approximate Nearest Neighbor Search with HNSW]] or similar), re-ranking ([[Re-Ranking Retrieved Results]]), assembling ([[Context Assembly and Ordering]]), generating ([[Grounded Generation and Faithfulness]]).
-* **[[Cost and Latency of RAG Systems]] takes this same breakdown and adds the dollar cost side**, not just timing.
-* **[[Caching and Incremental Indexing]] is where this architecture gets optimized further**, specifically targeting the stages whose cost can be avoided on repeated or near-duplicate requests.
+## Practise
 
-## Common pitfalls
-
-* **Optimizing retrieval latency aggressively while generation dominates the total.** The worked example shows retrieval's total share is small enough that even halving it barely moves the overall request time — generation is usually the bigger lever.
-* **Assuming every request needs every stage.** [[Self-RAG and Reflective Retrieval]] already showed some queries don't need retrieval at all — a production architecture can route around stages a given request doesn't need.
-* **Treating the pipeline as a fixed, one-size-fits-all sequence.** Different query types (a simple lookup vs. a multi-hop question) can benefit from different stage configurations, not the exact same five-stage chain every time.
-
-## Quick check
-
-<details><summary>1. In the worked example, why does generation dominate total latency so heavily?</summary>
-A single LLM call (2,500ms) is far slower than any of the retrieval-side stages combined (120ms total) — generating text token by token is inherently more time-consuming than the comparison and ranking operations retrieval performs.
-</details>
-
-<details><summary>2. Does optimizing the re-ranking stage meaningfully reduce total latency in this worked example?</summary>
-Only modestly — re-ranking is already a small fraction (3.1%) of the total, so even a significant improvement there barely changes the overall request time compared to the dominant generation stage.
-</details>
-
-<details><summary>3. Does every RAG request need to go through all five stages?</summary>
-Not necessarily — as [[Self-RAG and Reflective Retrieval]] showed, some queries can skip retrieval entirely if the model's own confidence is already high enough.
+<details><summary>The re-ranker is down. What should happen?</summary>
+Answer from the first-stage results and record that quality is degraded, rather than fail.
 </details>
 
 ## Key terms
 
-* **Production pipeline:** the full chain of stages (embed, search, re-rank, assemble, generate) a real RAG system runs per request.
-* **Latency breakdown:** how a request's total time is divided among its constituent stages.
-* **Pipeline architecture:** the overall design of how a RAG system's stages connect and hand off to each other.
-
-## Related
-
-[[Anatomy of a RAG Pipeline]] · [[Cost and Latency of RAG Systems]] · [[Caching and Incremental Indexing]]
+* **Ingestion:** getting documents parsed, embedded and indexed.

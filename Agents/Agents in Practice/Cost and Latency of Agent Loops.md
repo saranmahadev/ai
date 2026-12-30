@@ -1,85 +1,57 @@
-A single LLM call's cost and latency already has its own math, covered in LLMs. An agent loop doesn't just repeat that call n times at a flat price — the transcript each call reasons over grows every iteration, so later calls cost more than earlier ones, and the total runs well past "one call's cost times n."
+Each step **resends the history**, so cost grows faster than the number of steps.
 
-**You need:** [[Cost and Latency of LLM APIs]], [[Production Agent Architecture]], [[Memory Compression and Forgetting]].
+**You need:** [[Cost and Latency of LLM APIs]], [[Production Agent Architecture]] and [[Memory Compression and Forgetting]].
 
-## The question it answers
+## Where the money goes
 
-"Why does an agent's total cost run past what a single call's price would suggest?" Each iteration of a loop appends the previous step's result to the growing transcript, so the input-token count — and therefore the per-call cost — climbs every iteration, the same growth [[Memory Compression and Forgetting|already covered]] for raw transcript size. A loop's total cost is the *sum* of a series of increasingly expensive calls, not a flat per-call price multiplied by the number of steps.
+The model is stateless, so step 20 pays to read the system prompt, the tool descriptions and all 19 previous steps again. Input tokens therefore grow roughly with the **square** of the number of steps, while the useful new work grows only linearly.
 
-## Definition and notation
+## The growth
 
-```text
-input_tokens(step i) = base_input + (i − 1) × tokens_per_turn
-cost(step i), latency(step i) = apiCostLatency(input_tokens(step i), output_tokens, pricing)
-total = Σ cost(step i)  for i = 1..n
+```python
+def input_tokens(steps, system=2000, per_step=800, keep=None):
+    total = 0
+    for step in range(steps):
+        history = step if keep is None else min(step, keep)
+        total += system + history * per_step
+    return total
+
+price = 3 / 1e6                                # per input token, illustrative
+for steps in (5, 20, 50):
+    full, short = input_tokens(steps), input_tokens(steps, keep=5)
+    print(f"{steps:2} steps: {full:9,} tokens (${full * price:.2f})   keeping 5 steps: {short:7,} (${short * price:.2f})")
 ```
 
-## A worked example
-
-A 5-step agent loop, base input 500 tokens, 150 tokens added to the transcript per completed step, 120 output tokens per call, using the exact pricing from [[Cost and Latency of LLM APIs]] (price_in $0.003/1K, price_out $0.015/1K):
-
-```text
-step 1: 500 tokens in   → $0.00330
-step 2: 650 tokens in   → $0.00375
-step 3: 800 tokens in   → $0.00420
-step 4: 950 tokens in   → $0.00465
-step 5: 1100 tokens in  → $0.00510
-total loop cost: $0.02100
-
-flat estimate (step-1 cost × 5): $0.01650
-ratio: 1.27× the flat estimate
+```output
+ 5 steps:    18,000 tokens ($0.05)   keeping 5 steps:  18,000 ($0.05)
+20 steps:   192,000 tokens ($0.58)   keeping 5 steps: 108,000 ($0.32)
+50 steps: 1,080,000 tokens ($3.24)   keeping 5 steps: 288,000 ($0.86)
 ```
 
-A naive "just multiply one call's cost by the number of steps" estimate undercounts the real total by 27% here — and that gap only widens as the loop runs longer, since each additional step is strictly more expensive than the last.
-
-## Bench
+Ten times the steps costs far more than ten times as much.
 
 ```bench
 id: agent-loop-cost
-title: One loop, growing transcript, compounding cost
-fallback: Watch an agent loop's per-step cost climb as its transcript grows, and compare the running total to a flat per-call estimate.
+title: Cost of a long run
+fallback: Change the number of steps and see total tokens grow.
 ```
 
-**Try this**
+## Reading the table
 
-1. Look at the per-step cost list and note that step 5 costs more than step 1.
-2. Slide the loop length up to 10 and watch the ratio to the flat estimate grow further.
-3. Imagine periodically compressing the transcript (the previous topic's mechanism) instead of letting it grow unbounded — would the ratio stay closer to 1.0?
+At 5 steps, keeping only the last five changes nothing. At 50 steps, full history uses 1.08 million tokens and the trimmed version 288,000, about a quarter. Latency follows a similar pattern, since each call reads more.
 
-**What you should notice:** the gap between the real total and a flat "cost × n" estimate isn't a rounding error — it's the direct, growing cost of a transcript that never shrinks, and it compounds the longer the loop runs.
+The cheapest saving is often **fewer steps**: a better tool that returns what would have taken three calls, or a plan that avoids wandering. Measure cost per completed task, since trimming that causes more retries saves nothing.
 
-## Where it appears in AI
+## Levers
 
-* **This reuses [[Cost and Latency of LLM APIs]]'s exact cost model**, applied once per iteration instead of once per request.
-* **[[Memory Compression and Forgetting]] is the direct fix for this growth**: capping or summarizing the transcript keeps each iteration's input tokens from climbing without bound, which keeps this cost curve from compounding.
-* **[[Production Agent Architecture]]'s reason stage is exactly the call being priced here**, iteration by iteration.
+Trim or summarise history, cache the unchanging prefix, use a smaller model for easy steps, run independent calls in parallel, and cap the budget. Compacting has a price: the agent may lose something it needed.
 
-## Common pitfalls
+## Practise
 
-* **Estimating an agent loop's cost as "one call's price times the number of steps."** The worked example shows this undercounts the real total by over a quarter even at just 5 steps — and the gap only grows with longer loops.
-* **Ignoring that cost and latency both grow from the same cause.** A longer transcript means both a higher per-call price *and* a longer prefill time each iteration — the same growth drives both numbers up together.
-* **Letting a loop run indefinitely without ever compressing its transcript.** Left unchecked, this growth is unbounded; [[Memory Compression and Forgetting]]'s capped-budget approach exists specifically to stop it.
-
-## Quick check
-
-<details><summary>1. Why does step 5 cost more than step 1 in the worked example, even though both calls ask the model to do similarly complex reasoning?</summary>
-Step 5's input includes the accumulated transcript from the four previous steps, so it has more input tokens than step 1's — and more input tokens means a higher per-call cost under the same per-token pricing.
-</details>
-
-<details><summary>2. Why does a flat "single-call cost × n steps" estimate undercount an agent loop's real total cost?</summary>
-It assumes every step costs the same as the first one, but each later step's input has grown with the accumulated transcript, so every step after the first actually costs more than that flat estimate assumes.
-</details>
-
-<details><summary>3. What's the direct fix for an agent loop's compounding cost growth?</summary>
-Periodically compressing or summarizing the transcript, as covered in [[Memory Compression and Forgetting]], which caps how large the input can grow instead of letting it climb every single iteration.
+<details><summary>Why keep the start of the prompt unchanged between calls?</summary>
+So the provider's prompt cache can reuse it.
 </details>
 
 ## Key terms
 
-* **Compounding cost:** a loop's total cost growing faster than linearly because each iteration's own cost is higher than the last.
-* **Growing transcript:** the accumulated history an agent's reasoning call includes with every new iteration.
-* **Flat cost estimate:** the (inaccurate) assumption that every iteration of a loop costs the same as the first one.
-
-## Related
-
-[[Cost and Latency of LLM APIs]] · [[Memory Compression and Forgetting]] · [[Production Agent Architecture]]
+* **Prompt caching:** reusing computation for a repeated prefix.

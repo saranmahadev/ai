@@ -1,87 +1,66 @@
-Vectors are **linearly independent** if none of them can be built from the others, and a **basis** is a smallest set of independent vectors that spans a space. A basis is a coordinate system: every point in the space has exactly one way of being written with it.
+Vectors are **independent** when none can be built from the others. A **basis** is an independent set that spans the whole space: the smallest set of building blocks, giving every point exactly one address.
 
 **You need:** [[Linear Combinations and Span]].
 
-## The question it answers
+## No spare parts
 
-"Which of my vectors are redundant, and what is the minimum set that describes everything?" Features that duplicate each other add cost but no new information.
+The vectors are independent when the only way to mix them to zero is with all amounts zero. If another way exists, one of them is redundant.
 
-## Intuition: no spare parts
+(1, 2) and (2, 4) are dependent, since 2 × (1, 2) − (2, 4) = 0.
 
-Two vectors on the same line are **dependent**: one is a multiple of the other, so one is a spare. Three vectors in a plane are always dependent: the third can be made from the first two. Independent means every vector brings something new.
-
-```text
-independent:  c₁v₁ + c₂v₂ + … = 0   only when every cᵢ = 0
-dependent:    some non-trivial mix of them adds up to zero
+```python
+import numpy as np
+for vectors in ([[1, 2], [2, 4]], [[1, 0], [1, 1]], [[1, 0], [0, 1], [3, 5]]):
+    rank = int(np.linalg.matrix_rank(np.array(vectors)))
+    print(vectors, "independent" if rank == len(vectors) else "dependent", "- dimension of span:", rank)
 ```
+
+```output
+[[1, 2], [2, 4]] dependent - dimension of span: 1
+[[1, 0], [1, 1]] independent - dimension of span: 2
+[[1, 0], [0, 1], [3, 5]] dependent - dimension of span: 2
+```
+
+Three vectors in a plane are always dependent.
+
+## Why exactly one address
+
+If a point had two addresses in the same basis, subtracting them would give a way of mixing the basis vectors to zero with amounts not all zero, which independence forbids.
 
 ## Basis and dimension
 
-A **basis** of a space is a set of independent vectors whose span is the whole space. The number of vectors in a basis is the space's **dimension**: a plane has dimension 2, 3D space has dimension 3.
+Every basis of a space has the same number of vectors: its **dimension**. (1, 0), (0, 1) is the standard basis of the plane, but it is not the only one.
 
-The **standard basis** is `e₁ = (1, 0)` and `e₂ = (0, 1)` in 2D. But there are many bases: `(1, 0)` and `(1, 1)` form one too. The same point has different **coordinates** in different bases.
+## Coordinates depend on the basis
 
-## A worked example
+The point (5, 4) in the basis (1, 0), (1, 1) is one of the first and four of the second.
 
-Are `(1, 2)` and `(2, 4)` independent? `2·(1, 2) − 1·(2, 4) = (0, 0)` with non-zero coefficients, so they are dependent (one is twice the other).
-
-Are `(1, 0)` and `(1, 1)` independent? Suppose `a(1, 0) + b(1, 1) = (0, 0)`. Then `b = 0` from the second component and `a = 0` from the first, so they are independent, and a basis of the plane.
-
-Coordinates in that basis: the point `(5, 4)` equals `1·(1, 0) + 4·(1, 1)`, so its coordinates in this basis are `(1, 4)` while its standard coordinates are `(5, 4)`.
-
-A quick test for two vectors in 2D: they are independent exactly when the **determinant** of the matrix formed from them is not zero (see [[Determinant]]).
-
-## Bench
-
-```bench
-id: independence-tester
-title: Independent or dependent?
-fallback: Sliders set three vectors in the plane; the bench tests whether each pair is independent, shows the coefficients of a combination reaching zero when dependent, and shows the coordinates of a target in the chosen basis.
+```python
+B = np.array([[1, 1],
+              [0, 1]])          # basis vectors are the columns
+point = np.array([5, 4])
+coordinates = np.linalg.solve(B, point)
+print(coordinates, B @ coordinates)
 ```
 
-**Try this**
+```output
+[1. 4.] [5. 4.]
+```
 
-1. Choose two vectors that clearly point in different directions.
-2. Move one until it lines up with the other and watch the test flip.
-3. Add a third vector: is the set of three ever independent in the plane?
-4. Read a target's coordinates in the new basis.
+Same point, different address. Choosing a good basis is often the whole trick: in a basis aligned with the data, a few coordinates carry nearly everything ([[SVD and PCA]]).
 
-**What you should notice:** dependence appears exactly when vectors line up, and a third vector in a plane is always redundant.
+## Redundant features
 
-## Where it appears in AI
+Height in centimetres and height in inches are dependent. A linear model cannot decide how to share the weight between them, and its solution is not unique.
 
-* **Redundant features** (highly correlated columns) make models unstable.
-* **Dimensionality reduction** finds a smaller basis that keeps most information (see [[SVD and PCA]]).
-* **Word embeddings** aim to span a useful space with independent directions.
+## Practise
 
-## Common pitfalls
-
-* **Thinking dependent means equal.** They only need to be a combination of each other.
-* **Assuming independent vectors must be perpendicular.** They only need different directions.
-* **Counting more than n independent vectors in n dimensions.** It is impossible.
-* **Forgetting that coordinates depend on the basis.**
-
-## Quick check
-
-<details><summary>1. Are (1, 1) and (2, 2) independent?</summary>
-No: the second is twice the first.
-</details>
-
-<details><summary>2. How many vectors form a basis of 3D space?</summary>
-Three (independent ones).
-</details>
-
-<details><summary>3. Can 4 vectors in the plane be independent?</summary>
-No. At most 2 can be.
+<details><summary>Can a basis of 3D space contain four vectors?</summary>
+No: four vectors in 3D are always dependent.
 </details>
 
 ## Key terms
 
-* **Linearly independent:** no vector is a combination of the others.
-* **Basis:** independent vectors that span the space.
+* **Independent:** no vector is a combination of the others.
+* **Basis:** an independent spanning set.
 * **Dimension:** the number of vectors in a basis.
-* **Coordinates:** the coefficients of a vector in a basis.
-
-## Related
-
-[[Linear Combinations and Span]] · [[Determinant]] · [[Rank and Null Space]] · [[SVD and PCA]]

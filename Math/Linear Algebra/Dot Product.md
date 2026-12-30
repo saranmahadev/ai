@@ -1,100 +1,83 @@
-The **dot product** multiplies two vectors into one number by multiplying matching components and adding: `a · b = a₁b₁ + a₂b₂ + …`. That number measures how much the two vectors *agree*: large and positive when they point the same way, zero when they are perpendicular, negative when they oppose.
+The **dot product** multiplies matching components and adds them, turning two vectors into one number. It measures how much they agree, and it is the core operation of a neural network.
 
 **You need:** [[Vector Operations]], [[Norms and Distance]] and [[Sums and Products]].
 
-## The question it answers
+## Two descriptions of one number
 
-"How aligned are these two vectors?" A model's core step, a weighted sum of inputs, is a dot product between the inputs and the weights, so this one operation is done billions of times when a network runs.
+a · b = a₁b₁ + … + aₙbₙ = ‖a‖ ‖b‖ cos θ
 
-## Intuition: how much do they line up?
+For a = (2, 3) and b = (4, −1): 8 − 3 = 5. Positive means they point broadly the same way, zero means at right angles (**orthogonal**), negative means broadly opposite. And a · a = ‖a‖².
 
-Think of pushing a box with force `a` while it moves in direction `b`. Only the part of the force along the motion does useful work. The dot product captures exactly that overlap: it is the length of `a`'s shadow on `b`, times the length of `b`.
+## Why the two agree
 
-## Two formulas, one number
+The third side of the triangle formed by a and b is a − b. Expanding its squared length with the algebraic rules:
 
-```text
-algebraic:  a · b = a₁b₁ + a₂b₂ + … + aₙbₙ
-geometric:  a · b = ‖a‖ ‖b‖ cos θ          θ = the angle between them
+‖a − b‖² = ‖a‖² + ‖b‖² − 2 a · b
+
+The law of cosines from geometry says:
+
+‖a − b‖² = ‖a‖² + ‖b‖² − 2 ‖a‖ ‖b‖ cos θ
+
+Comparing them gives a · b = ‖a‖ ‖b‖ cos θ. In particular |a · b| ≤ ‖a‖ ‖b‖, the **Cauchy–Schwarz inequality**.
+
+```python
+import numpy as np
+a, b = np.array([2, 3]), np.array([4, -1])
+theta = np.arctan2(3, 2) - np.arctan2(-1, 4)
+print(a @ b, round(float(np.linalg.norm(a) * np.linalg.norm(b) * np.cos(theta)), 6))
 ```
 
-The geometric form explains the signs: `cos θ` is positive for angles under 90°, zero at 90°, negative beyond.
-
-```text
-a · b > 0    pointing roughly the same way
-a · b = 0    perpendicular (orthogonal)
-a · b < 0    pointing roughly opposite ways
-a · a = ‖a‖²   a vector dotted with itself is its squared length
+```output
+5 5.0
 ```
 
-## A worked example
+## A shared-taste score
 
-```text
-a = (2, 3)      b = (4, −1)
-a · b = 2·4 + 3·(−1) = 8 − 3 = 5
-```
+Rate two people's liking for action, romance and comedy. Multiply their scores genre by genre and add. Genres both like push the total up; one liking what the other dislikes pulls it down.
 
-The lengths are `‖a‖ = √13 ≈ 3.606` and `‖b‖ = √17 ≈ 4.123`, so `cos θ = 5 / (3.606 × 4.123) ≈ 0.336`, an angle of about 70.4°.
-
-Perpendicular check: `(1, 2) · (2, −1) = 2 − 2 = 0`, so they are orthogonal.
-
-A weighted sum is a dot product: with weights `w = (0.5, 2, −1)` and inputs `x = (10, 3, 4)`:
-
-```text
-w · x = 0.5·10 + 2·3 + (−1)·4 = 5 + 6 − 4 = 7
-```
-
-## Bench
+## Drag it
 
 ```bench
 id: dot-product
 title: Dot product playground
-fallback: Two vectors can be dragged or set with sliders; the bench shows their dot product, the angle between them, its cosine and the shadow of one on the other.
+fallback: Two vectors can be dragged or set with sliders; the bench shows their dot product, the angle between them and the shadow of one on the other.
 ```
 
 **Try this**
 
 1. Press "Perpendicular". What is the dot product?
-2. Press "Same direction", then "Opposite". How does the sign change?
-3. Keep the angle fixed and lengthen one vector. What happens to the dot product?
-4. Press "Unit length" and compare the dot product with the cosine.
+2. Keep the angle fixed and lengthen one vector.
+3. Find two long vectors with a smaller dot product than two short ones.
 
-**What you should notice:** the dot product depends on both lengths and the angle, and it is zero exactly at a right angle.
+**What you should notice:** the number mixes length and angle. To compare angle alone, use [[Cosine Similarity]].
 
-## Where it appears in AI
+## A neuron
 
-* **Every neuron** computes a dot product of inputs and weights, plus a bias.
-* **Matrix multiplication** is a grid of dot products (see [[Matrix Multiplication]]).
-* **Attention** scores compare a query with keys by dot product (see [[Attention as Dot Products]]).
-* **Similarity:** normalised, it becomes cosine similarity (see [[Cosine Similarity]]).
+A weighted sum of inputs is a dot product: w · x + b. It is large when the input points the way the weights do, so w acts as a pattern being looked for.
 
-## Common pitfalls
+```python
+pattern = np.array([1, 1, -1, -1])         # "bright left, dark right"
+for name, x in [("match", [1, 1, 0, 0]), ("flat", [1, 1, 1, 1]), ("opposite", [0, 0, 1, 1])]:
+    print(f"{name:9}", pattern @ np.array(x))
+```
 
-* **Expecting a vector back.** The dot product is a single number.
-* **Mismatched dimensions.** Both vectors need the same length.
-* **Reading the value as an angle.** It also depends on lengths.
-* **Confusing it with the element-wise product,** which keeps a list.
+```output
+match     2
+flat      0
+opposite  -2
+```
 
-## Quick check
+## Practise
 
-<details><summary>1. What is (1, 2, 3) · (4, 5, 6)?</summary>
-4 + 10 + 18 = 32.
+<details><summary>Are (1, 2) and (2, −1) orthogonal?</summary>
+Yes: 2 − 2 = 0.
 </details>
 
-<details><summary>2. If a · b = 0 and neither is the zero vector, what is the angle?</summary>
-90°.
-</details>
-
-<details><summary>3. What is (3, 4) · (3, 4)?</summary>
-25, the squared length.
+<details><summary>How large can a · b be if both have length 3?</summary>
+9, when they point the same way.
 </details>
 
 ## Key terms
 
-* **Dot product:** the sum of products of matching components.
-* **Orthogonal:** perpendicular, with dot product zero.
-* **Projection:** the shadow of one vector on another.
-* **Weighted sum:** a dot product of weights and inputs.
-
-## Related
-
-[[Vector Operations]] · [[Norms and Distance]] · [[Cosine Similarity]] · [[Matrix Multiplication]] · [[Orthogonality and Projection]]
+* **Orthogonal:** dot product zero.
+* **Cauchy–Schwarz:** |a · b| is at most the product of the lengths.

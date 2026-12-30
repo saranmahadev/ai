@@ -1,94 +1,85 @@
-A **tree** is a connected graph with no cycles: one root, branches, and leaves at the ends. Trees describe hierarchies and chains of decisions, and a balanced tree lets you find something among a million items in about twenty steps.
+A **tree** is a connected graph with no cycles. Starting at the **root**, each node has children, and nodes with none are **leaves**. There is exactly one route between any two nodes.
 
 **You need:** [[Graphs and Networks]] and [[Exponents and Roots]].
 
-## The question it answers
+## Shape
 
-"How do I organise choices or data so that looking something up is fast?" A decision tree asks one question at a time, and each answer narrows the options.
+![A binary tree of depth 2: one root, two children and four leaves.](_figures/tree.svg)
 
-## Intuition: a family tree turned upside down
+A tree with n nodes has n − 1 edges. **Depth** counts edges from the root. A full binary tree of depth d has 2ᵈ leaves and 2ᵈ⁺¹ − 1 nodes.
 
-Start at the **root**. Each node has **children**; a node with no children is a **leaf**. There is exactly one path between any two nodes, so no loops.
+## Why exactly one route
 
-```text
-a tree with n nodes has exactly n − 1 edges
-depth: the number of edges from the root to a node
+A tree has no loops. If there were two routes between two nodes, together they would form one. So following parents from any node leads to the root in one way only, which is what makes trees easy to search.
+
+## Halving
+
+Keep data sorted in a tree and each comparison throws away half of what is left.
+
+```python
+def search(sorted_list, target):
+    low, high, looks = 0, len(sorted_list) - 1, 0
+    while low <= high:
+        middle = (low + high) // 2
+        looks += 1
+        if sorted_list[middle] == target:
+            return looks
+        if sorted_list[middle] < target:
+            low = middle + 1
+        else:
+            high = middle - 1
+    return looks
+
+for n in (1_000, 1_000_000, 1_000_000_000):
+    print(f"{n:>13,} items: {search(range(n), 0)} looks")
 ```
 
-A **binary tree** gives each node at most two children. A full binary tree of depth `d` has `2ᵈ` leaves and `2ᵈ⁺¹ − 1` nodes in total.
-
-## Halving the problem
-
-In a **binary search tree** every step compares with a node and goes left (smaller) or right (larger), discarding half the remaining items. So finding an item among `n` needs about `log₂ n` comparisons (see [[Logarithms]]).
-
-## A worked example
-
-A full binary tree of depth 3:
-
-```text
-level 0:  1 node
-level 1:  2 nodes
-level 2:  4 nodes
-level 3:  8 nodes (the leaves)
-total: 1 + 2 + 4 + 8 = 15 = 2⁴ − 1 nodes, and 14 edges
+```output
+        1,000 items: 9 looks
+    1,000,000 items: 19 looks
+1,000,000,000 items: 29 looks
 ```
 
-Searching for a value among 15 items takes at most 4 comparisons (depth 3, plus the root). For a million items (`2²⁰ ≈ 1,048,576`), a balanced tree needs only about 20 comparisons, instead of up to a million for scanning a list.
+A thousand times more data costs about ten more steps. This relies on the tree being **balanced**: a lopsided one can be as slow as a list.
 
-A **decision tree** for classifying fruit might ask "is it round?", then "is it red?", and end at a label in each leaf.
+## Trees as programs
 
-## Bench
+A tree stored as nested lists is read by a function that calls itself.
 
-```bench
-id: tree-walker
-title: Walk down a search tree
-fallback: A binary search tree with a chosen depth is drawn; pick a target and step down from the root, seeing the comparison at each node and the number of steps taken.
+```python
+tree = ("animal", [("bird", [("robin", []), ("penguin", [])]), ("fish", [("trout", [])])])
+
+def show(node, depth=0):
+    name, children = node
+    print("  " * depth + name)
+    for child in children:
+        show(child, depth + 1)
+
+show(tree)
 ```
 
-**Try this**
+```output
+animal
+  bird
+    robin
+    penguin
+  fish
+    trout
+```
 
-1. Pick a target and step down. At each node, which way do you go and why?
-2. Increase the depth. How many more steps does the search need?
-3. Compare the node count with the steps taken.
-4. Pick the root value, then a leaf.
+## In AI
 
-**What you should notice:** doubling the number of items adds only one step, which is what a logarithm looks like.
+* A **decision tree** asks one question per node and gives an answer at a leaf.
+* **Game trees** branch on moves ([[Adversarial Search]]).
+* **Nearest-neighbour indexes** split space with trees to avoid checking every point.
 
-## Where it appears in AI
+## Practise
 
-* **Decision trees and random forests** are trees of questions.
-* **Search algorithms** explore game trees and planning trees (see [[Search]]).
-* **Hierarchical structure** appears in parse trees and in file and taxonomy hierarchies.
-* **Fast lookup** in nearest-neighbour indexes uses tree structures.
-
-## Common pitfalls
-
-* **Assuming every tree is balanced.** A lopsided tree can be as slow as a list.
-* **Confusing depth with number of nodes.**
-* **Allowing cycles.** Then it is not a tree.
-* **Forgetting the count n − 1 for edges.**
-
-## Quick check
-
-<details><summary>1. How many edges does a tree with 10 nodes have?</summary>
-9.
-</details>
-
-<details><summary>2. How many leaves does a full binary tree of depth 4 have?</summary>
-2⁴ = 16.
-</details>
-
-<details><summary>3. About how many comparisons to search 1,000 sorted items in a balanced tree?</summary>
-About 10 (log₂ 1000 ≈ 9.97).
+<details><summary>How many nodes has a full binary tree of depth 4?</summary>
+31, of which 16 are leaves.
 </details>
 
 ## Key terms
 
-* **Tree:** a connected graph with no cycles.
-* **Root / leaf:** the top node / a node with no children.
-* **Depth:** the number of edges from the root.
-* **Binary tree:** each node has at most two children.
-
-## Related
-
-[[Graphs and Networks]] · [[Logarithms]] · [[Growth Rates and Big-O]] · [[Search]] · [[Logic and Truth Tables]]
+* **Root, leaf:** the top node; a node with no children.
+* **Balanced:** all branches of similar depth.

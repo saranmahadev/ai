@@ -1,92 +1,46 @@
-[[Multimodal Transformers as an Architecture Pattern|a multimodal transformer]] can take text and image patches as input together. This note covers going one step further: generating *both* text and image content from one model, one shared vocabulary, and one next-token prediction step — with no separate "text head" and "image head" at all.
+If images can be turned into **tokens**, a single next-token model can read and write text and pictures in one sequence.
 
-**You need:** [[Multimodal Transformers as an Architecture Pattern]], [[Byte Pair Encoding]].
+**You need:** [[Multimodal Transformers as an Architecture Pattern]] and [[Byte Pair Encoding]].
 
-## The question it answers
+![Text tokens and image codes share one vocabulary and one sequence.](_figures/unified.svg)
 
-"How can one model generate both text and images using the exact same next-token mechanism?" The trick is making images speak the same discrete language as text. A **codebook** of a fixed number of representative vectors lets any continuous image patch be **quantized** — replaced by the index of whichever codebook entry it's closest to — turning a patch into a discrete token exactly like a word. Once both text tokens and image tokens are just integers in one combined, **unified vocabulary**, a single autoregressive model can predict the next token of either kind, one at a time, with no architectural distinction between them.
+## The idea
 
-## Intuition
+A next-token model does not care what a token stands for. If image codes are given their own range of ids after the text ids, the same training objective covers both.
 
-Imagine a language that has words for "a", "photo", "of" — and also exactly four extra words, each standing for one specific swatch of visual texture, with no way to express anything in between. Any photograph, chopped into patches, gets described (lossily) using only those four visual words, slotted into sentences right alongside ordinary ones. Once that's true, "predict the next word" and "predict the next patch" are literally the same operation — there's no longer a meaningful line between them.
+## One vocabulary
 
-## Definition and notation
+```python
+text_vocab, image_codes = 50_000, 8_192
+def image_token(code):
+    return text_vocab + code
 
-```text
-codebook: K fixed vectors c₁, ..., c_K
-quantize(patch) = argmin_k ‖patch − cₖ‖²            (nearest codebook entry)
-
-unified vocabulary:  text tokens (ids 0 .. |text vocab|−1)
-                      + image codes (ids |text vocab| .. |text vocab|+K−1)
-→ one softmax over the combined vocabulary predicts the next token, of either kind
+sequence = [101, 2002, 57, image_token(5), image_token(8000), 102]
+print("vocabulary size:", f"{text_vocab + image_codes:,}")
+print(["image" if t >= text_vocab else "text" for t in sequence])
 ```
 
-## A worked example
-
-A 4-word text vocabulary `{a, photo, of, <img>}` and a 4-entry image codebook, giving a combined vocabulary of size 8. Three different image patches, quantized to their nearest codebook entries:
-
-```text
-patch (0.9, 0.1)    →  code 0   (nearest to codebook entry [1, 0])
-patch (0.45, 0.52)  →  code 2   (nearest to codebook entry [0.5, 0.5])
-patch (-0.8, 0.1)   →  code 3   (nearest to codebook entry [-1, 0])
+```output
+vocabulary size: 58,192
+['text', 'text', 'text', 'image', 'image', 'text']
 ```
 
-A single unified sequence mixing text and a quantized image patch, using the combined ids directly:
+An image becomes hundreds or thousands of codes from a learned codebook ([[Tokenizing Beyond Text]]); a decoder turns generated codes back into pixels.
 
-```text
-"a photo of <img> code2"   — ids [0, 1, 2, 3, 6]
-```
+## Reading the sequence
 
-Predicting the next element of this sequence is exactly one softmax over all 8 combined vocabulary entries — the model has no way of "knowing" which of the 8 are text and which are image codes except by what it learned about how they tend to follow each other, because the mechanism itself treats every one of them identically.
+The vocabulary of 58,192 holds text pieces and image codes side by side, and the sequence moves from text to image and back. The model learns when to switch from the order seen in training, usually marked by special begin and end tokens.
 
-## Bench
+## Trade-offs
 
-```bench
-id: vq-unified-vocab
-title: One vocabulary, text and image tokens together
-fallback: Pick an image patch and watch it quantize to a discrete code, placed directly into a shared text-and-image vocabulary sequence.
-```
+Simple and flexible: any mix and order. But the codebook loses fine detail, and token-by-token image generation is slow. The alternative is a language model that **hands off** to a diffusion model. [Chameleon (2024)](https://arxiv.org/abs/2405.09818) is an example of the single-model approach.
 
-**Try this**
+## Practise
 
-1. Try each of the three patches and check which codebook entry each quantizes to.
-2. Notice the unified sequence places a quantized image code directly among the text tokens.
-3. Consider: nothing in the sequence's representation marks which tokens came from text versus images.
-
-**What you should notice:** quantization is a lossy compression step — many different continuous patches would all map to the same discrete code — which is the price paid for letting images join the same vocabulary, and the same generation mechanism, as text.
-
-## Where it appears in AI
-
-* **Models like Parti and early versions of DALL·E generate images by predicting a sequence of discrete image-codebook tokens**, using exactly the same autoregressive, next-token machinery as a language model — the codebook (often trained via a VQ-VAE) is what makes that possible.
-* **The codebook size is a real design trade-off**: more entries capture visual detail more faithfully, but enlarge the vocabulary (and the prediction problem) correspondingly.
-* **[[Any-to-Any Generative Models|any-to-any models]] generalize this idea past two modalities**, giving every supported modality its own quantization scheme into one shared vocabulary (or, alternatively, one shared continuous latent space).
-
-## Common pitfalls
-
-* **Assuming quantization is lossless.** Collapsing a continuous patch to one of a small, fixed number of codebook entries necessarily discards information — the whole point is compression, at the cost of exact fidelity.
-* **Thinking the model "knows" which tokens are visual and which are textual.** Nothing in the unified representation marks this distinction explicitly; any such distinction the model exploits is learned from patterns in the data, not built into the mechanism.
-* **Expecting arbitrary resolution from a small codebook.** A codebook with very few entries (as in this toy example) can only represent a small number of distinct visual "words" — real systems use codebooks with thousands of entries for this reason.
-
-## Quick check
-
-<details><summary>1. What does quantizing an image patch actually do?</summary>
-It replaces a continuous patch vector with the index of whichever fixed codebook entry is closest to it, turning the patch into a discrete token.
-</details>
-
-<details><summary>2. In the worked example, why can a single softmax predict either a text token or an image code?</summary>
-Because both kinds of token are simply integers in one combined vocabulary — the prediction mechanism has no separate path for either kind, it's one softmax over the whole combined set.
-</details>
-
-<details><summary>3. What's lost by representing images as discrete codebook tokens rather than continuous values?</summary>
-Fidelity — many different continuous patches can map to the same discrete code, so some visual detail is necessarily discarded in the quantization step.
+<details><summary>What limits image quality in this design?</summary>
+How well the codebook can reconstruct images, whatever the language model predicts.
 </details>
 
 ## Key terms
 
-* **Codebook:** a fixed set of representative vectors used to quantize continuous inputs into discrete tokens.
-* **Quantization:** replacing a continuous value with the nearest entry from a fixed codebook.
-* **Unified vocabulary:** a single combined set of token ids spanning more than one modality, letting one model generate across all of them with one mechanism.
-
-## Related
-
-[[Multimodal Transformers as an Architecture Pattern]] · [[Byte Pair Encoding]] · [[Any-to-Any Generative Models]]
+* **Shared vocabulary:** one set of token ids covering several modalities.

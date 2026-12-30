@@ -1,113 +1,107 @@
-Maths is written in a compact shorthand: Greek letters for quantities, a few symbols for operations and relations, and conventions such as subscripts and hats. This topic is the key to that shorthand, so later pages read as sentences rather than puzzles.
+Mathematics is written in shorthand: letters stand for quantities and a few symbols for operations. Once you can read a formula aloud, and write it as a loop, it stops being a wall.
 
 **You need:** [[Order of Operations and Properties]].
 
-## The question it answers
+## Common symbols
 
-"What does that symbol mean, and how do I read the formula aloud?" A formula is a sentence; once you can say it in words, it stops being intimidating.
+| Symbol | Read it as | Symbol | Read it as |
+| --- | --- | --- | --- |
+| ≈ | is about | ∝ | is proportional to |
+| ≤, ≥ | at most, at least | ≠ | is not |
+| ∈ | is in (a set) | ∀ | for every |
+| ∑ | add up | ∏ | multiply together |
+| → | maps to, or tends to | ∞ | without bound (not a number) |
+| := | is defined as | ∣ | given, or such that |
 
-## Intuition: symbols are just abbreviations
+## Letters and decorations
 
-`Σ` is short for "add up all of these". `≈` is short for "is approximately". Nothing here is new maths, only shorter ways of writing ideas you already know.
+* **Subscripts** pick an item: xᵢ is the i-th x.
+* **Superscripts** are usually powers, but x⁽²⁾ often means the second example.
+* **ŷ** ("y-hat") is an estimate or prediction, **x̄** ("x-bar") an average.
+* **Bold lower case** is usually a vector, **bold capital** a matrix (see [[Scalars and Vectors]]).
 
-## Relations and operations
+| Greek | Name | Often means |
+| --- | --- | --- |
+| α, η | alpha, eta | step size or learning rate |
+| β, γ | beta, gamma | coefficients, discount factor |
+| ε | epsilon | a tiny number |
+| θ | theta | the parameters of a model |
+| λ | lambda | strength of a penalty, or an eigenvalue |
+| μ, σ | mu, sigma | mean, standard deviation |
+| Δ, ∇ | delta, nabla | a change, the gradient |
 
-```text
-=    equals                 ≠    is not equal to
-≈    is approximately       ∝    is proportional to
-<  >  less / greater than   ≤  ≥  at most / at least
-∈    is an element of       ∉    is not an element of
-⊂    is a subset of         ∪  ∩  union / intersection
-→    maps to / gives        ⇒    implies
-∞    infinity (not a number, an unbounded limit)
-∑    sum of                 ∏    product of
-∀    for all                ∃    there exists
-```
+These are habits, not laws: σ is also used for the sigmoid function. Read the definitions near a formula.
 
-## Names and conventions
+## How to approach a new formula
 
-* **Latin letters** `x, y, z` are usually unknown or input values; `a, b, c` are constants; `i, j, k, n` count things.
-* **Subscripts** label items: `x₁, x₂, x₃` is a list; `xᵢ` is "the i-th one".
-* **Superscripts** are usually powers (`x²`) but sometimes labels (`x⁽²⁾` means the second example).
-* **Hats and bars:** `ŷ` ("y-hat") is a *prediction*, `x̄` ("x-bar") is an *average*.
-* **Bold or capitals** often mean vectors and matrices: `x` for a vector, `W` for a matrix (see [[Scalars and Vectors]]).
-* **Functions** are written `f(x)`, read "f of x".
+Do not try to take it in at once. Name each letter and what kind of thing it is, a number, a list or a table. Then find the innermost expression and work outwards, saying each step in words.
 
-## Greek letters you will meet
+## A formula as a loop
 
-```text
-α alpha   step size, significance level     β beta   coefficients
-γ gamma   discount factor                   δ delta  a small change
-ε epsilon a tiny number, an error           η eta    learning rate
-θ theta   the model's parameters, an angle  λ lambda regularisation strength, eigenvalue
-μ mu      mean                              σ sigma  standard deviation
-π pi      3.14159…                          ρ rho    correlation
-Σ sigma   sum (capital)                     Δ delta  a difference (capital)
-∇ nabla   gradient                          ∂ partial derivative symbol
-```
-
-## A worked example
-
-Read this aloud:
+∑ means a loop that adds; ∏ means a loop that multiplies.
 
 ```text
-ŷ = Σ wᵢ xᵢ + b        for i from 1 to n
+ŷ = ∑ wᵢ xᵢ + b        for i from 1 to n
 ```
 
-"y-hat equals the sum, for i from 1 to n, of w-sub-i times x-sub-i, plus b." Each `xᵢ` is an input, each `wᵢ` is that input's weight, the sum adds the weighted inputs, and `b` is an offset. With `n = 3`, `w = (2, 1, 0.5)`, `x = (4, 3, 2)` and `b = 1`:
+"y-hat equals the sum, for i from 1 to n, of w-i times x-i, then plus b."
+
+```python
+import math
+w, x, b = [2, 1, 0.5], [4, 3, 2], 1
+total = 0
+for i in range(len(w)):
+    total += w[i] * x[i]
+print(total + b, sum(wi * xi for wi, xi in zip(w, x)) + b)
+print(sum(i ** 2 for i in range(1, 5)), math.prod(range(1, 5)))
+```
+
+```output
+13.0 13.0
+30 24
+```
+
+## Reading a harder one
+
+Mean squared error:
 
 ```text
-ŷ = 2×4 + 1×3 + 0.5×2 + 1 = 8 + 3 + 1 + 1 = 13
+MSE = (1/n) ∑ (yᵢ − ŷᵢ)²
 ```
 
-## Bench
+Work from the inside out. For each example, take the truth minus the prediction, square it, add these up, and divide by how many there are.
 
-```bench
-id: symbol-matcher
-title: Sort the symbols
-fallback: A sorting exercise: place symbols such as Σ, π, ∈, ≈ and η into groups (operations, names for quantities, relations) and check your answers.
+```python
+y, y_hat = [3, 5, 2], [2, 5, 4]
+print(round(sum((a - b) ** 2 for a, b in zip(y, y_hat)) / len(y), 4))
 ```
 
-**Try this**
+```output
+1.6667
+```
 
-1. Sort the symbols you already know first.
-2. Guess the rest from the list above.
-3. Check, and read each explanation aloud.
+That method works for almost any formula: find what each letter is, read from the innermost part out, and try it on three small numbers.
 
-**What you should notice:** symbols fall into a few roles, and knowing the role (operation, name, relation) tells you how to read the line.
+## argmax and max
 
-## Where it appears in AI
+`max` gives the largest value; `argmax` gives **where** it occurs.
 
-Papers, docs and code all use this shorthand. `θ` for parameters, `η` for the learning rate, `ŷ` for predictions and `∇` for the gradient are near-universal in [[Machine Learning]].
+```python
+scores = {"cat": 0.2, "dog": 0.7, "bird": 0.1}
+print(max(scores.values()), max(scores, key=scores.get))
+```
 
-## Common pitfalls
-
-* **Assuming a letter always means the same thing.** `σ` can be a standard deviation or a sigmoid; read the definition.
-* **Confusing `∝` with `=`.** Proportional means "up to a constant factor".
-* **Reading `xᵢ` as x times i.** It is the i-th value of x.
-* **Treating ∞ as a number.** It describes unbounded growth.
+```output
+0.7 dog
+```
 
 ## Quick check
 
-<details><summary>1. What does ŷ usually stand for?</summary>
-A prediction of y.
-</details>
-
-<details><summary>2. Read x ∈ ℝ aloud.</summary>
-"x is an element of the real numbers."
-</details>
-
-<details><summary>3. What is Σ from i = 1 to 3 of i?</summary>
-1 + 2 + 3 = 6.
+<details><summary>Write "the average of the squares of x" with a sum.</summary>
+(1/n) ∑ xᵢ². It differs from the square of the average.
 </details>
 
 ## Key terms
 
-* **Symbol:** a character standing for a quantity, operation or relation.
-* **Subscript:** a small label giving an item's position or name.
-* **Hat:** a mark such as ŷ meaning an estimate or prediction.
-* **Summation:** the sum written with Σ.
-
-## Related
-
-[[Sums and Products]] · [[Variables and Expressions]] · [[Sets and Operations]] · [[Scalars and Vectors]]
+* **Summation (∑):** adding a term for each value of an index.
+* **argmax:** the input that gives the largest output.

@@ -1,86 +1,66 @@
-[[Universal Approximation]] showed one wide hidden layer can represent almost anything. **Depth helps anyway** because, for some functions, a shallow network needs exponentially more units than a deep one to represent the same function — stacking layers lets you *compose* a small building block instead of laying out an enormous number of them side by side.
+One wide layer can represent almost anything, yet practical networks are deep. For some functions depth is **exponentially** cheaper than width.
 
 **You need:** [[Universal Approximation]] and [[The Multilayer Feedforward Network]].
 
-## The question it answers
+## The paper-folding picture
 
-"If width alone can approximate anything, why bother going deep?" Because *how many* units width needs can explode, while depth can solve the same problem with far fewer units, by reusing a small piece of computation again and again.
+Fold a strip of paper, then fold the folded strip. Each fold doubles the layers, so ten folds make 1,024, far more than ten separate cuts would. A layer of a network can fold its input in the same sense, and the next layer acts on the folded result.
 
-## Intuition: folding a strip of paper
+## Folding
 
-Take the **tent function**: it rises in a straight line from `(0, 0)` to `(0.5, 1)`, then falls in a straight line to `(1, 0)` — one fold, two linear pieces. Feed its own output back into another copy of itself (`tent(tent(x))`), and you get *two* folds worth of oscillation: four linear pieces. Compose it `k` times and you get `2ᵏ` linear pieces — each additional layer **doubles** the number of pieces, because it folds the *whole* previous shape, not just adds one more wiggle next to it.
+A "tent" function made from two ReLUs folds the interval in half. Apply it again and the folds double.
 
-## Definitions
+```python
+import numpy as np
+relu = lambda z: np.maximum(z, 0)
+tent = lambda x: 2 * relu(x) - 4 * relu(x - 0.5)
 
-```text
-tent(x) = 2x        for x ≤ 0.5
-        = 2 − 2x     for x > 0.5
-
-composed k times:  tentᵏ(x) = tent(tent(⋯tent(x)⋯))   has 2ᵏ − 1 breakpoints (2ᵏ linear pieces)
+x = np.linspace(0, 1, 100_001)
+y = x.copy()
+for depth in range(1, 9):
+    y = tent(y)
+    slopes = np.sign(np.diff(y))
+    pieces = 1 + int(np.sum(slopes[1:] * slopes[:-1] < 0))
+    print(f"depth {depth}: {pieces:3} linear pieces using {2 * depth:2} ReLU units (one layer needs about {pieces - 1})")
 ```
 
-`tent` itself is exactly two ReLU units: `tent(x) = 2·ReLU(x) − 4·ReLU(x − 0.5)`. A single hidden layer of `m` ReLU units feeding one linear output can have **at most `m` breakpoints** — one per unit — no matter how the weights are chosen. So matching `tentᵏ`'s `2ᵏ − 1` breakpoints with one hidden layer needs on the order of `2ᵏ` units.
-
-## A worked example
-
-Compose `tent` with itself and count breakpoints directly:
-
-```text
-k (depth)        1    2    3    4    5     6
-breakpoints      1    3    7   15   31    63     (= 2ᵏ − 1, exactly)
-depth units     2k    2    4    6    8   10     12   (two ReLU units per composition)
+```output
+depth 1:   2 linear pieces using  2 ReLU units (one layer needs about 1)
+depth 2:   4 linear pieces using  4 ReLU units (one layer needs about 3)
+depth 3:   8 linear pieces using  6 ReLU units (one layer needs about 7)
+depth 4:  16 linear pieces using  8 ReLU units (one layer needs about 15)
+depth 5:  32 linear pieces using 10 ReLU units (one layer needs about 31)
+depth 6:  64 linear pieces using 12 ReLU units (one layer needs about 63)
+depth 7: 128 linear pieces using 14 ReLU units (one layer needs about 127)
+depth 8: 256 linear pieces using 16 ReLU units (one layer needs about 255)
 ```
 
-At `k = 6`: a **deep** network needs only 12 hidden units (two per layer, six layers) to produce 63 breakpoints. A **single hidden layer** matching the same 63 breakpoints needs roughly 63 units — about five times as many, and the gap doubles with every extra layer of depth.
-
-## Bench
+A single hidden layer of n ReLUs on one input makes at most n + 1 pieces. Depth gets 2ᵈ pieces from 2d units (Telgarsky, [2016](https://arxiv.org/abs/1602.04485)).
 
 ```bench
 id: depth-vs-width
-title: Folding a tent function k times
-fallback: The composed tent function, with a depth slider k from 1 to 8. The curve's oscillation count doubles with every extra layer, and a side-by-side count compares hidden units needed by a deep construction versus a single wide layer matching the same number of breakpoints.
+title: Deep or wide?
+fallback: Compare the pieces produced by adding layers with adding units.
 ```
 
-**Try this**
+## Reading the table
 
-1. Move `k` from 1 up to 8 and watch the number of oscillations double each step.
-2. Compare the two unit counts at `k = 8`: depth's `2k = 16` versus width's `2⁸ − 1 = 255`.
-3. Notice the curve itself never gets more complicated to describe — it is the same small fold, repeated.
+At depth 8, 16 units give 256 straight pieces; a single hidden layer would need about 255 units. The gap doubles with every further layer. This is an argument for particular functions built by repetition. For other functions depth may give much less.
 
-**What you should notice:** the shape at depth `k` looks identical in structure at every scale (a fold of folds of folds); the unit count needed to reproduce it with only one hidden layer grows far faster than the depth needed to build it by composition.
+## Composition
 
-## Where it appears in AI
+Real data is often built in levels: edges, shapes, objects; letters, words, sentences. A deep network can reuse what one level computes in many places above.
 
-* **Why practical networks are deep, not just wide:** many functions useful in vision and language have this kind of repeated, compositional structure (edges → shapes → objects), which depth captures efficiently.
-* **Convolutional networks** (see [[Convolutional Neural Networks]]) reuse the same small filter at every position and compound those reuses across layers — width-efficiency and depth-efficiency together.
-* **The folding argument** is one formal reason (among several) that deep learning favours depth over width when a fixed number of parameters is available.
+## The price
 
-## Common pitfalls
+Deep networks are harder to train: gradients can vanish or explode. The next chapters are largely about solving that.
 
-* **Concluding "deeper is always better."** The advantage is function-dependent: some functions are genuinely easier for width, and very deep networks bring their own training difficulties (see [[Vanishing and Exploding Gradients]]).
-* **Confusing this with universal approximation.** Universal approximation is about whether a representation exists at all; this is about how *many units* it costs.
-* **Assuming the folding argument applies exactly to every real model.** It is a clean, worst-case illustration of why depth can be exponentially cheaper — real networks learn messier functions, but the same principle (reuse via composition) is the mechanism.
+## Practise
 
-## Quick check
-
-<details><summary>1. Why does composing the tent function k times double the number of linear pieces each time?</summary>
-Each application folds the entire previous output back through the same two-piece shape, so every existing piece gets split into two.
-</details>
-
-<details><summary>2. Why can't a single hidden layer of ReLU units match that cheaply?</summary>
-A linear output over `m` ReLU units can have at most `m` breakpoints, so matching `2ᵏ − 1` breakpoints needs on the order of `2ᵏ` units — no shortcut from composition is available in one layer.
-</details>
-
-<details><summary>3. Does this mean wider single-layer networks are never a good choice?</summary>
-No — it is one function family where depth is exponentially cheaper; other functions may not have this compositional structure, and width still has its uses.
+<details><summary>Pieces after 10 tent layers?</summary>
+1,024.
 </details>
 
 ## Key terms
 
-* **Breakpoint:** a point where a piecewise-linear function's slope changes.
-* **Composition:** applying a function to its own output, the mechanism depth exploits.
-* **Exponential separation:** when one architecture needs exponentially more units than another to represent the same function.
-
-## Related
-
-[[Universal Approximation]] · [[The Multilayer Feedforward Network]] · [[Convolutional Neural Networks]] · [[Vanishing and Exploding Gradients]]
+* **Depth efficiency:** functions cheap for deep networks and costly for shallow ones.

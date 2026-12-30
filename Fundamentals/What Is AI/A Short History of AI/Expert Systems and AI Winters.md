@@ -12,6 +12,10 @@ An **expert system** has two parts: a **knowledge base** of if-then rules gather
 
 Success brought investment, specialised "Lisp machines", and in 1982 Japan's ambitious Fifth Generation computer project.
 
+## Why separating rules from engine mattered
+
+A conventional program mixes what it knows with how it works, so changing a medical rule means rewriting code. With the two apart, a specialist's correction became one edited rule. It worked well with dozens of rules and grew hard with thousands that touched each other.
+
 ## Why it stalled
 
 * **Getting the knowledge out was slow.** Experts do many things they cannot put into rules.

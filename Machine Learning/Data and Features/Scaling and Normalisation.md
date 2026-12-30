@@ -1,92 +1,84 @@
-Features measured in different units can have wildly different sizes: age in tens, income in tens of thousands. Many models compare or combine features by adding them up, so the big-number feature drowns out the rest. **Scaling** rewrites each feature onto a comparable scale before learning.
+Features in different units have very different sizes. Methods that add or compare features then listen mostly to the biggest numbers. **Scaling** puts them on comparable footing.
 
 **You need:** [[Missing Values and Cleaning]], [[Norms and Distance]] and [[Variance and Standard Deviation]].
 
-## The question it answers
+## The units problem
 
-"Why does my model ignore a feature that obviously matters?" Often it is not ignoring it; the numbers are just so small next to another column that they barely register in a distance or a gradient.
+Measure height in metres and income in rupees, and a difference of 1,000 in income outweighs any difference in height. Nothing about the world says income matters more; only the units do.
 
-## Intuition: dollars against years
+## The common scalers
 
-Ask who is "most similar" to a 32-year-old earning 60,000. A 60-year-old earning 52,000 and a 30-year-old earning 50,000 are candidates. In raw numbers the income gap (thousands) swamps the age gap (years), so income alone decides. Yet we would say the 30-year-old is more alike. Scaling makes a year of age and a "typical amount" of income count comparably.
+| Scaler | Formula | Result |
+| --- | --- | --- |
+| standardise | (x − mean)/sd | mean 0, spread 1 |
+| min–max | (x − min)/(max − min) | from 0 to 1; one outlier squashes the rest |
+| robust | (x − median)/IQR | little affected by outliers |
+| log | log x | tames long right tails |
 
-## Definitions
+## A ranking that flips
 
-```text
-standardise (z-score)   z = (x − mean) / std        result: mean 0, spread 1
-min-max                  x′ = (x − min) / (max − min)   result: between 0 and 1
+```python
+import numpy as np
+q, a, b = np.array([32, 60_000]), np.array([30, 50_000]), np.array([60, 52_000])   # age, income
+sd = np.array([10, 20_000])
+for name, f in (("raw", lambda v: v), ("scaled", lambda v: v / sd)):
+    print(f"{name:7} distance to A {np.linalg.norm(f(q) - f(a)):9.3f}   to B {np.linalg.norm(f(q) - f(b)):9.3f}")
 ```
 
-Fit the mean, std, min and max on **training** data only, then reuse them. Scaling matters for distance-based methods ([[k-Nearest Neighbours]]), for regularised and gradient-trained models, and for [[Support Vector Machines]]. Tree-based models do not care.
-
-## A worked example
-
-Query `Q = (age 32, income 60,000)`; candidates `A = (30, 50,000)` and `B = (60, 52,000)`.
-
-```text
-raw distance:   QA = √(2² + 10,000²)  ≈ 10,000.0
-                QB = √(28² + 8,000²)  ≈  8,000.0     → B looks nearer
+```output
+raw     distance to A 10000.000   to B  8000.049
+scaled  distance to A     0.539   to B     2.828
 ```
-
-Standardise with age standard deviation 10 and income standard deviation 20,000:
-
-```text
-QA = √((2/10)² + (10,000/20,000)²) = √(0.04 + 0.25) = 0.539
-QB = √((28/10)² + (8,000/20,000)²) = √(7.84 + 0.16) = 2.83    → A is nearer
-```
-
-The ranking flips. Raw distance said "same income, forget age"; scaled distance says the 30-year-old is far closer overall.
-
-## Bench
 
 ```bench
 id: scale-features
-title: Distance depends on scale
-fallback: Forty people are plotted by age and income; drag a query point and see its three nearest neighbours and vote under raw, standardised and min-max distances, with the accuracy of the nearest-neighbour rule on the other people.
+title: What scaling does to nearest neighbours
+fallback: Switch scaling on and off and watch which points count as nearest.
 ```
 
-**Try this**
+## Outliers
 
-1. With raw numbers, drag the query left and right and watch which neighbours are chosen.
-2. Switch to standardised distance and repeat.
-3. Compare the accuracy readout and the age share for each mode.
+```python
+x = np.array([1.0, 2, 3, 4, 100])
+print("min-max ", np.round((x - x.min()) / (x.max() - x.min()), 2))
+print("standard", np.round((x - x.mean()) / x.std(), 2))
+q1, q3 = np.percentile(x, [25, 75])
+print("robust  ", np.round((x - np.median(x)) / (q3 - q1), 2))
+```
 
-**What you should notice:** with raw numbers the neighbours track income alone (age share near zero) and the rule is poor; scaling brings age back into the distance and accuracy jumps.
+```output
+min-max  [0.   0.01 0.02 0.03 1.  ]
+standard [-0.54 -0.51 -0.49 -0.46  2.  ]
+robust   [-1.  -0.5  0.   0.5 48.5]
+```
 
-## Where it appears in AI
+## Fit on training data
 
-* **Preprocessing pipelines** almost always standardise numeric inputs.
-* **Neural networks** train faster and steadier on scaled inputs; normalisation layers do this inside the network.
-* **Embeddings** are often length-normalised before comparing.
+The mean and spread are learned quantities. Compute them on the training set and apply the same numbers to validation, test and live data.
 
-## Common pitfalls
+```python
+train, new = np.array([10.0, 20, 30]), np.array([40.0])
+print(np.round((new - train.mean()) / train.std(), 2))
+```
 
-* **Scaling before splitting,** which leaks test statistics.
-* **Scaling the label by mistake** and forgetting to undo it for predictions.
-* **Min-max scaling with outliers,** which squashes everything else into a corner (standardising or clipping helps).
-* **Scaling one-hot columns** without thinking about what it does.
+```output
+[2.45]
+```
 
-## Quick check
+## Reading the three rows
 
-<details><summary>1. Standardise x = 70 when the mean is 50 and the standard deviation 10.</summary>
-z = 2.
-</details>
+With one value of 100 among 1 to 4, min-max squeezes the ordinary values into 0 to 0.03 and standardising bunches them near −0.5. Robust scaling keeps them evenly spread and leaves the outlier visibly far off at 48.5.
 
-<details><summary>2. Which models are insensitive to feature scale?</summary>
-Tree-based models, since they only compare each feature with thresholds.
-</details>
+## Who needs it
 
-<details><summary>3. Where should the mean and standard deviation be computed?</summary>
-On the training data only, then reused for validation and test data.
+Nearest neighbours, k-means, SVMs, regularised linear models and anything trained by gradient descent. Trees do not: a split at "income > 50,000" is the same split after rescaling.
+
+## Practise
+
+<details><summary>Should the target be scaled too?</summary>
+It can help training; remember to undo the scaling on predictions.
 </details>
 
 ## Key terms
 
-* **Standardisation:** rescaling to mean 0 and standard deviation 1.
-* **Normalisation (min-max):** rescaling to a fixed range such as 0 to 1.
-* **Z-score:** how many standard deviations a value is from the mean.
-* **Feature scale:** the typical size of a feature's values.
-
-## Related
-
-[[Norms and Distance]] · [[Missing Values and Cleaning]] · [[Encoding Categories]] · [[k-Nearest Neighbours]] · [[Learning Rate]]
+* **Standardisation:** zero mean, unit spread.

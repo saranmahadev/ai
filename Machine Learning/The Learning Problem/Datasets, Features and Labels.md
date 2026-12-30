@@ -1,92 +1,73 @@
-A **dataset** is a table: each row is an example, each column a measurement. The columns the model reads are **features**; the column it should predict is the **label** (or target). Choosing which columns count as features, and keeping the answer out of them, is the first real decision in a project.
+A dataset is a table: one **example** per row. The columns the model reads are **features**; the one it predicts is the **label**. Deciding what goes in which is where many projects succeed or fail.
 
 **You need:** [[What Is Machine Learning]], [[Features and Labels]] and [[Tensors and Shapes]].
 
-## The question it answers
+## Shapes
 
-"What exactly do I feed the model, and what do I ask it to predict?" A model can only use what it is shown, and it will happily use anything that predicts the label, even something unavailable at prediction time.
+X has n rows and d columns; y has n entries.
 
-## Intuition: what would I know on the day?
-
-Imagine predicting a house's sale price. On the day you need the prediction, you know size, bedrooms and age. You do not know the agent's final quote, because that comes after the sale. If a model is trained with a column that will not exist at prediction time, it looks brilliant in testing and fails in use. This mistake is called **leakage**.
-
-## Definitions
-
-```text
-example      one row: one house, one email, one image
-features x   the inputs, often a vector       x = (size, bedrooms, age)
-label y      the answer to predict            y = price
-dataset      n examples                       X has shape (n, d),  y has shape (n,)
+```python
+import numpy as np
+X = np.array([[60, 2], [80, 3], [100, 3]])      # size in m², bedrooms
+y = np.array([170, 220, 260])                   # price in thousands
+print(X.shape, y.shape)
+print(50 + 2 * X[:, 0], "vs", y)
 ```
 
-`X` is a matrix with `n` rows and `d` feature columns; `y` is a vector of `n` labels.
-
-## A worked example
-
-Three houses, with two features and a label.
-
-```text
-size (m²)   bedrooms   price (thousands)
-   60          2            170
-   80          3            220
-  100          3            260
+```output
+(3, 2) (3,)
+[170 210 250] vs [170 220 260]
 ```
 
-Here `X` has shape `(3, 2)` and `y` has shape `(3,)`. A simple model `price = 50 + 2 × size` predicts 170, 210 and 250: right for the first, 10 too low for the second and third. Now add a column "agent's final quote": 171, 219, 262. A model can read that column and be almost exactly right, but on the day you must predict, that number does not exist. The model's apparent accuracy is an illusion of leakage.
+## The question to ask of every column
 
-A quieter trap is an identifier column such as a listing number. If numbers happen to rise with price in the training data, a model may use it, and it means nothing.
+**Will I know this value at the moment I make the prediction?** An agent's final quote is recorded in old data, but does not exist when you need the price. A model given it looks superb in testing and is useless in use. This is **leakage**.
 
-## Bench
+```python
+rng = np.random.default_rng(0)
+n = 400
+size = rng.uniform(40, 150, n)
+age = rng.uniform(0, 60, n)
+price = 40 + 2.1 * size - 0.7 * age + rng.normal(0, 20, n)
+quote = price + rng.normal(0, 3, n)              # set after the sale is agreed
+listing = np.arange(n) + 1000.0                  # an identifier
 
-```bench
-id: feature-roles
-title: Pick the features, predict the price
-fallback: Tick which columns of a house dataset the model may use, then see its error on training homes and on unseen homes; including the agent's final quote makes the error suspiciously small.
+def test_error(*columns):
+    A = np.column_stack([np.ones(n), *columns])
+    w = np.linalg.lstsq(A[:300], price[:300], rcond=None)[0]
+    return float(np.sqrt(np.mean((A[300:] @ w - price[300:]) ** 2)))
+
+for name, cols in [("size", (size,)), ("size, age", (size, age)), ("+ listing number", (size, age, listing)), ("+ agent's quote", (size, age, quote))]:
+    print(f"{name:18} typical error {test_error(*cols):5.1f}")
 ```
 
-**Try this**
+```output
+size               typical error  21.9
+size, age          typical error  20.0
++ listing number   typical error  21.1
++ agent's quote    typical error   2.7
+```
 
-1. Use size and bedrooms and note both errors.
-2. Add age.
-3. Tick the agent's final quote and watch the error collapse.
-4. Add the listing number and see whether it helps on unseen homes.
+A held-out test set does **not** catch this leak, because the test rows have the quote too. Only knowing where each column comes from catches it.
 
-**What you should notice:** the leaking column gives an unrealistically small error, while a meaningless column adds nothing on unseen homes.
+## Reading the four errors
 
-## Where it appears in AI
+Size alone misses by 21.9 on average and size with age by 20.0. Adding the listing number makes it slightly worse, noise with nothing to offer. The agent's quote cuts the error to 2.7: a result that good from one column is a reason to investigate, not to celebrate.
 
-* **Tabular models** (loans, churn, prices) live or die by feature choice.
-* **Deep learning** learns features from raw pixels or text, but leakage still applies to the label and the split.
-* **Medical and fraud models** are especially prone to leakage from data recorded after the outcome.
+## Other traps
 
-## Common pitfalls
+* **Identifiers** can carry accidental information, such as the order rows were collected.
+* **Proxies** for sensitive attributes, such as a postcode, bring them back in.
+* **Labels** can be wrong or inconsistent; a model cannot be better than what defines "right".
 
-* **Leakage:** features only known after the outcome.
-* **Identifiers as features:** row numbers and IDs carry no real signal.
-* **Mixing up X and y** when reshaping or splitting.
-* **Ignoring units and missing values** (see [[Missing Values and Cleaning]]).
+## Practise
 
-## Quick check
-
-<details><summary>1. If X has 500 examples and 8 features, what is its shape?</summary>
-(500, 8).
-</details>
-
-<details><summary>2. Why is "agent's final quote" a bad feature for predicting sale price?</summary>
-It is only known after the sale, so it will not exist when you need a prediction (leakage).
-</details>
-
-<details><summary>3. What is a label?</summary>
-The answer the model is trained to predict.
+<details><summary>Is "number of support calls in the month after sign-up" a safe feature for predicting churn at sign-up?</summary>
+No: it is not known at sign-up.
 </details>
 
 ## Key terms
 
-* **Feature:** an input column the model reads.
-* **Label (target):** the value the model predicts.
-* **Example:** one row of the dataset.
-* **Leakage:** using information at training time that will not exist at prediction time.
-
-## Related
-
-[[Features and Labels]] · [[What Is Machine Learning]] · [[Train, Validation and Test Sets]] · [[Missing Values and Cleaning]]
+* **Feature:** an input column.
+* **Label:** the value to predict.
+* **Leakage:** training on information that will not be available when predicting.

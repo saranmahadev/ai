@@ -1,91 +1,130 @@
-A network trained on one large task has already learned a great deal of generally useful structure — edges and textures for vision, grammar and common phrasing for language. **Transfer learning** reuses that structure for a new, often much smaller task, instead of learning everything again from a random start.
+Start from a network already trained on a large task and adapt it to yours. With little data this often wins by a wide margin.
 
 **You need:** [[Autoencoders]] and [[CNN Architectures: From LeNet to ResNet]].
 
-## The question it answers
+## What is being reused
 
-"I only have a few hundred labelled examples for my task — nowhere near enough to train a deep network from scratch. Is there any way around that?" Yes: start from a network already trained on a large, related dataset, and adapt it — the hard, data-hungry part of learning general-purpose features has already been done for you.
+The early layers of a trained network detect strokes, edges and simple shapes that many tasks need. Reusing them means your few labels are spent only on what is new.
 
-## Intuition: hiring an experienced specialist, not training a new hire from zero
+## Three strategies
 
-A photographer who has spent years learning to recognise shapes, lighting and composition can pick up a new specific subject (say, identifying a particular species of bird) far faster than someone starting with no photography experience at all — most of the hard-won general skill transfers directly, and only a smaller, specific skill needs to be learned fresh. A pretrained network's early and middle layers play the role of that general skill.
+| Strategy | What trains |
+| --- | --- |
+| from scratch | everything, from random weights |
+| feature extraction | only a new output layer |
+| fine-tuning | everything, gently, from the pretrained weights |
 
-## Definitions
+## Measure them
 
-```text
-feature extraction:  freeze the pretrained network's weights entirely;
-                      train only a new, small output layer on top
+Pretrain on digits 0–4 placed at random positions. Then learn 5–9 from a few labels.
 
-fine-tuning:          unfreeze some or all of the pretrained layers too,
-                      and keep training them (usually at a much lower learning rate)
-                      on the new task's data
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+digits = load_digits()
+X, y = digits.data / 16.0, digits.target
+rng = np.random.default_rng(0)
+order = rng.permutation(len(y))
+tr, te = order[:1200], order[1200:]
+
+class Net:
+    """A small ReLU network trained with Adam. `linear` lists hidden layers that skip the ReLU."""
+    def __init__(self, sizes, seed=0, linear=()):
+        r = np.random.default_rng(seed)
+        self.W = [r.normal(0, np.sqrt(2 / a), (a, b)) for a, b in zip(sizes, sizes[1:])]
+        self.B = [np.zeros(b) for b in sizes[1:]]
+        self.linear, self.state, self.t = set(linear) | {len(self.W) - 1}, {}, 0
+
+    def forward(self, x):
+        self.hs = [x]
+        for i, (W, B) in enumerate(zip(self.W, self.B)):
+            z = self.hs[-1] @ W + B
+            self.hs.append(z if i in self.linear else np.maximum(z, 0))
+        return self.hs[-1]
+
+    def step(self, d, lr=0.003, frozen=0):               # d is the loss gradient at the output
+        self.t += 1
+        for i in range(len(self.W) - 1, -1, -1):
+            grads = (self.hs[i].T @ d, d.sum(0))
+            if i:
+                d = d @ self.W[i].T
+                if i - 1 not in self.linear:
+                    d = d * (self.hs[i] > 0)
+            if i < frozen:
+                continue
+            for j, (p, g) in enumerate(zip((self.W[i], self.B[i]), grads)):
+                m, v = self.state.get((i, j), (0, 0))
+                m, v = 0.9 * m + 0.1 * g, 0.999 * v + 0.001 * g * g
+                self.state[i, j] = (m, v)
+                p -= lr * (m / (1 - 0.9 ** self.t)) / (np.sqrt(v / (1 - 0.999 ** self.t)) + 1e-8)
+
+def softmax(z):
+    e = np.exp(z - z.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
+
+def fit_classifier(net, x, t, steps, lr=0.003, frozen=0):
+    for _ in range(steps):
+        rows = rng.integers(0, len(t), 32)
+        p = softmax(net.forward(x[rows]))
+        p[np.arange(32), t[rows]] -= 1
+        net.step(p / 32, lr, frozen)
+
+def place(images, seed):
+    """Put each 8×8 digit at a random position on a 12×12 canvas."""
+    r = np.random.default_rng(seed)
+    out = np.zeros((len(images), 12, 12))
+    for canvas, image in zip(out, images):
+        i, j = r.integers(0, 5, 2)
+        canvas[i:i + 8, j:j + 8] = image.reshape(8, 8)
+    return out.reshape(len(images), 144)
+
+source, target, target_test = tr[y[tr] < 5], tr[y[tr] >= 5], te[y[te] >= 5]
+Xs = np.concatenate([place(X[source], s) for s in range(20)])
+base = Net([144, 128, 64, 5])
+fit_classifier(base, Xs, np.concatenate([y[source]] * 20), 6000)
+
+test_x = place(X[target_test], 123)
+for n in (25, 100, 300):
+    scores = []
+    for mode in ("scratch", "frozen", "fine-tune"):
+        runs = []
+        for seed in range(5):
+            few = np.random.default_rng(seed).choice(target, n, replace=False)
+            net = Net([144, 128, 64, 5], seed + 1)
+            if mode != "scratch":
+                net.W[:2] = [w.copy() for w in base.W[:2]]
+                net.B[:2] = [b.copy() for b in base.B[:2]]
+            fit_classifier(net, place(X[few], seed + 7), y[few] - 5, 400,
+                           lr=0.001 if mode == "fine-tune" else 0.003, frozen=2 if mode == "frozen" else 0)
+            runs.append(np.mean(net.forward(test_x).argmax(1) == y[target_test] - 5))
+        scores.append(f"{mode} {np.mean(runs):.2f}")
+    print(f"{n:3} labels:  " + "   ".join(scores))
 ```
 
-Feature extraction trains far fewer parameters and risks overfitting much less on a small dataset; fine-tuning can reach higher accuracy when there's enough new data to safely adjust the pretrained features toward the new task, without destroying what they already learned.
-
-## A worked example
-
-A pretrained backbone (however many millions of parameters it has internally) produces a 512-dimensional feature vector per image. Adapting it to a new 3-class task:
-
-```text
-feature extraction: train only a new 512 → 3 dense layer
-                     parameters trained = 512 × 3 + 3 = 1,539
-                     (the backbone's own parameters stay completely frozen)
-
-fine-tuning:         also unfreeze some backbone layers
-                     parameters trained = 1,539 + however many backbone parameters are unfrozen
+```output
+ 25 labels:  scratch 0.33   frozen 0.44   fine-tune 0.36
+100 labels:  scratch 0.49   frozen 0.55   fine-tune 0.56
+300 labels:  scratch 0.75   frozen 0.60   fine-tune 0.75
 ```
 
-With feature extraction, only 1,539 numbers ever get updated by the new, small dataset — however large and data-hungry the original backbone was to train, none of that cost (or data requirement) is paid again.
+With 25 labels the frozen features win; with 100, fine-tuning draws level or slightly ahead; by 300 training from scratch has caught up. **More data of your own shifts the balance towards adapting more.**
 
-## Bench
+## Reading the three rows
 
-```bench
-id: transfer-params
-title: How many parameters does adapting a model actually touch?
-fallback: A slider for how many of a pretrained backbone's layers are unfrozen. See how the number of trainable parameters grows from "just the new output layer" toward "the whole network," and what that implies about the data needed to train safely.
-```
+At 25 labels, frozen features lead (0.44 against 0.33 from scratch): there are too few examples to adjust much safely. At 300, frozen is stuck at 0.60 while the others reach 0.75, because the frozen features cannot adapt to what the new digits need. These are single runs on a small task, so read the pattern, not the second decimal.
 
-**Try this**
+## In practice
 
-1. Keep everything frozen except the new output layer and note the small trainable parameter count.
-2. Unfreeze a few more layers and watch the trainable count grow.
-3. Think about how much new labelled data each setting would need before overfitting becomes a serious risk (see [[Overfitting and Double Descent]]).
+* Use a small learning rate when fine-tuning, or the pretrained knowledge is overwritten.
+* Match the preprocessing the model was trained with.
+* The further your data is from the source, the less early layers may help. Features in early layers are general and later ones specific ([Yosinski and others, 2014](https://arxiv.org/abs/1411.1792)).
 
-**What you should notice:** the choice of how much to unfreeze is really a choice about how much you trust your new dataset to safely adjust that many parameters without overfitting.
+## Practise
 
-## Where it appears in AI
-
-* **Computer vision tasks with modest datasets** routinely start from a backbone pretrained on a large, general image dataset (see [[CNN Architectures: From LeNet to ResNet]]), rather than training from random initialization.
-* **Language model fine-tuning** follows the identical principle: adapt a model already trained on enormous amounts of text to a narrower task with comparatively little task-specific data.
-* **Feature extraction versus fine-tuning is itself a spectrum**, not a binary choice — unfreezing just the last few backbone layers is a common middle ground.
-
-## Common pitfalls
-
-* **Using a learning rate for fine-tuning as large as you'd use training from scratch.** This can quickly destroy the pretrained features' useful structure; fine-tuning typically uses a much smaller learning rate than training fresh.
-* **Fine-tuning the whole backbone on a tiny new dataset.** With too few examples relative to how many parameters are unfrozen, overfitting (see [[Overfitting and Double Descent]]) becomes a serious risk.
-* **Assuming transfer learning always helps.** If the new task is very different in kind from what the backbone was originally trained on, the transferred features may be far less useful.
-
-## Quick check
-
-<details><summary>1. What is the key difference between feature extraction and fine-tuning?</summary>
-Feature extraction freezes the pretrained backbone entirely and trains only a new output layer; fine-tuning also updates some or all of the backbone's own weights.
-</details>
-
-<details><summary>2. In the worked example, why does feature extraction train only 1,539 parameters regardless of how large the backbone is?</summary>
-The backbone itself is frozen and contributes no trainable parameters; only the new 512-to-3 output layer is updated.
-</details>
-
-<details><summary>3. Why is fine-tuning usually done with a smaller learning rate than training from scratch?</summary>
-A large learning rate risks quickly overwriting the pretrained weights' already-useful structure before the new task's signal has a chance to adapt it gently.
+<details><summary>You have 200 medical images and an ImageNet model. First thing to try?</summary>
+Feature extraction, then careful fine-tuning, judged by cross-validation.
 </details>
 
 ## Key terms
 
-* **Transfer learning:** reusing a model trained on one task as the starting point for another.
-* **Feature extraction (as a transfer strategy):** freezing a pretrained backbone and training only a new output layer.
-* **Fine-tuning:** continuing to train some or all of a pretrained model's own weights on a new task.
-
-## Related
-
-[[Autoencoders]] · [[CNN Architectures: From LeNet to ResNet]] · [[Overfitting and Double Descent]] · [[Self-Supervised Learning]]
+* **Frozen:** weights that are not updated.

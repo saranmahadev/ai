@@ -7,3 +7,4 @@ Topics in this section:
 * [[Memory Retrieval as Agent-Time RAG]]: pulling the right remembered fact back out of a large memory store, mid-task.
 * [[Memory Compression and Forgetting]]: what has to be summarized or dropped once memory itself grows too large to use directly.
 * [[Shared State Across a Multi-Step Task]]: the working state a single long task keeps passing from one step to the next.
+* [[Build an Agent Memory Store]]: write, update, search, expire and save, in a few dozen lines.

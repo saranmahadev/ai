@@ -1,105 +1,78 @@
-Vectors can be **added**, **subtracted** and **scaled**, all component by component. These three moves are the foundation of everything in linear algebra: every model computation is built from them.
+Vectors can be **added**, **subtracted** and **scaled**, each component by component. Averaging data, moving a point and updating a model's weights are all these three moves.
 
 **You need:** [[Scalars and Vectors]].
 
-## The question it answers
+## The three moves
 
-"How do I combine vectors?" To average two houses, to move a data point, or to update a model's weights, you add and scale vectors.
+| Operation | Example | Picture |
+| --- | --- | --- |
+| add | (1, 2) + (3, 1) = (4, 3) | walk one arrow, then the other |
+| subtract | (4, 3) − (1, 2) = (3, 1) | from the tip of the second to the tip of the first |
+| scale | 2 × (1, 2) = (2, 4) | stretch; a negative number also reverses |
 
-## Intuition: arrows end to end
+![Arrows a and b placed end to end, and their sum drawn from the start to the finish.](_figures/vector-add.svg)
 
-**Adding** vectors places one arrow's tail at the other's tip; the sum is the arrow from the start to the end. Equivalently, add matching components:
+Order does not matter in addition, and scaling distributes: c(a + b) = ca + cb. Only vectors of the same dimension can be added.
 
-```text
-(1, 2) + (3, 1) = (1 + 3, 2 + 1) = (4, 3)
+## In code
+
+```python
+import numpy as np
+a, b = np.array([1, 2]), np.array([3, 1])
+print(a + b, a - b, 2 * a, a * b)
 ```
 
-**Subtracting** gives the arrow from one tip to the other: `b − a` points from `a` to `b`.
-
-```text
-(4, 3) − (1, 2) = (3, 1)
+```output
+[4 3] [-2  1] [2 4] [3 2]
 ```
 
-**Scaling** multiplies every component by a number, stretching or shrinking (and flipping for negatives):
+The last result multiplies matching entries. It is the **element-wise** (Hadamard) product, not the dot product.
 
-```text
-2 · (1, 2) = (2, 4)         −1 · (1, 2) = (−1, −2)       0.5 · (4, 6) = (2, 3)
+## Directions as differences
+
+b − a is the step that takes you from a to b. Adding that step to a third vector applies the same change to it, which is the idea behind shifting a model's weights and behind word-vector analogies.
+
+## Averages
+
+The mean of several vectors is their sum divided by their count. It is the **centroid**, the middle of the cloud.
+
+```python
+houses = np.array([[90, 3, 12], [120, 4, 5], [60, 2, 30]])
+centre = houses.mean(axis=0)
+print(centre, "\n", houses - centre)
 ```
 
-## Rules
-
-```text
-a + b = b + a                       order does not matter
-(a + b) + c = a + (b + c)
-c (a + b) = c a + c b               scaling distributes over adding
+```output
+[90.          3.         15.66666667]
+ [[  0.           0.          -3.66666667]
+ [ 30.           1.         -10.66666667]
+ [-30.          -1.          14.33333333]]
 ```
 
-Vectors must have the **same dimension** to be added. A related operation, **element-wise (Hadamard) product**, multiplies matching components: `(1, 2) ⊙ (3, 4) = (3, 8)`. It is different from the dot product ([[Dot Product]]).
+Subtracting the mean from every row is **centring**, a first step in many methods.
 
-## A worked example
+## The learning step
 
-Two houses `a = (90, 3, 12)` and `b = (120, 4, 5)`. Their average is a vector too:
+new weights = old weights − step size × gradient
 
-```text
-(a + b) / 2 = (210, 7, 17) / 2 = (105, 3.5, 8.5)
+The gradient is a vector pointing the way the error grows fastest, so we step the other way.
+
+```python
+w, gradient = np.array([0.5, -1.0]), np.array([2.0, -4.0])
+print(w - 0.1 * gradient)
 ```
 
-To move a data point `p = (2, 5)` by `(−1, 3)`: `p + (−1, 3) = (1, 8)`.
-
-The **learning step** in model training is exactly this: `new weights = old weights − step × gradient`, a scaled vector subtracted from a vector. With `w = (0.5, −1)`, gradient `g = (2, −4)` and step `0.1`: `w − 0.1 g = (0.5 − 0.2, −1 + 0.4) = (0.3, −0.6)`.
-
-## Bench
-
-```bench
-id: vector-ops
-title: Add, subtract and scale arrows
-fallback: Two arrows a and b can be dragged or set with sliders; the bench draws their sum, difference, and a scaled copy, with components listed.
+```output
+[ 0.3 -0.6]
 ```
 
-**Try this**
+## Practise
 
-1. Drag `a` and `b` and watch `a + b` complete the parallelogram.
-2. Turn on the difference and see which way it points.
-3. Scale `a` by 2, then by −1.
-4. Make `a + b` equal the zero vector.
-
-**What you should notice:** addition is arrows end to end, scaling stretches along the same line, and subtraction points from one tip to the other.
-
-## Where it appears in AI
-
-* **Gradient descent** subtracts a scaled gradient from the weights.
-* **Embedding arithmetic:** directions such as "king − man + woman" are vector sums.
-* **Averaging** examples or predictions is adding and scaling.
-* **Residual connections** in networks add vectors.
-
-## Common pitfalls
-
-* **Adding vectors of different dimension.**
-* **Confusing scaling with adding.** `2v` is not `v + 2`.
-* **Forgetting to scale every component.**
-* **Treating the element-wise product as the dot product.**
-
-## Quick check
-
-<details><summary>1. What is (3, −1) + (2, 5)?</summary>
-(5, 4).
-</details>
-
-<details><summary>2. What is 3 · (1, −2)?</summary>
-(3, −6).
-</details>
-
-<details><summary>3. What is (5, 5) − (2, 1)?</summary>
-(3, 4).
+<details><summary>What vector takes you from (2, 5) to (1, 8)?</summary>
+(−1, 3): destination minus start.
 </details>
 
 ## Key terms
 
-* **Vector addition:** adding matching components.
-* **Scalar multiplication:** multiplying every component by a number.
-* **Difference vector:** the arrow from one point to another.
-* **Element-wise product:** multiplying matching components.
-
-## Related
-
-[[Scalars and Vectors]] · [[Linear Combinations and Span]] · [[Dot Product]] · [[Gradient Descent]]
+* **Element-wise:** done separately to each matching pair.
+* **Centroid:** the average of a set of vectors.

@@ -6,5 +6,7 @@ Topics in this section:
 * [[Transfer Learning and Fine-Tuning]]: reusing a network trained on one task as the starting point for another.
 * [[Feature Visualization]]: looking at what a hidden unit actually responds to.
 * [[What Deep Networks Learn]]: why early layers learn generic features and later layers learn task-specific ones.
+* [[Probing Representations]]: testing what information a layer holds.
 * [[Self-Supervised Learning]]: manufacturing labels from the data itself, with no human annotation.
 * [[Contrastive Learning]]: learning representations by pulling related views together and pushing unrelated ones apart.
+* [[CLIP and Shared Embedding Spaces]]: putting images and text into one space.

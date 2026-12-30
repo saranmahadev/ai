@@ -1,87 +1,69 @@
-Two quantities are **correlated** when they tend to move together, but that alone does not mean one causes the other. A hidden third factor, a **confounder**, can drive both, and a model that learns a correlation without the cause will break the moment the pattern changes.
+Two things can move together because one causes the other, because the other causes the one, because something else causes both, because of how the data was selected, or by chance.
 
 **You need:** [[Covariance and Correlation]] and [[Independence]].
 
-## The question it answers
+## A reversal
 
-"If A and B move together, does A cause B?" Not necessarily. Ice-cream sales and drowning deaths rise together, but ice cream does not cause drowning: hot weather drives both.
+The company rolled the tool out informally: staff used it mostly on **easy** tickets.
 
-## Intuition: a hidden driver
+```python
+import numpy as np
 
-If `Z` (temperature) raises both `X` (ice-cream sales) and `Y` (swimming, hence drownings), then `X` and `Y` will be correlated even though neither influences the other. Ways this happens:
+def tickets(n=400, seed=7, randomised=True):
+    rng = np.random.default_rng(seed)
+    hard = rng.random(n) < 0.3
+    chance_new = 0.5 if randomised else np.where(hard, 0.2, 0.8)
+    new = rng.random(n) < chance_new
+    minutes = np.exp(rng.normal(np.log(20) + 0.7 * hard - 0.15 * new, 0.5))
+    solved = rng.random(n) < 0.70 - 0.25 * hard + 0.05 * new
+    return hard, new, minutes, solved
 
-* **Confounding:** a third variable drives both.
-* **Reverse causation:** `Y` actually causes `X`.
-* **Coincidence:** with enough variables, some pairs correlate by chance.
-* **Selection:** the way data was collected creates a link.
-
-## Telling them apart
-
-* **Hold the confounder fixed.** Compare only cases with similar temperature; if the link vanishes, it was the confounder.
-* **Run an experiment** that randomly assigns `X` (a randomised controlled trial). Random assignment breaks any link to hidden causes.
-* **Use domain knowledge** about which direction is plausible.
-
-**Simpson's paradox** is a striking case: a trend that appears in every subgroup can reverse when the groups are combined, because group sizes differ.
-
-## A worked example
-
-Suppose in a town, daily temperature `Z` drives ice-cream sales `X` and drownings `Y` (each also has its own noise). Across all days the correlation between `X` and `Y` might be `0.7`. But among days of *similar* temperature, the correlation is close to `0`: the link came entirely from temperature.
-
-A recommender might notice that users who watch trailers buy more tickets and conclude "show more trailers". If enthusiastic users both watch trailers and buy tickets, forcing trailers on everyone would not raise sales.
-
-Correlation coefficient `r` has a formula (see [[Covariance and Correlation]]) but **no value of `r`, however high, proves causation**.
-
-## Bench
-
-```bench
-id: confounder-scatter
-title: A hidden driver behind a correlation
-fallback: Sliders set how strongly a hidden factor drives two variables; the scatter plot of the two variables shows a correlation, and a control restricts the view to days with similar values of the hidden factor to show the link disappearing.
+hard, new, minutes, solved = tickets(n=4000, randomised=False)
+print("overall   old", round(float(solved[~new].mean()), 3), " new", round(float(solved[new].mean()), 3))
+for name, m in (("easy", ~hard), ("hard", hard)):
+    print(name, "     old", round(float(solved[m & ~new].mean()), 3), " new", round(float(solved[m & new].mean()), 3),
+          " share given new tool", round(float(new[m].mean()), 2))
 ```
 
-**Try this**
+```output
+overall   old 0.531  new 0.72
+easy      old 0.701  new 0.749  share given new tool 0.8
+hard      old 0.433  new 0.459  share given new tool 0.2
+```
 
-1. Set a strong hidden driver and note the correlation between X and Y.
-2. Turn on "hold the hidden factor roughly fixed" and see the correlation drop.
-3. Set the driver to zero and see the correlation vanish.
-4. Add a direct effect of X on Y and compare.
+Overall the new tool looks far better than the 5 points it truly adds: it was handed the easier work. With the split reversed, a helpful tool could even look harmful. A trend that reverses or changes sharply when data is grouped is **Simpson's paradox**.
 
-**What you should notice:** a strong correlation appears with no direct link, and it disappears when the hidden factor is held fixed.
+## Reading the reversal
 
-## Where it appears in AI
+Within easy tickets the new tool adds about 5 points, and within hard ones about 3. Overall it seems to add 19, because the new tool was used on 80% of easy tickets and 20% of hard ones.
 
-* **Spurious features:** a classifier uses background or watermarks that correlate with the label in training but not in the real world.
-* **Fairness:** proxies for protected attributes.
-* **Causal questions** ("what if we change this?") need experiments or causal models, not just prediction.
+## The hidden third thing
 
-## Common pitfalls
+![Difficulty points to both use of the new tool and whether the ticket is solved; the tool also points to solved.](_figures/confounder.svg)
 
-* **Reading causation into correlation.**
-* **Ignoring confounders** that are easy to name.
-* **Assuming no correlation means no relationship.** It can be curved.
-* **Data dredging:** searching many pairs and reporting the strongest.
+Difficulty is a **confounder**: it affects both the choice and the result.
 
-## Quick check
+## Other routes to correlation
 
-<details><summary>1. A and B are strongly correlated. Does A cause B?</summary>
-Not necessarily: B might cause A, or a third factor might drive both.
-</details>
+* **Reverse cause:** firefighters are seen where fires are large.
+* **Selection:** among admitted students, two helpful traits can appear to oppose each other, because lacking both kept people out.
+* **Chance:** search enough pairs and some will match.
 
-<details><summary>2. What breaks the influence of hidden confounders in an experiment?</summary>
-Random assignment.
-</details>
+## What settles it
 
-<details><summary>3. What is a confounder?</summary>
-A hidden variable that affects both quantities under study.
+Change one thing yourself and leave the rest to chance. That is a **randomised experiment** (an A/B test). Where that is impossible, [[Causal Inference Basics]] shows what can be done and what must be assumed.
+
+## In AI
+
+A classifier that learns "snow means wolf" from its photos fails on a dog in snow. Prediction needs only correlation; deciding what to **do** needs causes.
+
+## Practise
+
+<details><summary>Towns with more libraries have more crime. Likely reason?</summary>
+Population: bigger towns have more of both.
 </details>
 
 ## Key terms
 
-* **Correlation:** a tendency to move together.
-* **Causation:** one thing bringing about another.
-* **Confounder:** a hidden common cause.
-* **Randomised experiment:** assigning conditions by chance to isolate cause.
-
-## Related
-
-[[Covariance and Correlation]] · [[Independence]] · [[Sampling and Bias]] · [[Hypothesis Testing and P-values]] · [[Where AI Goes Wrong]]
+* **Confounder:** a cause of both the supposed cause and the effect.
+* **Simpson's paradox:** a trend that reverses when groups are combined.

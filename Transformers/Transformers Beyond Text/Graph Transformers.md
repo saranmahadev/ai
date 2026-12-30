@@ -1,94 +1,63 @@
-[[Graph Neural Networks|A graph neural network]] restricts every node to messages from its direct neighbours, layer after layer. A graph transformer removes that restriction entirely — every node attends to every other node, exactly like a text transformer — and puts the graph's actual structure back in through a bias on the attention scores instead of through the mask.
+A graph network passes messages along edges. A **graph Transformer** lets every node attend to every node, and feeds the graph's structure in as a **bias** on the scores.
 
-**You need:** [[Graph Neural Networks]], [[ALiBi and Length Extrapolation]].
+**You need:** [[Graph Neural Networks]] and [[ALiBi and Length Extrapolation]].
 
-## The question it answers
+## Why a graph needs a bias
 
-"If a transformer can attend across an entire sequence, why not apply the same thing to a graph's nodes, instead of restricting attention to direct neighbours?" A graph transformer does exactly that: full, unrestricted attention among every node, with no adjacency mask at all. But a graph's structure still has to influence the result somehow, or the model would be blind to the topology entirely — the standard fix borrows [[ALiBi and Length Extrapolation|ALiBi's]] trick, adding a bias to each attention score based on the shortest-path distance between two nodes in the graph, instead of position distance in a sequence.
+Attention alone treats nodes as a set: connected or not, they look the same. The edges are the information that makes it a graph, so they must be fed in somehow.
 
-## Intuition
+## Distance as a bias
 
-A message-passing GNN is structurally conservative: information only ever reaches a node from its immediate neighbours, and reaching a distant node takes as many layers as the shortest path between them. A graph transformer takes the opposite stance: let any node attend to any other node directly, in a single layer — but bias that attention so nearby nodes (by graph distance) are naturally favoured over distant ones, the same way ALiBi biases sequence attention by sequence distance. The structure isn't enforced through a hard mask anymore; it's a soft nudge built into the score itself.
+```python
+import numpy as np
+edges = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0), (2, 6)]     # a ring with one branch
+n = 7
+dist = np.full((n, n), np.inf)
+np.fill_diagonal(dist, 0)
+for a, b in edges:
+    dist[a, b] = dist[b, a] = 1
+for k in range(n):                                                  # shortest paths
+    dist = np.minimum(dist, dist[:, [k]] + dist[[k], :])
+print("distances from node 0:", dist[0].astype(int).tolist())
 
-## Definition and notation
+def attention(bias_per_step):
+    scores = -bias_per_step * dist                                  # equal content scores, to see the bias alone
+    w = np.exp(scores)
+    return w / w.sum(1, keepdims=True)
 
-```text
-GNN-style (message passing): allowed(i, j) = adjacency(i, j)     — hard restriction to direct neighbours
-graph transformer:            allowed(i, j) = true, for all i, j  — full attention
-                               bias(i, j) = −slope × shortest_path_distance(i, j)
+for b in (0.0, 1.0, 3.0):
+    print(f"bias {b}: node 0 attends", np.round(attention(b)[0], 2).tolist())
 ```
 
-The shortest-path distance is computed once from the graph's actual edges (via breadth-first search), the same role sequence position plays for ALiBi — except here, "distance" means hops along the graph, not position in a line.
-
-## A worked example
-
-A 5-node cycle graph (edges `0-1, 1-2, 2-3, 3-4, 0-4`), compared two ways:
-
-```text
-GNN-style adjacency mask (self + direct neighbours only):
-  node 0: [1,1,0,0,1]   — sees nodes 0, 1, 4
-  node 2: [0,1,1,1,0]   — sees nodes 1, 2, 3
-
-shortest-path distances (all pairs):
-       0  1  2  3  4
-  0 [  0  1  2  2  1 ]
-  2 [  2  1  0  1  2 ]
-
-graph transformer bias (slope 0.5, −0.5 × distance), full attention:
-  node 0 → node 1 (distance 1): bias −0.50
-  node 0 → node 2 (distance 2): bias −1.00
+```output
+distances from node 0: [0, 1, 2, 3, 2, 1, 3]
+bias 0.0: node 0 attends [0.14, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14]
+bias 1.0: node 0 attends [0.47, 0.17, 0.06, 0.02, 0.06, 0.17, 0.02]
+bias 3.0: node 0 attends [0.91, 0.05, 0.0, 0.0, 0.0, 0.05, 0.0]
 ```
 
-Node 0's attention is never *blocked* from node 2, the way the GNN-style mask would block it — but the bias still pushes the attention weight toward closer nodes, with the exact amount of push determined by actual graph distance.
-
-## Bench
+With no bias every node is equal; with a strong one, attention behaves like local message passing. A learned bias per distance lets the model choose.
 
 ```bench
 id: graph-transformer-bias
-title: Full attention, with the graph's shape as a bias
-fallback: Compare a GNN-style adjacency mask against a graph transformer's full attention with a distance-based bias, on a small graph.
+title: Structure as bias
+fallback: Change the distance penalty and see how far a node's attention reaches.
 ```
 
-**Try this**
+## Reading the three rows
 
-1. Compare which nodes a given node can see under GNN-style masking versus graph-transformer attention.
-2. Change the bias slope and watch how strongly distant nodes get penalized without ever being fully blocked.
-3. Try a different graph shape and see how the shortest-path distances, and so the bias pattern, change.
+The graph is a ring of seven nodes, hence distances 0, 1, 2, 3, 2, 1, 3 style steps from node 0. With no bias each node gets 1/7. At bias 1, half the weight stays on node 0 and neighbours get more than distant nodes. At 3 almost everything is local. Treating distance only as a penalty would be restrictive; learning a separate value per distance lets some heads prefer far nodes.
 
-**What you should notice:** a graph transformer can still, in principle, let information flow between any two nodes in a single layer — something a message-passing GNN genuinely cannot do, however many layers it stacks, without literally adding the edges.
+## Trade-off
 
-## Where it appears in AI
+Global attention avoids the need for many layers to cross a graph, but costs grow with the square of the number of nodes. [Graphormer](https://arxiv.org/abs/2106.05234) adds distance, degree and edge information in this way.
 
-* **It is a genuinely different architecture family from [[Graph Neural Networks]]**, not a variant — full attention with a structural bias, rather than restricted message passing.
-* **It directly reuses the bias-based trick from [[ALiBi and Length Extrapolation]]**, just computed from graph distance instead of sequence position — a concrete example of an idea from one modality transferring cleanly to another.
-* **It trades [[Graph Neural Networks|GNN's]] cheaper, locally-restricted computation for full-attention's quadratic cost** (in the number of nodes) — a genuine trade-off, not a strict improvement.
+## Practise
 
-## Common pitfalls
-
-* **Assuming a graph transformer ignores the graph's structure.** It doesn't restrict attention, but the distance-based bias still makes the structure matter — a far cry from treating the graph as an unordered set of nodes.
-* **Forgetting full attention over nodes is quadratic in the number of nodes.** For very large graphs, this cost can make graph transformers less practical than a sparser message-passing GNN.
-* **Confusing graph distance with any notion of sequence position.** There's no inherent ordering to a graph's nodes — distance here specifically means shortest-path hops along actual edges.
-
-## Quick check
-
-<details><summary>1. What's the key structural difference between a GNN and a graph transformer?</summary>
-A GNN restricts each node to messages from its direct neighbours (hard masking by adjacency); a graph transformer allows full attention among all nodes, injecting structure through a bias instead.
-</details>
-
-<details><summary>2. In the worked example, why was node 0's attention to node 2 not blocked, unlike under the GNN-style mask?</summary>
-A graph transformer applies no adjacency mask at all — every node can attend to every other node; the graph distance only biases the attention score, it never fully blocks a pair.
-</details>
-
-<details><summary>3. What can a graph transformer do in a single layer that a message-passing GNN fundamentally cannot?</summary>
-Let any two nodes directly influence each other's attention, regardless of distance — a GNN needs as many layers as the shortest path between two nodes for information to travel that far.
+<details><summary>Why does a plain Transformer on node features ignore the graph?</summary>
+Attention treats the nodes as a set unless structure is supplied.
 </details>
 
 ## Key terms
 
-* **Shortest-path distance:** the minimum number of edges connecting two nodes in a graph, computed via breadth-first search.
-* **Structural bias:** an attention-score adjustment based on graph structure, used in place of a hard adjacency mask.
-* **Message passing:** a GNN's mechanism for propagating information only between directly connected nodes.
-
-## Related
-
-[[Graph Neural Networks]] · [[ALiBi and Length Extrapolation]] · [[Multimodal Transformers as an Architecture Pattern]]
+* **Structural encoding:** graph information given to the model as inputs or biases.

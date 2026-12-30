@@ -1,99 +1,64 @@
-The **Hessian** is the matrix of all second partial derivatives of a function. It describes how the surface curves in every direction, and its **eigenvalues** tell you whether a flat spot is a bowl (minimum), a hill (maximum) or a saddle.
+The **Hessian** is the matrix of all second partial derivatives. It describes curvature in every direction, and so tells a minimum from a maximum or a saddle, and how hard a surface is to descend.
 
 **You need:** [[Higher Derivatives and Curvature]], [[Partial Derivatives]] and [[Eigenvalues and Eigenvectors]].
 
-## The question it answers
+## The matrix
 
-"At a flat spot in many dimensions, what shape is the surface?" With one variable the second derivative decides; with many you need a matrix.
+H(i, j) = ∂²f/∂xᵢ∂xⱼ. For smooth functions it is symmetric. Near a point,
 
-## Intuition: curvature in every direction
+f(x + Δ) ≈ f(x) + ∇f · Δ + ½ Δᵀ H Δ
 
-For `f(x, y)` the Hessian collects how each slope changes along each direction:
+At a flat point the gradient term is zero, so the quadratic form decides.
 
-```text
-H = [ ∂²f/∂x²    ∂²f/∂x∂y ]
-    [ ∂²f/∂y∂x   ∂²f/∂y²  ]
+| Eigenvalues of H | The flat point is a |
+| --- | --- |
+| all positive | local minimum |
+| all negative | local maximum |
+| mixed | saddle |
+| some zero, none mixed | undecided |
+
+```python
+import numpy as np
+cases = {"x^2 + y^2": [[2, 0], [0, 2]], "-x^2 - y^2": [[-2, 0], [0, -2]],
+         "x^2 - y^2": [[2, 0], [0, -2]], "x^2 + 4xy + y^2": [[2, 4], [4, 2]]}
+for name, H in cases.items():
+    values = np.linalg.eigvalsh(H)
+    kind = "minimum" if values.min() > 0 else "maximum" if values.max() < 0 else "saddle"
+    print(f"{name:17}{values}  {kind}")
 ```
 
-(The mixed terms are equal for smooth functions, so `H` is symmetric.) The Hessian's eigenvectors are the principal directions of curvature and its eigenvalues are the curvatures along them.
-
-## Classifying a flat spot
-
-At a point where the gradient is zero:
-
-```text
-all eigenvalues > 0     bowl: local minimum
-all eigenvalues < 0     hill: local maximum
-mixed signs             saddle: up in some directions, down in others
-some eigenvalue = 0     flat in some direction: inconclusive
+```output
+x^2 + y^2        [2. 2.]  minimum
+-x^2 - y^2       [-2. -2.]  maximum
+x^2 - y^2        [-2.  2.]  saddle
+x^2 + 4xy + y^2  [-2.  6.]  saddle
 ```
 
-## A worked example
+The last one has positive second derivatives along both axes and is still a saddle. You must look at all directions.
 
-```text
-f = x² + 3y²        H = [2 0]       eigenvalues 2 and 6     → minimum (a bowl,
-                        [0 6]                                  curving 3× more sharply in y)
+## The saddle picture
 
-f = x² − y²         H = [2  0]      eigenvalues 2 and −2    → saddle
-                        [0 −2]
+On a mountain pass you are at a low point along the ridge and a high point along the road. The ground is flat under your feet, yet you are at neither a peak nor a valley.
 
-f = x² + xy + y²    H = [2 1]       eigenvalues 3 and 1     → minimum
-                        [1 2]       (trace 4, determinant 3)
-```
+## Saddles in high dimensions
 
-For the second, moving along `x` goes up and along `y` goes down from the flat spot at the origin: a saddle, like a mountain pass. The condition number, the ratio of the largest to smallest eigenvalue (6/2 = 3 for the first example), tells you how stretched the bowl is; very elongated bowls make gradient descent zig-zag (see [[Learning Rate]]).
+With many variables, a flat point needs every one of thousands of eigenvalues to be positive to be a minimum. Saddles are far more common than poor minima.
 
-## Bench
+## Condition number
 
-```bench
-id: saddle-bowl
-title: Bowl, hill or saddle?
-fallback: Sliders for a, b and c in f = a x squared + b x y + c y squared draw a contour map, show the Hessian and its eigenvalues, and say whether the flat spot at the origin is a minimum, maximum or saddle.
-```
+The ratio of the largest to the smallest eigenvalue says how stretched the bowl is, and so how slowly gradient descent will travel along it.
 
-**Try this**
+## Size
 
-1. Make a and c positive: read the eigenvalues.
-2. Flip the sign of c to create a saddle.
-3. Make both negative for a hill.
-4. Add the xy term and watch the axes of the bowl rotate.
+A model with n parameters has an n × n Hessian. For a million parameters that is 10¹² numbers. Practical methods use only its products with vectors, or cheap estimates of its diagonal.
 
-**What you should notice:** the signs of the eigenvalues decide the shape, and a mix of signs gives a saddle.
+## Practise
 
-## Where it appears in AI
-
-* **Saddle points** are far more common than local minima in high-dimensional loss surfaces.
-* **Second-order optimisers** (Newton's method) use the Hessian to scale steps.
-* **Sharpness of a minimum** (large Hessian eigenvalues) is linked to how well a model generalises.
-
-## Common pitfalls
-
-* **Ignoring the mixed terms.** They rotate the axes of curvature.
-* **Assuming a zero gradient means a minimum.**
-* **Computing the full Hessian for huge models.** It has `n²` entries.
-* **Confusing the Hessian with the Jacobian.**
-
-## Quick check
-
-<details><summary>1. What is the Hessian of f = 2x² + 5y²?</summary>
-[[4, 0], [0, 10]].
-</details>
-
-<details><summary>2. Eigenvalues 3 and −1: minimum, maximum or saddle?</summary>
-A saddle.
-</details>
-
-<details><summary>3. Why is the Hessian symmetric?</summary>
-The mixed partial derivatives are equal for smooth functions.
+<details><summary>What is the Hessian of 3x² + 2xy + y²?</summary>
+[[6, 2], [2, 2]], and it is positive definite.
 </details>
 
 ## Key terms
 
 * **Hessian:** the matrix of second partial derivatives.
-* **Saddle point:** a flat spot that rises in some directions and falls in others.
-* **Positive definite:** all eigenvalues positive (a bowl).
-* **Condition number:** the ratio of largest to smallest eigenvalue.
-
-## Related
-
-[[Higher Derivatives and Curvature]] · [[Eigenvalues and Eigenvectors]] · [[Minima, Maxima and Saddle Points]] · [[Learning Rate]] · [[Convex vs Non-Convex]]
+* **Saddle point:** flat, but up one way and down another.

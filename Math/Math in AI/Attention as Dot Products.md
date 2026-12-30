@@ -1,90 +1,106 @@
-**Attention** lets a model decide, for each item, which other items to focus on. It is three ideas from this subject in a row: compare a **query** with every **key** using dot products, turn the scores into weights with softmax, and take a weighted average of the **values**. It is the core of the Transformer.
+**Attention** lets each item gather information from others, weighting them by relevance. It is dot products, a softmax and a weighted average.
 
 **You need:** [[Dot Product]], [[Softmax and Cross-Entropy in Practice]], [[Expectation]] and [[Matrix Multiplication]].
 
-## The question it answers
+## Query, key, value
 
-"When processing this word, which other words matter, and by how much?" In "the animal didn't cross the street because it was tired", the word "it" should draw on "animal", not "street". Attention computes that weighting.
+Each item offers a **key** (what I contain) and a **value** (what I pass on). The item doing the looking has a **query** (what I want).
 
-## The three steps
+![A query is compared with three keys, giving weights that mix the three values into one output.](_figures/attention.svg)
 
-Each item produces a **query** `q`, a **key** `k` and a **value** `v` (all vectors). For one query and `n` keys:
+$$\mathrm{Attention}(Q,K,V) = \mathrm{softmax}\!\left(\frac{QK^{\mathsf T}}{\sqrt d}\right)V$$
 
-```text
-1. scores   sᵢ = (q · kᵢ) / √d            dot-product similarity, scaled by √(dimension d)
-2. weights  wᵢ = softmax(s)ᵢ               positive, sum to 1
-3. output   o  = Σ wᵢ · vᵢ                 a weighted average of the values
+## One query
+
+```python
+import numpy as np
+def softmax(z):
+    e = np.exp(z - z.max(axis=-1, keepdims=True))
+    return e / e.sum(axis=-1, keepdims=True)
+
+q = np.array([1.0, 0.0])
+K = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
+V = K
+scores = K @ q / np.sqrt(2)
+w = softmax(scores)
+print(np.round(scores, 3), np.round(w, 3), np.round(w @ V, 3))
 ```
 
-The `1/√d` keeps scores from growing with the dimension, which would make the softmax too sharp (see [[Softmax and Cross-Entropy in Practice]]). Stacking all queries into a matrix gives the compact formula `softmax(Q Kᵀ / √d) V`: two matrix products and a softmax.
-
-## A worked example
-
-Dimension `d = 2`. Query `q = (1, 0)`. Three keys, with values equal to the keys: `k₁ = v₁ = (1, 0)`, `k₂ = v₂ = (0, 1)`, `k₃ = v₃ = (1, 1)`.
-
-```text
-scores  = ( q·k₁, q·k₂, q·k₃ ) / √2 = ( 1, 0, 1 ) / 1.414 = ( 0.707, 0, 0.707 )
-softmax: e^ = ( 2.028, 1, 2.028 ), sum = 5.056  →  weights ( 0.401, 0.198, 0.401 )
-output  = 0.401·(1,0) + 0.198·(0,1) + 0.401·(1,1) = ( 0.802, 0.599 )
+```output
+[0.707 0.    0.707] [0.401 0.198 0.401] [0.802 0.599]
 ```
 
-The query points along the first axis, so it attends most to the keys that share that direction (`k₁` and `k₃`) and least to `k₂`. The output is pulled toward those values.
+## Reading one query
 
-## The cost
+The scores 0.707, 0 and 0.707 become weights 0.40, 0.20 and 0.40: even the unrelated item gets some weight, since softmax never gives zero. The output leans towards the values of the two matching keys.
 
-Every item attends to every other, so `n` items need `n²` score computations. That quadratic growth in the sequence length is why long contexts are expensive (see [[Growth Rates and Big-O]]): doubling the length quadruples the attention cost.
+## All queries at once
 
-## Bench
+```python
+def attention(Q, K, V):
+    W = softmax(Q @ K.T / np.sqrt(K.shape[-1]))
+    return W @ V, W
+
+X = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])     # three items attend to each other
+out, W = attention(X, X, X)
+print(np.round(W, 3))
+print(W.shape, out.shape)
+```
+
+```output
+[[0.401 0.198 0.401]
+ [0.198 0.401 0.401]
+ [0.248 0.248 0.503]]
+(3, 3) (3, 2)
+```
+
+Row i of W says where item i looks. Each row adds to 1. In a real model Q, K and V are XW_Q, XW_K and XW_V, with learned matrices.
+
+## Why divide by √d
+
+A dot product of two random d-vectors has standard deviation about √d. Unscaled, the softmax would become nearly one-hot, and its gradient tiny.
+
+```python
+rng = np.random.default_rng(0)
+for d in (4, 64, 1024):
+    Q = rng.normal(size=(2000, d))
+    K = rng.normal(size=(2000, 10, d))
+    S = np.einsum("nd,nkd->nk", Q, K)              # 2000 queries, 10 keys each
+    raw, scaled = softmax(S).max(axis=1).mean(), softmax(S / np.sqrt(d)).max(axis=1).mean()
+    print(f"d={d:5}  spread of scores {S.std():5.1f}   average top weight: raw {raw:.2f}  scaled {scaled:.2f}")
+```
+
+```output
+d=    4  spread of scores   2.0   average top weight: raw 0.50  scaled 0.30
+d=   64  spread of scores   7.9   average top weight: raw 0.87  scaled 0.32
+d= 1024  spread of scores  31.9   average top weight: raw 0.96  scaled 0.32
+```
 
 ```bench
 id: attention-heatmap
 title: A query attends to five keys
-fallback: A query vector set by an angle and a length attends to five keys around a half-circle; bars show the attention weights, arrows show the query and the weighted output, and a switch turns the one over root d scaling on or off.
+fallback: Turn and lengthen a query and watch its attention weights over five keys.
 ```
 
 **Try this**
 
-1. Rotate the query and see which keys get the most weight.
-2. Lengthen the query and watch the attention sharpen.
-3. Turn the scaling off and on.
-4. Find a query that attends almost equally to all keys.
+1. Rotate the query.
+2. Lengthen it and watch attention sharpen.
 
-**What you should notice:** keys pointing the way the query points get the most weight, longer vectors give sharper attention, and the output is the weighted average of the values.
+## Cost
 
-## Where it appears in AI
+n items make n² scores. Doubling the text quadruples that work.
 
-* **Transformers** apply attention in every layer (see [[Transformers]]).
-* **Large language models** use it to relate each token to earlier ones.
-* **Image and audio models** use it to relate patches or frames.
+## Where it leads
 
-## Common pitfalls
+[[Transformers]] stack this with several heads, position information and masks. Attention weights show where information was read from, not a full explanation of why the model answered as it did.
 
-* **Forgetting the `√d` scaling.**
-* **Reading attention weights as a full explanation** of the model's behaviour.
-* **Ignoring the quadratic cost** on long sequences.
-* **Confusing keys and values.** Keys are matched against; values are averaged.
+## Practise
 
-## Quick check
-
-<details><summary>1. Do attention weights add up to 1?</summary>
-Yes; they come from a softmax.
-</details>
-
-<details><summary>2. With scores (0, 0, 0), what are the weights?</summary>
-Equal: (1/3, 1/3, 1/3).
-</details>
-
-<details><summary>3. If the sequence length doubles, how does the attention cost change?</summary>
-It roughly quadruples.
+<details><summary>If all scores are equal, what is the output?</summary>
+The plain average of the values.
 </details>
 
 ## Key terms
 
-* **Query / key / value:** the three vectors each item produces.
-* **Attention weights:** the softmax of scaled query–key dot products.
-* **Scaled dot-product attention:** `softmax(Q Kᵀ / √d) V`.
-* **Self-attention:** items in a sequence attending to one another.
-
-## Related
-
-[[Dot Product]] · [[Softmax and Cross-Entropy in Practice]] · [[Matrix Multiplication]] · [[Embeddings and Similarity Search]] · [[Transformers]]
+* **Attention weights:** the softmax of query–key scores.

@@ -1,83 +1,57 @@
-Publishing a model's weights doesn't by itself say what anyone is actually allowed to do with them. The license attached to a release is a separate, legally binding layer on top of open-weight access, and real licenses differ sharply in what they permit.
+Downloading a model does not mean you may do anything with it. The **licence** says what is allowed, and **law** adds duties on top.
 
 **You need:** [[Open-Weight vs. Closed Models]].
 
-## The question it answers
+*Last reviewed December 2026. Licences and laws change: read the current text. This is not legal advice.*
 
-"Given a model's weights are available, what does its license actually let someone do with it?" Three common license styles permit different, specific things: permissive licenses (Apache/MIT-style) allow commercial use, modification and redistribution with no usage cap; open-with-restrictions licenses allow the same three but add a usage-based restriction (such as a user-count cap above which a separate commercial agreement is required); fully closed terms permit commercial use of the service but forbid modifying or redistributing the model itself.
+## Why it cannot be skipped
 
-## Intuition
+A team can build a product on a model and later find that commercial use, its size or its use case was never permitted. Changing the base model then means redoing fine-tuning and evaluation. Reading the licence first costs an hour.
 
-It's the difference between a recipe you're free to cook, tweak, and hand out to anyone, a recipe you can cook and tweak freely but need to call the restaurant first if you plan to open your own restaurant with it above a certain size, and a restaurant meal you can eat and pay for but can't take home the recipe for at all. All three let you eat; only some let you cook, change, or share it yourself.
+## Kinds of licence
 
-## Definition and notation
+| Kind | Examples | Watch for |
+| --- | --- | --- |
+| standard permissive | gpt-oss (Apache 2.0, plus a usage policy), DeepSeek-R1 (MIT) | keep the notices |
+| custom community | [Llama](https://www.llama.com/llama4/license/): attribution, an acceptable-use policy, and a separate licence above 700 million monthly users | conditions passed on to your users and derivatives |
+| custom terms | Gemma 3 (Google's Gemma terms) | prohibited uses |
+| API terms | closed providers | no weights; rules on use of outputs |
 
-```text
-permissive (Apache/MIT-style):        commercial ✓  modify ✓  redistribute ✓  no usage cap ✓
-open-with-restrictions (community):    commercial ✓  modify ✓  redistribute ✓  usage cap ✗
-fully closed (API terms only):         commercial ✓  modify ✗  redistribute ✗  no usage cap ✓
+Licences vary **between models from the same maker**, so check the exact one.
+
+## A check you can automate
+
+```python
+licences = {"small-a": "apache-2.0", "reasoner-b": "mit", "community-c": "custom", "research-d": "non-commercial"}
+allowed = {"apache-2.0", "mit"}
+for model, licence in licences.items():
+    verdict = "ok" if licence in allowed else "needs review" if licence == "custom" else "blocked for commercial use"
+    print(f"{model:12} {licence:15} {verdict}")
 ```
 
-## A worked example
-
-Checking four specific permissions against each license style:
-
-```text
-permissive:               4 of 4 freedoms permitted (commercial, modify, redistribute, no cap)
-open-with-restrictions:    3 of 4 (commercial, modify, redistribute — but usage-capped)
-fully closed:              2 of 4 (commercial use of the API, no usage cap — but no modify, no redistribute)
+```output
+small-a      apache-2.0      ok
+reasoner-b   mit             ok
+community-c  custom          needs review
+research-d   non-commercial  blocked for commercial use
 ```
 
-No license style permits exactly zero or exactly all freedoms in the same way as another — a team that needs to redistribute a fine-tuned version of the model can rule out "fully closed" terms immediately, regardless of how capable that model is.
+## Reading the check
 
-## Bench
+A script can sort models by the licence name recorded for them: known permissive ones pass, a non-commercial one is blocked, and anything custom goes to a person. It trusts that the recorded name is right, and it cannot read conditions, such as user thresholds or forbidden uses, inside a custom licence. It is a first filter, not an approval.
 
-```bench
-id: license-permission-matrix
-title: What a license actually permits
-fallback: Switch between license styles and see which freedoms are actually permitted.
-```
+## Law
 
-**Try this**
+The [EU AI Act](https://eur-lex.europa.eu/eli/reg/2024/1689/oj) has applied duties to providers of general-purpose models since 2 August 2025, including technical documentation, a copyright policy and a summary of training content. The European Commission's enforcement powers, with fines up to 3% of worldwide turnover or €15 million, apply from 2 August 2026. Other places have their own rules.
 
-1. Switch between the three license styles and watch which checkmarks flip.
-2. Find the one freedom that "fully closed" terms permit but "open-with-restrictions" doesn't restrict either (no usage cap).
-3. Identify which license style a project needing to redistribute a modified model would have to rule out.
+Training data raises separate questions ([[Copyright and Training Data Provenance]]).
 
-**What you should notice:** the three license styles aren't simply more-to-less permissive in a single ordering — "fully closed" and "open-with-restrictions" each permit a different specific freedom the other doesn't.
+## Practise
 
-## Where it appears in AI
-
-* **A model's license is independent of whether its weights are published** ([[Open-Weight vs. Closed Models]]) — open weights under a usage-capped license still restrict large-scale commercial redistribution.
-* **A model card ([[Model Cards and Responsible Release]]) documents capabilities and limitations, not legal permissions** — license terms are a separate, usually separately published, document.
-* **Deploying a fine-tuned or merged model (covered in the LLMs in Practice section of this subject) inherits the license terms of every model that went into it** — governance isn't limited to the first release.
-
-## Common pitfalls
-
-* **Assuming "open-weight" and "permissively licensed" mean the same thing.** A model can have openly published weights under a restrictive, usage-capped license, which is the "open-with-restrictions" row in the worked example.
-* **Reading "commercial use permitted" as "any commercial use permitted at any scale."** The open-with-restrictions style explicitly caps usage before a separate agreement is required — commercial use and unrestricted commercial use are different permissions.
-* **Treating license terms as fixed across versions of the same model family.** A provider can (and often does) change license terms between releases of successive model versions.
-
-## Quick check
-
-<details><summary>1. Which of the three license styles in the worked example permits redistribution with no usage cap at all?</summary>
-Only the permissive (Apache/MIT-style) license permits both redistribution and no usage cap simultaneously.
-</details>
-
-<details><summary>2. A team wants to redistribute a modified version of a model to their own customers. Which license style rules this out entirely?</summary>
-Fully closed (API terms only) — it permits commercial use of the service but forbids both modifying and redistributing the model itself.
-</details>
-
-<details><summary>3. Does having access to a model's weights guarantee the right to redistribute a fine-tuned version of it?</summary>
-No — that depends entirely on the attached license; open-weight access and redistribution rights are governed separately, as the worked example's three license styles show.
+<details><summary>You fine-tune a model and sell the result. Which licence applies?</summary>
+Usually the base model's conditions carry over to your derivative.
 </details>
 
 ## Key terms
 
-* **Permissive license:** terms allowing commercial use, modification and redistribution with no usage-based restriction.
-* **Usage cap:** a license condition requiring a separate commercial agreement once usage (such as user count) crosses a threshold.
-* **Model governance:** the combination of license terms, access mode and release policy that determines who may do what with a model.
-
-## Related
-
-[[Open-Weight vs. Closed Models]] · [[Model Cards and Responsible Release]] · [[Responsible Scaling Policies and Frontier Safety]]
+* **Derivative:** a model made from another, for instance by fine-tuning.

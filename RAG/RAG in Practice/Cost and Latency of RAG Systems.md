@@ -1,83 +1,48 @@
-A plain LLM call already has its own cost and latency math, already covered in LLMs. RAG adds a handful of extra stages in front of that call — and the question this topic actually answers is how much those extra stages cost on top of a plain generation request, not how generation itself is priced.
+RAG adds search and a longer prompt to every question, and an indexing cost up front.
 
-**You need:** [[Cost and Latency of LLM APIs]], [[Production RAG Pipeline Architecture]].
+**You need:** [[Cost and Latency of LLM APIs]] and [[Production RAG Pipeline Architecture]].
 
-## The question it answers
+## Two kinds of cost
 
-"How much overhead does retrieval actually add to a plain LLM request?" [[Cost and Latency of LLM APIs|Generation's own cost and latency]] is unchanged by RAG — a RAG system still makes the same kind of LLM call at the end. What RAG adds is everything *before* that call: embedding the query, searching the index, and (optionally) re-ranking a shortlist. The real question for a production system is whether that added overhead is large enough to matter next to generation's own cost.
+**Indexing** is paid once per document version. **Answering** is paid on every question, so it dominates as soon as the system is used. Extra model calls (rewriting, re-ranking with a language model, checking the answer) multiply the per-question part.
 
-## Intuition
+## Add it up
 
-Adding a quick stop at the reference desk before checking out a library book adds some time to the trip — but if checking out the book itself already takes the bulk of the visit, the reference-desk stop is a small addition to an already-dominant cost, not a comparable expense.
-
-## Definition and notation
-
-```text
-RAG latency = embed_query + vector_search + rerank + generate   (same generate cost as a plain call)
-RAG overhead = RAG latency − plain_LLM_latency
+```python
+# illustrative prices, dollars
+embed_per_million, in_per_million, out_per_million = 0.02, 3.0, 15.0
+corpus_tokens, questions = 50_000_000, 100_000
+index_once = corpus_tokens / 1e6 * embed_per_million
+embed_q = questions * 20 / 1e6 * embed_per_million
+prompt = questions * (300 + 5 * 500) / 1e6 * in_per_million
+output = questions * 300 / 1e6 * out_per_million
+for name, dollars in (("indexing, once", index_once), ("embedding questions", embed_q), ("prompt tokens", prompt), ("answer tokens", output)):
+    print(f"{name:20} ${dollars:9,.2f}")
 ```
 
-## A worked example
-
-A plain LLM call compared against the same call wrapped in a RAG pipeline:
-
-```text
-plain LLM call:    2,500ms
-RAG pipeline:      2,620ms  (embed 15ms + search 20ms + re-rank 80ms + assemble 5ms + generate 2,500ms)
-
-RAG overhead: 120ms (4.8% more than the plain call)
+```output
+indexing, once       $     1.00
+embedding questions  $     0.04
+prompt tokens        $   840.00
+answer tokens        $   450.00
 ```
 
-With re-ranking included, RAG adds about 5% to the total latency of an otherwise-identical request. Toggling re-ranking off entirely removes 80 of those 120 added milliseconds — re-ranking is, by a wide margin, the biggest single contributor to RAG's own added latency, even though the whole addition stays modest next to generation's dominant cost.
+The **model's tokens** dominate. Sending fewer, better passages saves more than optimising search.
 
-## Bench
+## Reading the bill
 
-```bench
-id: rag-vs-plain-llm-latency
-title: Retrieval's overhead, next to the generation it feeds
-fallback: Compare a plain LLM call's latency against the full RAG pipeline's, and see where the overhead actually sits.
-```
+Indexing 50 million tokens costs $1 and embedding 100,000 questions four cents. Sending five passages of 500 tokens with each question costs $840 and the answers $450. Halving the passages sent would save about $375; a free search engine would save nothing. Not included, and real: hosting the index, a re-ranker's compute, and the people who keep documents current.
 
-**Try this**
+## Levers
 
-1. Compare the plain call and the RAG pipeline's total latency.
-2. Toggle re-ranking off and watch the overhead shrink.
-3. Imagine a system where generation itself only took 200ms instead of 2,500ms — would RAG's overhead still look small by comparison?
+Smaller k with a re-ranker, a smaller model for easy questions, cached prefixes, and skipping extra model calls (rewrite, grading) where they do not improve measured quality.
 
-**What you should notice:** RAG's overhead is a fixed, roughly-constant cost regardless of how expensive generation itself is — a system with faster generation would find RAG's overhead a much larger *relative* share of the total, even though the absolute added milliseconds don't change.
+## Practise
 
-## Where it appears in AI
-
-* **This reuses [[Cost and Latency of LLM APIs]]'s generation cost and latency model directly**, adding only the retrieval-specific stages on top of it.
-* **[[Production RAG Pipeline Architecture]]'s own stage-by-stage breakdown is exactly where this overhead comes from** — this topic isolates it specifically as "what RAG adds" relative to a plain call.
-* **A cheaper, faster model with lower generation latency ([[Choosing a Model for a Task]]) would make RAG's overhead proportionally more significant**, even though the added milliseconds themselves stay the same.
-
-## Common pitfalls
-
-* **Assuming RAG always adds dramatic latency.** The worked example shows a modest 4.8% overhead on top of a slow generation call — the overhead becomes proportionally more noticeable only when the generation call itself gets much faster.
-* **Ignoring re-ranking's outsized share of RAG's own added latency.** The worked example shows re-ranking accounts for two-thirds of RAG's total overhead — it's the first place to look when retrieval-side latency needs trimming.
-* **Comparing RAG's total latency only to a plain call, without asking whether the plain call could even answer the question correctly.** RAG's overhead is only meaningful relative to what it buys — an answer a plain call couldn't have given correctly at all.
-
-## Quick check
-
-<details><summary>1. In the worked example, why does RAG add only about 5% to the total latency despite running four extra stages?</summary>
-Each of those extra stages (embedding, searching, re-ranking, assembling) is individually fast compared to the generation call, which dominates the total — their combined cost (120ms) is small next to generation's 2,500ms.
-</details>
-
-<details><summary>2. Which stage contributes the most to RAG's added latency in the worked example?</summary>
-Re-ranking, at 80ms out of the total 120ms of added overhead — removing it cuts RAG's overhead by two-thirds.
-</details>
-
-<details><summary>3. Would RAG's absolute overhead change if the generating model were replaced with a much faster one?</summary>
-Not necessarily — the retrieval-side stages' costs (embedding, searching, re-ranking) are largely independent of which generating model is used, so the absolute overhead could stay similar even as generation's own latency drops, making RAG's overhead a larger relative share of the total.
+<details><summary>Agentic retrieval makes five model calls. What should justify it?</summary>
+A measured quality gain on your test set that is worth about five times the model cost and delay.
 </details>
 
 ## Key terms
 
-* **RAG overhead:** the added latency a RAG pipeline introduces on top of a plain generation call.
-* **Retrieval-side latency:** the time spent on embedding, searching, and re-ranking, as opposed to generation itself.
-* **Relative overhead:** added latency expressed as a percentage of the baseline (plain call) latency, which shifts as the baseline itself changes.
-
-## Related
-
-[[Cost and Latency of LLM APIs]] · [[Production RAG Pipeline Architecture]] · [[Choosing a Model for a Task]]
+* **Unit cost:** the cost of answering one question.

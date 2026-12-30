@@ -14,6 +14,10 @@ In the 2012 ImageNet competition a deep convolutional network by Alex Krizhevsky
 * **2017:** the [**Transformer**](https://arxiv.org/abs/1706.03762) replaced step-by-step processing of text with **attention**, which relates all positions at once and runs well in parallel.
 * **2020:** [GPT-3](https://arxiv.org/abs/2005.14165), with 175 billion parameters, performed new tasks from a few examples written into the prompt. In the same year **AlphaFold 2** reached accuracy far beyond earlier methods at predicting protein structures.
 
+## Why 2012 and not earlier
+
+Backpropagation and convolutional networks already existed. What was new was the combination: over a million labelled images, graphics processors that could train a large network in days, and several practical tricks. Older ideas met enough resources.
+
 ## AI in public hands
 
 Image generators built on **diffusion models** became widely available in 2022, and on 30 November 2022 OpenAI released **ChatGPT**. Instruction tuning and human feedback had turned a text predictor into an assistant people could talk to.
