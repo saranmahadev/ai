@@ -128,15 +128,6 @@ export function createViews({ content, link, anchor, prose = (h) => h, read = ()
         <div class="block-head"><h2>The path</h2><p>Each course builds only on the ones above it. Start at the top, or jump to where you are.</p></div>
         ${pathList()}
       </section>
-      <section class="block">
-        <div class="block-head"><h2>How the lessons teach</h2></div>
-        <ol class="shape">
-          <li><span class="num">1</span><h3>Why it exists</h3><p>The problem an idea solves, and why what came before was not enough.</p></li>
-          <li><span class="num">2</span><h3>How it works</h3><p>The reasoning, worked with real numbers, not only the result.</p></li>
-          <li><span class="num">3</span><h3>Build it</h3><p>Python you can copy and run, with the output it prints.</p></li>
-          <li><span class="num">4</span><h3>Where it breaks</h3><p>Limits, alternatives, checks on your understanding and sources to go further.</p></li>
-        </ol>
-      </section>
     </div>`;
   }
   function curriculumView() {
