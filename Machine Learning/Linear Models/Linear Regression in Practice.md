@@ -1,93 +1,96 @@
-**Linear regression** predicts a number as a weighted sum of features plus a constant, with the weights chosen to minimise squared error. It is the simplest learning model, the baseline every other model is compared with, and the building block of neural networks. Using it well means reading its residuals and knowing what one outlier can do.
+**Linear regression** predicts a number as a weighted sum of features. It is the first model to try, and a strict one to beat. Using it well means knowing what its numbers mean and when they mislead.
 
 **You need:** [[Least Squares]], [[Feature Engineering]] and [[The Learning Loop]].
 
-## The question it answers
+## Where the solution comes from
 
-"How does an output depend on my inputs, and how much?" The fitted weights answer directly: one extra square metre adds this many thousand to the price, holding the other features fixed.
+Put a column of ones in X for the intercept. The loss is L(w) = ‖Xw − y‖². Its gradient is 2Xᵀ(Xw − y). Setting it to zero gives the **normal equations**:
 
-## Intuition: the best straight line through a cloud
+$$X^{\mathsf T}X\,w = X^{\mathsf T}y$$
 
-Each point misses the line by a vertical gap called a **residual**. Squaring the gaps and adding them up gives the loss; the best line makes that total as small as possible. Squaring punishes big misses more than small ones, which is why a single far-away point can drag the whole line toward itself.
+So the residuals are at right angles to every column: nothing left in them can be explained linearly by the features.
 
-## Definitions
+**Why squares?** If y = Xw plus Gaussian noise, the most probable weights are exactly the least-squares ones ([[Maximum Likelihood]]).
 
-```text
-model      ŷ = b + w₁x₁ + w₂x₂ + … + w_d x_d            (in vectors: ŷ = b + w · x)
-loss       MSE = (1/n) Σ (ŷᵢ − yᵢ)²
-one feature:   w = Σ (x − x̄)(y − ȳ) / Σ (x − x̄)²     b = ȳ − w·x̄
-R²         = 1 − (sum of squared residuals) / (total variation in y)     1 = perfect, 0 = no better than the mean
+## Fit and inspect
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+n = 200
+area = rng.uniform(40, 150, n)
+age = rng.uniform(0, 50, n)
+price = 30 + 2.0 * area - 0.8 * age + rng.normal(0, 15, n)
+X = np.column_stack([np.ones(n), area, age])
+w = np.linalg.lstsq(X, price, rcond=None)[0]
+r = price - X @ w
+print("weights", np.round(w, 2))
+print("residuals at right angles to the columns:", np.allclose(X.T @ r, 0))
+print("RMSE", round(float(np.sqrt(np.mean(r ** 2))), 1), " R²", round(float(1 - (r ** 2).sum() / ((price - price.mean()) ** 2).sum()), 3))
 ```
 
-With many features the same answer comes from the normal equations (see [[Least Squares]]) or from gradient descent. Residuals should look like shapeless noise; curves or funnels in a residual plot mean the model is missing something.
-
-## A worked example
-
-Ten points that roughly follow `y ≈ x + 0.7`, from the bench:
-
-```text
-fit:  slope 0.996   intercept 0.693   RMSE 0.14   R² = 0.993
+```output
+weights [29.29  2.   -0.73]
+residuals at right angles to the columns: True
+RMSE 14.8  R² 0.954
 ```
 
-Now add one stray point at `(5.6, 1.2)`, far below the trend:
+Read a weight as: change in price per unit of that feature, **with the others held fixed**. It is not a causal statement.
 
-```text
-fit:  slope 0.689   intercept 1.310   RMSE 1.36   R² = 0.446
+## Residuals tell what is missing
+
+Fit a line to curved data: the numbers look fine, the residuals show the curve.
+
+```python
+x = np.linspace(0, 10, 100)
+y = 0.3 * x ** 2 + rng.normal(0, 1, 100)
+A = np.column_stack([np.ones(100), x])
+res = y - A @ np.linalg.lstsq(A, y, rcond=None)[0]
+print("average residual: left", res[:33].mean().round(1), " middle", res[33:66].mean().round(1), " right", res[66:].mean().round(1))
 ```
 
-One point out of eleven moved the slope from about 1.0 to 0.69, and R² fell from 0.99 to 0.45. Squared error lets a single large residual dominate. The remedies are to look at the data, remove a clearly erroneous point, or use a loss that is less sensitive to outliers.
+```output
+average residual: left 1.2  middle -2.3  right 1.0
+```
 
-## Bench
+## One point can rule
 
 ```bench
 id: regression-diagnostics
-title: Fit a line, read the residuals
-fallback: Ten draggable points with the least-squares line, residual bars, slope, intercept, RMSE and R²; a button adds an outlier and another resets.
+title: Lines, residuals and outliers
+fallback: Move points and watch the fitted line, residuals and R squared respond.
 ```
 
-**Try this**
+Squared error lets a single distant point swing the line. Inspect it; if it is real, consider a loss that grows more slowly, such as absolute error or Huber's.
 
-1. Drag one point far from the line and watch the slope.
-2. Press **Add an outlier** and compare R² before and after.
-3. Drag points into a curve and see the residuals.
-4. Reset and make all the points lie almost exactly on a line.
+## Correlated features
 
-**What you should notice:** R² measures fit to the line, not truth; a single outlier can wreck it, and a curved cloud leaves residuals with a pattern the line cannot remove.
+When two features nearly duplicate each other, their sum is well determined and their split is not.
 
-## Where it appears in AI
+```python
+a = rng.normal(size=100)
+b = a + rng.normal(0, 0.01, 100)
+t = a + b + rng.normal(0, 0.5, 100)
+for seed_rows in (slice(0, 50), slice(50, 100)):
+    A = np.column_stack([a[seed_rows], b[seed_rows]])
+    w = np.linalg.lstsq(A, t[seed_rows], rcond=None)[0]
+    print("weights", np.round(w, 1), " sum", round(float(w.sum()), 2))
+```
 
-* **Baselines:** always try linear regression before anything fancier.
-* **Interpretation:** the weights show each feature's effect (with care).
-* **Inside networks:** every layer starts as a linear map (see [[A Forward Pass by Hand]]).
+```output
+weights [ 3.7 -1.7]  sum 1.94
+weights [ 9.8 -7.8]  sum 2.03
+```
 
-## Common pitfalls
+[[Ridge and Lasso]] tames this.
 
-* **Extrapolating** far outside the data.
-* **Correlated features,** which make individual weights unstable.
-* **Outliers,** which pull the line.
-* **Reading correlation as causation** (see [[Correlation vs Causation]]).
+## Practise
 
-## Quick check
-
-<details><summary>1. What is a residual?</summary>
-The difference between an actual value and the model's prediction for it.
-</details>
-
-<details><summary>2. Why can one outlier move the line so much?</summary>
-Squaring makes big errors count disproportionately, so the fit bends toward them.
-</details>
-
-<details><summary>3. What does R² = 0 mean?</summary>
-The model predicts no better than always guessing the average.
+<details><summary>What does R² = 0 mean?</summary>
+The model does no better than always predicting the mean.
 </details>
 
 ## Key terms
 
-* **Residual:** actual minus predicted value.
-* **MSE / RMSE:** mean squared error and its square root.
-* **R²:** the share of variation in y the model explains.
-* **Baseline:** a simple model other models must beat.
-
-## Related
-
-[[Least Squares]] · [[Linear Regression End to End]] · [[Loss Functions]] · [[Logistic Regression as a Classifier]] · [[Ridge and Lasso]]
+* **Normal equations:** the conditions for the least-squares weights.
+* **Residual:** observed minus predicted.

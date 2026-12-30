@@ -1,92 +1,92 @@
-**Logistic regression** turns a linear score into a probability with the sigmoid and predicts a class by comparing that probability with a threshold. Despite its name it is a classifier. Its outputs are probabilities, and moving the threshold trades false alarms against misses.
+Logistic regression outputs a probability. Turning it into a decision needs a **threshold**, and the threshold decides which mistakes you make.
 
 **You need:** [[Linear Regression in Practice]], [[Logistic Regression and the Sigmoid]] and [[Cross-Entropy]].
 
-## The question it answers
+## Why this loss
 
-"How likely is it that this example is in class 1, and what should I do about it?" A yes-or-no answer hides uncertainty; a probability lets you decide how cautious to be.
+Each label is a coin flip with probability p = σ(w·x). The likelihood of the data is ∏ pʸ(1 − p)¹⁻ʸ; its negative logarithm is the **cross-entropy**. Differentiating:
 
-## Intuition: a linear score squeezed into 0–1
+$$\nabla L = X^{\mathsf T}(p - y)$$
 
-Compute a score `z = b + w · x`. A large positive score means "very likely class 1", a large negative means "very likely class 0", and zero means "unsure". The sigmoid squeezes the score into a probability between 0 and 1. The set of points where the probability equals the threshold is a straight line (a flat plane in higher dimensions): the **decision boundary**.
+There is no closed-form solution, but the loss is convex, so there is one valley to descend.
 
-## Definitions
+## Newton's method converges fast
 
-```text
-score          z = b + w · x
-probability    p = 1 / (1 + e^(−z))                    p = 0.5 exactly where z = 0
-prediction     class 1 if p ≥ t   (t = 0.5 by default)
-loss           cross-entropy: −[y log p + (1−y) log(1−p)] averaged over the data
-precision      TP / (TP + FP)      how many alarms were right
-recall         TP / (TP + FN)      how many real cases were caught
+The second derivative is XᵀSX, with S = diag(p(1 − p)).
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+n = 400
+x = rng.normal(0, 1, (n, 2))
+X = np.column_stack([np.ones(n), x])
+p_true = 1 / (1 + np.exp(-(X @ np.array([-0.5, 2.0, -1.0]))))
+y = (rng.random(n) < p_true).astype(float)
+
+w = np.zeros(3)
+for step in range(1, 9):
+    p = 1 / (1 + np.exp(-X @ w))
+    H = X.T @ (X * (p * (1 - p))[:, None])
+    move = np.linalg.solve(H, X.T @ (p - y))
+    w -= move
+    print(f"step {step}  w {np.round(w, 3)}  size of step {np.linalg.norm(move):.6f}")
+    if np.linalg.norm(move) < 1e-6:
+        break
 ```
 
-Raising the threshold demands more confidence, so fewer alarms (higher precision) but more misses (lower recall).
-
-## A worked example
-
-Eighty points in two overlapping classes (forty each) fitted by logistic regression. Counting outcomes at three thresholds, from the bench:
-
-```text
-threshold   caught   false alarms   missed   correct negatives   precision   recall
-   0.2        37          14           3            26              72.5%     92.5%
-   0.5        34           6           6            34              85.0%     85.0%
-   0.8        23           0          17            40             100.0%     57.5%
+```output
+step 1  w [-0.23   1.151 -0.433]  size of step 1.250679
+step 2  w [-0.365  1.754 -0.68 ]  size of step 0.665538
+step 3  w [-0.425  2.01  -0.797]  size of step 0.288335
+step 4  w [-0.434  2.046 -0.815]  size of step 0.040847
+step 5  w [-0.434  2.047 -0.815]  size of step 0.000693
+step 6  w [-0.434  2.047 -0.815]  size of step 0.000000
 ```
 
-At 0.2 almost every real case is caught, at the price of 14 false alarms. At 0.8 there are no false alarms but 17 of 40 real cases slip through. The right threshold depends on costs: a cancer screen wants high recall, a system that freezes bank accounts wants high precision.
+## Reading the weights
 
-## Bench
+A weight adds to the **log-odds**: raising x₁ by one multiplies the odds by e^w₁.
+
+```python
+print(np.round(np.exp(w[1:]), 2))
+```
+
+```output
+[7.74 0.44]
+```
+
+## The threshold
+
+```python
+p = 1 / (1 + np.exp(-X @ w))
+for t in (0.2, 0.5, 0.8):
+    pred = p >= t
+    tp, fp, fn = np.sum(pred & (y == 1)), np.sum(pred & (y == 0)), np.sum(~pred & (y == 1))
+    print(f"threshold {t}: precision {tp / (tp + fp):.2f}  recall {tp / (tp + fn):.2f}  false alarms {fp:3}  misses {fn:3}")
+```
+
+```output
+threshold 0.2: precision 0.61  recall 0.94  false alarms 101  misses  10
+threshold 0.5: precision 0.78  recall 0.74  false alarms  35  misses  44
+threshold 0.8: precision 0.87  recall 0.42  false alarms  11  misses  97
+```
 
 ```bench
 id: logistic-threshold
-title: Probability, threshold, errors
-fallback: Two overlapping classes with a fitted logistic regression shown as probability shading; a slider sets the decision threshold and the bench counts caught cases, false alarms, misses and correct negatives with precision and recall.
+title: Move the threshold
+fallback: Slide the decision threshold and watch false alarms and misses trade places.
 ```
 
-**Try this**
+## Is the probability right?
 
-1. Start at threshold 0.5 and read the counts.
-2. Slide the threshold down to 0.2, then up to 0.8.
-3. Find a threshold that gives zero false alarms.
-4. Find one that misses nobody.
+Among cases given 0.7, about 70% should be positive. Logistic regression is usually reasonably calibrated when the model fits; heavy regularisation or resampling distorts it.
 
-**What you should notice:** the boundary line slides across the data as the threshold moves, and every gain in recall costs precision.
+## Practise
 
-## Where it appears in AI
-
-* **Spam, fraud, medical screening:** probabilities with a threshold chosen for the cost of errors.
-* **Neural networks:** a final layer with a sigmoid is logistic regression on learned features.
-* **Calibration:** whether "70%" really means right 70% of the time.
-
-## Common pitfalls
-
-* **Always using 0.5** without asking what errors cost.
-* **Reading accuracy alone** when classes are imbalanced (see [[Measuring Performance]]).
-* **Unscaled features,** which slow training and distort regularisation.
-* **Separable data,** where weights grow without bound unless regularised.
-
-## Quick check
-
-<details><summary>1. At what score is the probability exactly 0.5?</summary>
-z = 0.
-</details>
-
-<details><summary>2. What happens to recall as the threshold rises?</summary>
-It falls, because fewer cases are flagged.
-</details>
-
-<details><summary>3. What shape is a logistic regression's decision boundary?</summary>
-A straight line (a hyperplane in more dimensions).
+<details><summary>A cancer screen: low or high threshold?</summary>
+Low: a miss costs far more than a false alarm.
 </details>
 
 ## Key terms
 
-* **Sigmoid:** the function 1 / (1 + e^(−z)) that maps scores to probabilities.
-* **Decision boundary:** where the predicted probability equals the threshold.
-* **Precision:** the share of flagged cases that are real.
-* **Recall:** the share of real cases that are flagged.
-
-## Related
-
-[[Logistic Regression and the Sigmoid]] · [[Cross-Entropy]] · [[Linear Regression in Practice]] · [[Measuring Performance]] · [[Ridge and Lasso]]
+* **Log-odds:** ln(p/(1−p)), linear in the features.
