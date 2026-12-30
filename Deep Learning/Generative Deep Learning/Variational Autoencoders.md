@@ -146,7 +146,7 @@ vae(200.0)
 ```
 
 ```output
-beta 200.0 recon 3.966 KL 0.01 | samples on a blob 0%, blobs covered 0/8
+beta 200.0 recon 3.934 KL 0.02 | samples on a blob 0%, blobs covered 0/8
 ```
 
 Now the KL is close to zero: every input is encoded as almost the same cloud, the standard normal itself. The code carries no information about the input, so the best the decoder can do is produce an average, which for a ring of blobs is the empty middle. This is **posterior collapse**. The warning sign is a KL near zero together with a poor reconstruction. A very strong decoder, one that can model the data without any code, can collapse even at β = 1. A common remedy is to raise β gradually from zero during training.
