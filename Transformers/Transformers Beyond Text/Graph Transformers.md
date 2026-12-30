@@ -2,6 +2,10 @@ A graph network passes messages along edges. A **graph Transformer** lets every 
 
 **You need:** [[Graph Neural Networks]] and [[ALiBi and Length Extrapolation]].
 
+## Why a graph needs a bias
+
+Attention alone treats nodes as a set: connected or not, they look the same. The edges are the information that makes it a graph, so they must be fed in somehow.
+
 ## Distance as a bias
 
 ```python
@@ -39,6 +43,10 @@ id: graph-transformer-bias
 title: Structure as bias
 fallback: Change the distance penalty and see how far a node's attention reaches.
 ```
+
+## Reading the three rows
+
+The graph is a ring of seven nodes, hence distances 0, 1, 2, 3, 2, 1, 3 style steps from node 0. With no bias each node gets 1/7. At bias 1, half the weight stays on node 0 and neighbours get more than distant nodes. At 3 almost everything is local. Treating distance only as a penalty would be restrictive; learning a separate value per distance lets some heads prefer far nodes.
 
 ## Trade-off
 

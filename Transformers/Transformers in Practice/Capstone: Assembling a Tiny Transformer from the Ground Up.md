@@ -6,6 +6,10 @@ One program that uses the pieces of this course: a BPE tokenizer, rotary positio
 
 Sentences from a tiny grammar where the verb must agree with a subject several words back, and each animal has its own food.
 
+## Predict first
+
+The loss starts near the logarithm of the vocabulary size. What value would that be for 24 tokens? And can the loss reach zero on this data?
+
 ## The program
 
 ```python no-run
@@ -160,6 +164,10 @@ cache matches no cache: True
 * Generation with the cache gives the **same** tokens as recomputing everything.
 
 It is a toy: the grammar has a handful of words. The architecture is that of far larger models.
+
+## Why the loss stops at 0.5
+
+The first loss is above ln 24 ≈ 3.18, the value for guessing evenly: freshly initialised weights can be confidently wrong. It then levels off near 0.50 and stays there, because parts of each sentence are chosen at random, such as which animal appears, and no model can predict a coin toss. The check that matters is on the parts the grammar **does** determine, where it scores 40 out of 40.
 
 ## Try it yourself
 

@@ -4,6 +4,10 @@ Cut an image into patches, treat each as a token, and use an ordinary Transforme
 
 ![Patches become vectors, position vectors are added, an encoder processes them, and one output predicts the class.](_figures/vit.svg)
 
+## What the encoder is not told
+
+To the Transformer the patches are just a set of vectors. Which patch is above or beside which must come from the position vectors, and be learned.
+
 ## Patch to prediction, trained
 
 On 8×8 digit images with 2×2 patches, so 16 tokens. It also checks what the position vectors contribute:
@@ -49,6 +53,10 @@ without position vectors: 0.682
 ```
 
 Without positions the model sees a **bag of patches** and cannot tell where each stroke was.
+
+## Reading the two accuracies
+
+With positions, 95.5%; without, 68.2%. That the bag of patches still gets two thirds right shows how much the **content** of patches says about a digit: a loop or a long bar. The remaining errors are those where arrangement decides, such as telling a 6 from a 9.
 
 ## Compared with CNNs
 

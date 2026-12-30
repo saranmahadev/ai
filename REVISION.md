@@ -182,3 +182,5 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Transformers: Architectural Families
 - [x] Transformers: Efficient and Scaled Attention
 - [x] Transformers: Scaling the Block
+- [x] Transformers: Transformers Beyond Text
+- [x] Transformers: Transformers in Practice

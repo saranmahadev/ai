@@ -4,6 +4,10 @@ Once text, images and sound are all sequences of vectors, one Transformer can at
 
 ![Image patches and words are each turned into vectors of the same width and joined into one sequence.](_figures/multimodal.svg)
 
+## The question that separates them
+
+When should the two kinds of data be allowed to influence each other: in every layer, only when the text asks, or only at the very end? Earlier mixing gives finer interaction and costs more.
+
 ## Three designs
 
 | Design | How the modalities meet |
@@ -33,6 +37,10 @@ attention pairs 43,264, of which text to image 2,352
 ```
 
 Images usually contribute far more tokens than the text, and so most of the cost.
+
+## Reading the similarity table
+
+Rows are images and columns captions. The largest value in each row is on the diagonal, 0.81, 0.95, 0.85 and 0.91, so each image picks its own caption. Image 4 also scores 0.47 with caption 3, a near miss. Two towers allow all captions to be encoded once and compared cheaply, which is what makes search over millions of images practical.
 
 ## Two towers, contrastive
 
