@@ -1,15 +1,14 @@
 #!/bin/sh
 # Runs the full site check suite before a push leaves this machine, but only for the
-# dev and main branches — feature/* branches push straight through for fast iteration
+# dev and main branches — every other branch pushes straight through for fast iteration
 # and get checked when they're merged into dev (see "Branching and release flow" in
 # CLAUDE.md). Enabled by `git config core.hooksPath .githooks` (wired automatically by
 # `npm ci`'s `prepare` script in .site/package.json). Skip once with `git push --no-verify`.
 set -e
 branch="$(git symbolic-ref --short HEAD 2>/dev/null || echo "")"
 case "$branch" in
-  feature/*)
-    exit 0
-    ;;
+  dev|main) ;;
+  *) exit 0 ;;
 esac
 
 zero="0000000000000000000000000000000000000000"
@@ -25,6 +24,10 @@ if [ "$has_content" -eq 0 ]; then
 fi
 
 cd "$(git rev-parse --show-toplevel)/.site"
+# cloud containers ship their own Chromium, which may not match the one Playwright would download
+if [ -z "${PW_CHROMIUM:-}" ] && [ -x /opt/pw-browsers/chromium ]; then
+  export PW_CHROMIUM=/opt/pw-browsers/chromium
+fi
 npm test
 npm run test:python
 npm run content

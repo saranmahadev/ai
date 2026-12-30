@@ -5,8 +5,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Publishes straight to GitHub Pages. Needs Settings → Pages → Source set to "GitHub Actions".
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: deploy-site
@@ -15,9 +18,15 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the feed dates each lesson from git history
+          filter: blob:none
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -26,21 +35,33 @@ jobs:
           cache: npm
           cache-dependency-path: .site/package-lock.json
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Install dependencies
         working-directory: .site
         run: npm ci
 
-      - name: Build content from the vault
+      - name: Check the notes and their Python
         working-directory: .site
-        run: npm run content
+        run: |
+          pip install --quiet -r requirements-notes.txt
+          npm test
+          npm run test:python
 
-      - name: Publish GitHub Pages branch
-        uses: peaceiris/actions-gh-pages@v4
+      - name: Build the site
+        working-directory: .site
+        run: |
+          npm run content
+          node scripts/dist.mjs ../_site
+
+      - name: Upload
+        uses: actions/upload-pages-artifact@v3
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: web
-          publish_dir: .site
-          exclude_assets: 'README.md,package.json,package-lock.json,node_modules,scripts,courses.json,.gitignore'
-          cname: ai.saranmahadev.in
-          user_name: saranmahadev
-          user_email: sarandevnet@gmail.com
+          path: _site
+
+      - name: Publish
+        id: publish
+        uses: actions/deploy-pages@v4
