@@ -1,92 +1,86 @@
-Machine learning problems come in three main flavours, defined by the feedback the learner gets. In **supervised** learning every example comes with the right answer. In **unsupervised** learning there are no answers and the goal is to find structure. In **reinforcement** learning an agent acts and only receives rewards.
+The main kinds of machine learning differ in the **feedback** available: correct answers, no answers, or rewards for actions.
 
 **You need:** [[What Is Machine Learning]] and [[Types of Tasks]].
 
-## The question it answers
+## Three kinds
 
-"What kind of feedback do I have?" The answer decides which algorithms are even possible. Choosing the wrong flavour is like asking a student to mark their own exam without an answer key.
+| Kind | Data | Goal |
+| --- | --- | --- |
+| supervised | pairs (x, y) | predict y for new x |
+| unsupervised | x only | find structure |
+| reinforcement | actions and rewards | choose actions that earn the most reward over time |
 
-## Intuition: three kinds of teacher
+**Self-supervised** learning makes its own labels by hiding part of the data, such as the next word of a sentence. **Semi-supervised** learning uses a few labels and much unlabelled data.
 
-* **Supervised:** a teacher shows a question and the correct answer, thousands of times. Learn the mapping from inputs to answers.
-* **Unsupervised:** no teacher, just a pile of material. Notice groups, patterns and unusual items.
-* **Reinforcement:** no answers, only a score after the fact. Try things, see what pays off, and adjust.
+## One table, different questions
 
-## Definitions
+A shop has past orders. "Will this order be returned?" is supervised. "Which customers behave alike?" is unsupervised. "Which discount should this visitor see?" is reinforcement, since we only learn what happens for the discount we showed.
 
-```text
-supervised     data: (x, y) pairs        goal: predict y for new x
-                 classification: y is a category   regression: y is a number
-unsupervised   data: x only              goal: clusters, structure, compression, outliers
-reinforcement  data: states, actions, rewards   goal: a policy that maximises total reward
+## Feel the difference
+
+The same 300 points, first with labels, then without.
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+X = np.vstack([rng.normal(0, 1, (150, 2)), rng.normal(3.5, 1, (150, 2))])
+y = np.r_[np.zeros(150), np.ones(150)].astype(int)
+
+# supervised: average each labelled class, then classify by the nearer average
+centres = np.array([X[y == k].mean(axis=0) for k in (0, 1)])
+def nearest(centres):
+    return np.argmin(((X[:, None] - centres) ** 2).sum(axis=2), axis=1)
+print("with labels, accuracy:", np.mean(nearest(centres) == y).round(3))
+
+# unsupervised: find two groups with no labels at all
+guess = X[[0, 1]]
+for _ in range(10):
+    group = nearest(guess)
+    guess = np.array([X[group == k].mean(axis=0) for k in (0, 1)])
+print("group sizes:", np.bincount(group))
+agree = np.mean(group == y)
+print("agreement with the hidden labels:", max(agree, 1 - agree).round(3))
 ```
 
-Two hybrids matter: **semi-supervised** learning (a few labels, many unlabelled examples) and **self-supervised** learning (the labels come free from the data itself, such as predicting the next word in a text).
-
-## A worked example
-
-A shop has 10,000 past orders. The same table can frame three different problems.
-
-```text
-Predict whether a new order will be returned      supervised (label: returned yes/no)
-Group customers with similar buying habits        unsupervised (no label)
-Choose which discount to show each visitor,
-  learning from whether they buy                  reinforcement (reward: purchase)
+```output
+with labels, accuracy: 0.993
+group sizes: [150 150]
+agreement with the hidden labels: 0.993
 ```
 
-The first needs a returned column filled in for past orders. The second needs nothing but the order data. The third needs a loop: show a discount, watch the result, update. Labelling costs money, which is why unsupervised and self-supervised methods matter: unlabelled data is plentiful.
+The groups are found, but they are only "group 0" and "group 1". Nothing says what they mean, and another run could swap the names.
 
-## Bench
+And reinforcement: two buttons pay off at unknown rates, and you learn only about the one you press.
 
-```bench
-id: learning-types
-title: Which kind of learning is it?
-fallback: Sort eight scenarios into supervised, unsupervised and reinforcement learning, then check your answers with an explanation for each miss.
+```python
+pay = [0.3, 0.6]
+count, value = np.zeros(2), np.zeros(2)
+for step in range(500):
+    arm = rng.integers(2) if rng.random() < 0.1 else int(np.argmax(value))
+    reward = float(rng.random() < pay[arm])
+    count[arm] += 1
+    value[arm] += (reward - value[arm]) / count[arm]
+print("presses:", count.astype(int), " estimated rates:", value.round(2))
 ```
 
-**Try this**
+```output
+presses: [ 33 467]  estimated rates: [0.36 0.61]
+```
 
-1. Sort all eight scenarios without checking first.
-2. Check, and read the reason for any miss.
-3. Restart and see whether you can explain each choice by naming the feedback.
+It occasionally tries the other button (exploration) and otherwise presses the best so far.
 
-**What you should notice:** the deciding question is always what feedback exists: known answers, none, or rewards after actions.
+## Choosing
 
-## Where it appears in AI
+Ask what you will know, and when. Labels cost money, so unlabelled data is far more plentiful, which is why large language models are pretrained by self-supervision.
 
-* **Supervised:** spam filters, image classifiers, price prediction.
-* **Unsupervised:** customer segments, anomaly detection, embeddings.
-* **Self-supervised:** the pretraining of large language models.
-* **Reinforcement:** game-playing agents, robot control, tuning models with human feedback.
+## Practise
 
-## Common pitfalls
-
-* **Calling clustering "prediction".** With no labels there is no answer to be right about.
-* **Assuming labels are free.** Labelling is often the main cost.
-* **Treating reinforcement as supervised.** Rewards arrive late and only say how good, not what was right.
-* **Forgetting hybrids.** Real systems mix several kinds.
-
-## Quick check
-
-<details><summary>1. Grouping news articles by topic with no labels: which kind?</summary>
-Unsupervised.
-</details>
-
-<details><summary>2. What is the difference between classification and regression?</summary>
-Classification predicts a category; regression predicts a number.
-</details>
-
-<details><summary>3. Why is predicting the next word called self-supervised?</summary>
-The answer (the next word) comes from the text itself, with no human labelling.
+<details><summary>Predicting a house price from past sales is which kind?</summary>
+Supervised regression.
 </details>
 
 ## Key terms
 
-* **Supervised learning:** learning from examples with known answers.
-* **Unsupervised learning:** finding structure without answers.
-* **Reinforcement learning:** learning from rewards after actions.
-* **Self-supervised learning:** learning where the labels come from the data itself.
-
-## Related
-
-[[What Is Machine Learning]] · [[Types of Tasks]] · [[Datasets, Features and Labels]] · [[Agents and Environments]]
+* **Supervised:** learning from labelled examples.
+* **Unsupervised:** finding structure without labels.
+* **Self-supervised:** labels taken from the data itself.

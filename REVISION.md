@@ -29,7 +29,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 
 ## Machine Learning
 
-- [ ] The Learning Problem
+- [x] The Learning Problem
 - [ ] Data and Features
 - [ ] Linear Models
 - [ ] Instance and Probability Methods
