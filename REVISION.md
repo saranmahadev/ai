@@ -98,7 +98,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Context, Memory and Long-Range Behavior
 - [x] Evaluating LLMs
 - [x] The LLM Landscape
-- [ ] LLMs in Practice
+- [x] LLMs in Practice
 
 ## RAG
 
