@@ -8,3 +8,4 @@ Topics in this section:
 * [[Debate and Adversarial Multi-Agent Setups]]: agents arguing opposite sides of a question to surface a better answer than either alone.
 * [[Role Specialization in Agent Teams]]: giving each agent in a team a distinct job, instead of running identical copies of the same prompt.
 * [[Coordination Failures and Deadlock]]: the specific ways a multi-agent system gets stuck, talks past itself, or duplicates work.
+* [[When One Agent Is Better Than Many]]: the measured costs and gains, and how to decide.
