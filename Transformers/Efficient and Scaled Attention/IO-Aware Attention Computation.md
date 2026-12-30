@@ -1,91 +1,52 @@
-[[Linear Attention Approximations|Linear attention]] changes what gets computed — trading exact softmax for an approximation. This topic changes nothing about what's computed at all. The exact same softmax attention, computed in a different order, without ever holding the full n×n score matrix in memory at once.
+On a GPU, moving numbers in and out of memory can cost more than computing with them. **FlashAttention** computes exact attention in small blocks and never writes the full table.
 
-**You need:** [[Linear Attention Approximations]], [[Sparse and Local (Windowed) Attention]].
+**You need:** [[Linear Attention Approximations]] and [[Sparse and Local (Windowed) Attention]].
 
-## The question it answers
+## The online softmax
 
-"Can exact softmax attention be made faster without approximating anything?" Yes — a large part of attention's real-world cost isn't the arithmetic itself, it's moving data between slow and fast memory. FlashAttention-style computation processes attention in small tiles that fit in fast on-chip memory, using a running ("online") version of softmax that never needs the full row of scores available at once — producing the mathematically identical result to ordinary softmax attention, just computed with far less data shuffled through slow memory.
+A softmax can be built block by block, keeping only the largest score so far, a running sum and a running output:
 
-## Intuition
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+scores, V = rng.normal(0, 5, 1000), rng.normal(size=(1000, 8))
 
-Ordinary softmax needs every score in a row before it can normalize any of them — compute the max, subtract it from everything, exponentiate, sum, divide. That seems to require holding the whole row at once. The **online softmax** trick shows this isn't actually true: process the row in small chunks, keeping a running maximum and a running sum, and correct the running total each time a new chunk reveals a larger maximum than seen so far. The correction factor exactly accounts for everything computed before — no information is lost, nothing is approximated, and the full row never needs to exist in memory simultaneously.
+e = np.exp(scores - scores.max())
+exact = e @ V / e.sum()
 
-## Definition and notation
+best, total, out = -np.inf, 0.0, np.zeros(8)
+for start in range(0, 1000, 64):                        # one block at a time
+    s = scores[start:start + 64]
+    new = max(best, s.max())
+    rescale = np.exp(best - new)                        # shrink what was accumulated
+    w = np.exp(s - new)
+    total = total * rescale + w.sum()
+    out = out * rescale + w @ V[start:start + 64]
+    best = new
 
-```text
-process keys/values in blocks. Maintain running max m, running sum l, running weighted output acc.
-for each block:
-  m_new = max(m, max(block scores))
-  correction = exp(m − m_new)                      — rescales everything computed so far
-  l = l × correction + Σ exp(block scores − m_new)
-  acc = acc × correction + Σ exp(block scores − m_new) × block values
-  m = m_new
-final output = acc / l
+print("exact, block by block:", np.allclose(out / total, exact))
 ```
 
-This is exact — not an approximation of softmax, unlike [[Linear Attention Approximations|linear attention's]] feature map. It only changes *when* each piece of the computation happens, never *what* the final answer is.
-
-## A worked example
-
-Eight keys and values, 3-dimensional, processed in blocks of 3 (so three blocks: sizes 3, 3, 2):
-
-```text
-naive (full-row) softmax output:   [0.564455, -0.043759, -0.412017]
-online (block-by-block) output:    [0.564455, -0.043759, -0.412017]
-
-match: exact, to the digit
+```output
+exact, block by block: True
 ```
-
-Processing the same 8 keys and values in three separate chunks — never holding all 8 scores at once, correcting the running totals each time a new chunk arrives — produces precisely the same output as computing the full softmax in one shot.
-
-## Bench
 
 ```bench
 id: online-softmax
-title: The same softmax, one block at a time
-fallback: Step through computing attention in blocks using the online softmax trick, and compare the running result against the naive full-row computation at the end.
+title: Block by block
+fallback: Step through blocks and watch the running maximum and sum converge to the exact softmax.
 ```
 
-**Try this**
+## Why it is faster
 
-1. Step through the blocks one at a time and watch the running max and running sum update.
-2. Compare the block-by-block result against the naive full-row result once all blocks are processed.
-3. Change the block size and confirm the final result doesn't change, only how many update steps it took.
+The blocks fit in the fast memory on the chip, and the n × n table is never stored. It does the same arithmetic as ordinary attention, gives the same answer up to rounding, and uses memory proportional to n ([Dao and others, 2022](https://arxiv.org/abs/2205.14135)). In PyTorch, `torch.nn.functional.scaled_dot_product_attention` selects such a kernel when it can.
 
-**What you should notice:** the running correction factor exactly undoes any bias from an outdated running maximum — the math guarantees the final answer never depends on how the row happened to be chopped into blocks.
+## Practise
 
-## Where it appears in AI
-
-* **It is the core idea behind FlashAttention and similar exact, memory-efficient attention implementations**, widely used in practice because they compute identical results to standard attention while running meaningfully faster on real hardware.
-* **It complements rather than replaces the other efficiency topics in this subject**: nothing stops combining IO-aware computation with [[Sparse and Local (Windowed) Attention|windowed]] or [[Multi-Query and Grouped-Query Attention|grouped-query]] attention — they address different costs (compute pattern, memory bandwidth, and cache size respectively).
-* **The online-softmax trick itself is useful anywhere a softmax needs to be computed over data too large to hold at once** — not specific to attention at all.
-
-## Common pitfalls
-
-* **Confusing this with an approximation technique.** Unlike linear attention, nothing about the final numerical result changes — this is purely about the order and locality of computation.
-* **Assuming block size affects correctness.** It doesn't — the worked example's match confirms the result is identical regardless of how the row is chunked; block size affects only performance, not the answer.
-* **Assuming this removes the need for other efficiency techniques.** It specifically targets memory-movement cost, not the fact that attention still compares every allowed pair — windowed or linear attention address that different cost.
-
-## Quick check
-
-<details><summary>1. What, if anything, does IO-aware attention computation approximate?</summary>
-Nothing — it computes the exact same softmax attention result as the naive approach, just reorganized to avoid holding the full score row in memory at once.
-</details>
-
-<details><summary>2. What role does the "correction factor" play in the online softmax algorithm?</summary>
-It rescales everything accumulated from earlier blocks whenever a new block reveals a larger maximum score, keeping the running total mathematically consistent with what a single, full-row computation would have produced.
-</details>
-
-<details><summary>3. How does IO-aware computation relate to windowed and linear attention?</summary>
-It addresses a different cost (memory movement, not compute pattern) and can be combined with either of the other two rather than replacing them.
+<details><summary>Is this an approximation?</summary>
+No. Only the order of computation changes.
 </details>
 
 ## Key terms
 
-* **Online (running) softmax:** computing softmax incrementally over blocks, using a running maximum and sum, instead of requiring the full row at once.
-* **IO-aware:** designed around minimizing data movement between slow and fast memory, not just minimizing arithmetic operations.
-* **Correction factor:** the rescaling term that keeps a running softmax computation consistent as new blocks of data arrive.
-
-## Related
-
-[[Linear Attention Approximations]] · [[Sparse and Local (Windowed) Attention]] · [[Multi-Query and Grouped-Query Attention]]
+* **IO-aware:** designed around the cost of moving data between memories.
