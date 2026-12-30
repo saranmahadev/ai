@@ -1,104 +1,115 @@
-This capstone builds a small classifier from start to finish and brings the whole subject together: scaling, feature engineering, a choice of models compared by cross-validation, and a single look at a sealed test set. The data is designed so that each earlier lesson matters: a huge-scale noise column, a pattern no straight line can find, and a label with some noise.
+A whole project on real data: the **Wisconsin Diagnostic Breast Cancer** set, 569 cases described by 30 measurements of cell nuclei, included with scikit-learn. This is a learning exercise, not a medical tool.
 
 **You need:** [[The ML Workflow]], [[Pipelines and Leakage]], [[Feature Engineering]], [[Scaling and Normalisation]] and [[Random Forests]].
 
-## The question it answers
+## 1. Frame
 
-"Do the pieces really add up?" Each choice (scale or not, engineer a feature or not, which model) changes the score by many points, and only honest cross-validation tells you which choices help.
+Predict whether a tumour is malignant. A missed cancer is far worse than a false alarm, so: **catch at least 98% of malignant cases**, then keep false alarms low.
 
-## The problem
+## 2. Look, then lock the test set away
 
-Four hundred training rows and 200 sealed test rows, four features:
+```python
+import numpy as np
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split, StratifiedKFold, cross_val_predict, cross_val_score
 
-```text
-x₁, x₂    two informative features: the class is "outside a circle" (x₁² + x₂² > 1.4), with 10% of labels flipped
-x₃        pure noise, multiplied by 1000 (a huge scale)
-x₄        a weak signal (its mean shifts slightly with the label)
+data = load_breast_cancer()
+X, y = data.data, (data.target == 0).astype(int)
+print(X.shape, "malignant:", y.sum(), f"({y.mean():.0%})")
+print("missing values:", int(np.isnan(X).sum()))
+print("feature scales from", float(X.max(axis=0).min().round(2)), "to", float(X.max(axis=0).max().round()))
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.25, stratify=y, random_state=0)
 ```
 
-Every model is scored by 5-fold cross-validation on the training rows. Any preprocessing is refitted inside each fold.
-
-## The results
-
-Cross-validated accuracy (mean over folds):
-
-```text
-model                      raw features   standardised   + feature x₁²+x₂²   + drop x₃ too
-logistic regression           43.3%          59.7%            86.0%              84.7%
-7 nearest neighbours          46.5%          80.7%            83.2%              86.3%
-decision tree (depth 4)       83.0%          83.0%            88.3%              88.8%
-random forest (25 trees)      83.0%          83.0%            90.5%              90.5%
+```output
+(569, 30) malignant: 212 (37%)
+missing values: 0
+feature scales from 0.03 to 4254.0
 ```
 
-Read the table row by row:
+Scales differ enormously, so models that use distances or penalties need scaling.
 
-* **Logistic regression** is hopeless on raw features (the huge-scale column dominates, below chance) and mediocre after scaling (59.7%: a straight line cannot separate a ring), but jumps to 86.0% once given the squared-distance feature: the same lesson as [[Feature Engineering]].
-* **Nearest neighbours** depends on scaling (46.5% → 80.7%) and improves again when the noise column is dropped (86.3%).
-* **Trees and forests** ignore scale entirely (same score raw and standardised) and profit from the engineered feature (88.3%, 90.5%).
-* Differences of a couple of points are inside the fold-to-fold spread (about ±2 to ±7 points), so do not over-read them.
+## 3. Baseline and candidates
 
-## The final exam
+```python
+from sklearn.dummy import DummyClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.ensemble import RandomForestClassifier
 
-Choose by cross-validation: the random forest on standardised features plus the squared-distance feature (90.5% ± 2.1). Train it on all 400 rows and score the sealed 200 once:
-
-```text
-random forest, standardised, with x₁²+x₂²:   test accuracy 91.0%
-for comparison, logistic regression on raw features:   test accuracy 55.5%
+cv = StratifiedKFold(5, shuffle=True, random_state=0)
+models = {
+    "majority class": DummyClassifier(),
+    "kNN, unscaled": KNeighborsClassifier(),
+    "kNN, scaled": make_pipeline(StandardScaler(), KNeighborsClassifier()),
+    "random forest": RandomForestClassifier(random_state=0),
+    "logistic": make_pipeline(StandardScaler(), LogisticRegression(max_iter=5000)),
+}
+for name, m in models.items():
+    s = cross_val_score(m, Xtr, ytr, cv=cv, scoring="roc_auc")
+    print(f"{name:15} AUC {s.mean():.3f} ± {s.std():.3f}")
 ```
 
-The 91.0% agrees with the cross-validated 90.5%, which is what an honest process should give. Had the test set been used to choose among the twenty combinations above, the best of them would look better than it really is, and the agreement would have been luck.
-
-## Bench
-
-```bench
-id: end-to-end
-title: A small project, start to finish
-fallback: Choose a model and preprocessing options (standardising, adding the squared-distance feature, dropping a huge-scale column) for a four-feature classification problem, see the cross-validated accuracy on 400 training rows, and open the sealed 200-row test set once.
+```output
+majority class  AUC 0.500 ± 0.000
+kNN, unscaled   AUC 0.959 ± 0.019
+kNN, scaled     AUC 0.984 ± 0.007
+random forest   AUC 0.991 ± 0.006
+logistic        AUC 0.993 ± 0.006
 ```
 
-**Try this**
+Logistic regression is at the top and is the simplest to explain. We take it.
 
-1. Start with logistic regression and no options; then add them one at a time.
-2. Switch to the random forest and repeat.
-3. Pick the configuration you trust from cross-validation only.
-4. Open the test set once and compare its score with the cross-validated one.
+## 4. Choose the threshold, still on training data
 
-**What you should notice:** scaling rescues distance-based methods, an engineered feature rescues linear ones, trees are robust to both, and a test score close to the cross-validated one shows the process was honest.
+```python
+model = models["logistic"]
+p = cross_val_predict(model, Xtr, ytr, cv=cv, method="predict_proba")[:, 1]
+threshold = max(t for t in np.arange(0.01, 0.99, 0.01) if np.mean(p[ytr == 1] >= t) >= 0.98)
+print("threshold", round(float(threshold), 2), f" recall {np.mean(p[ytr == 1] >= threshold):.3f}  false alarms {np.mean(p[ytr == 0] >= threshold):.3f}")
+```
 
-## Where it appears in AI
+```output
+threshold 0.09  recall 0.981  false alarms 0.105
+```
 
-* **Every applied tabular project** follows this pattern, at larger scale.
-* **The same comparison discipline** decides among neural network designs.
-* **Reproducible pipelines** bundle the chosen steps so serving matches training.
+## 5. Open the test set, once
 
-## Common pitfalls
+```python
+model.fit(Xtr, ytr)
+pred = model.predict_proba(Xte)[:, 1] >= threshold
+tp, fn = int(np.sum(pred & (yte == 1))), int(np.sum(~pred & (yte == 1)))
+fp = int(np.sum(pred & (yte == 0)))
+print(f"caught {tp}  missed {fn}  false alarms {fp} of {int((yte == 0).sum())}")
 
-* **Choosing among many variants using the test set.**
-* **Stopping at the first good score** without a baseline or an error analysis.
-* **Over-reading small differences** between models.
-* **Leaving a step outside the pipeline,** which invites leakage.
+positives = int((yte == 1).sum())
+print("recall", round(tp / positives, 3), " bootstrap resamples all equal:", bool(pred[yte == 1].all()))
+if fn == 0:
+    print(f"95% lower bound on true recall: {0.05 ** (1 / positives):.3f}")
+```
 
-## Quick check
+```output
+caught 53  missed 0  false alarms 12 of 90
+recall 1.0  bootstrap resamples all equal: True
+95% lower bound on true recall: 0.945
+```
 
-<details><summary>1. Why is the raw-features logistic regression below chance?</summary>
-The huge-scale noise column dominates the gradient updates, so the model fits noise instead of the real signal.
-</details>
+## 6. Report honestly
 
-<details><summary>2. Why do trees not need standardised features?</summary>
-They only compare each feature with thresholds, so scale does not matter.
-</details>
+A perfect score on 53 malignant cases does not mean the model never misses. Resampling cannot show this, since every resample is perfect too. The direct argument does: a model whose true recall were 94.5% would still catch all 53 about one time in twenty. So the data **cannot show** that recall is at least 98%. The data come from one hospital, measured one way; nothing here shows it works elsewhere. Before any real use it would need much more data, testing at other sites, calibration, a clinician's review and monitoring.
 
-<details><summary>3. How many times may you score the test set while choosing a model?</summary>
-Zero: choose with cross-validation and open the test set once at the end.
+## Your turn
+
+Try boosted trees. Remove correlated features. Examine the missed cases. Make a calibration table.
+
+## Practise
+
+<details><summary>You see the test result, dislike it and change the threshold. What has happened?</summary>
+The test set has become validation data; its score is no longer unbiased.
 </details>
 
 ## Key terms
 
-* **Capstone:** a project that combines the lessons of a whole subject.
-* **Sealed test set:** data kept unseen until the final score.
-* **Engineered feature:** a new input built from existing ones.
-* **Honest estimate:** a score not influenced by decisions made on the test data.
-
-## Related
-
-[[The ML Workflow]] · [[Pipelines and Leakage]] · [[Feature Engineering]] · [[Random Forests]] · [[Cross-Validation]]
+* **Model selection:** choosing among candidates without touching the test set.
