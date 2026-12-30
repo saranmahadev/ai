@@ -8,3 +8,4 @@ Topics in this section:
 * [[Capability Evaluation vs. Safety Evaluation]]: two different questions — can it, and should it — that need different tests.
 * [[Leaderboards and Their Limits]]: what a ranked list of model scores does and doesn't tell you.
 * [[Adversarial and Jailbreak Evaluation]]: testing a model against inputs specifically designed to break its guardrails.
+* [[Building Your Own Eval Set]]: turning your task into cases you can rerun after every change.

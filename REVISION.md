@@ -96,7 +96,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Instruction Tuning and Alignment
 - [x] Reasoning
 - [x] Context, Memory and Long-Range Behavior
-- [ ] Evaluating LLMs
+- [x] Evaluating LLMs
 - [ ] The LLM Landscape
 - [ ] LLMs in Practice
 
