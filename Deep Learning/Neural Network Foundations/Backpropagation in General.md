@@ -101,6 +101,69 @@ This is a complete deep-learning system: data, model, loss, gradient, optimiser 
 
 A wrong gradient rarely crashes: the network just learns badly. Nudging one weight by a tiny amount and watching the loss gives the same number without using any of the backward code: here both give 0.024136. Check a few weights in every layer whenever you write gradients by hand.
 
+![Activations flow forward from the input through each layer to the loss. Deltas flow backward from the loss, and each layer's weight gradient combines the activation coming in with the delta going out.](_figures/backprop-flow.svg)
+
+## Follow the shapes
+
+The surest way to read or debug these three rules is to write down every shape. Here a batch of 4 points goes through layers of width 5, 3 and 2.
+
+```python
+net = init([2, 5, 3, 2])
+X, y = spirals(4)
+hs = forward(net, X)
+print("forward :", "  ->  ".join(str(h.shape) for h in hs))
+delta = (np.exp(hs[-1]) / np.exp(hs[-1]).sum(1, keepdims=True) - np.eye(2)[y]) / len(y)
+for i in range(len(net) - 1, -1, -1):
+    W = net[i][0]
+    print(f"layer {i + 1}: delta {delta.shape}   W {W.shape}   gradient {(hs[i].T @ delta).shape}")
+    if i:
+        delta = (delta @ W.T) * (hs[i] > 0)
+```
+
+```output
+forward : (4, 2)  ->  (4, 5)  ->  (4, 3)  ->  (4, 2)
+layer 3: delta (4, 2)   W (3, 2)   gradient (3, 2)
+layer 2: delta (4, 3)   W (5, 3)   gradient (5, 3)
+layer 1: delta (4, 5)   W (2, 5)   gradient (2, 5)
+```
+
+Each delta has one row per example and one column per unit of its layer. Each weight gradient has exactly the shape of its weight. If either fails, a transpose is in the wrong place. For the same calculation with actual numbers, small enough to do on paper, see [[Backpropagation by Hand]].
+
+## A bug that does not crash
+
+The delta for an earlier layer must use the weights that produced the forward pass. It is tempting to update each layer as soon as its gradient is known.
+
+```python
+net = init([2, 5, 3, 2])
+X, y = spirals(20)
+right = loss_and_grads(net, X, y)[1]
+
+def buggy(net, X, y, rate=0.5):                 # updates each W before using it to go further back
+    net = [[W.copy(), b.copy()] for W, b in net]
+    hs = forward(net, X)
+    e = np.exp(hs[-1])
+    delta = (e / e.sum(1, keepdims=True) - np.eye(2)[y]) / len(y)
+    used = []
+    for i in range(len(net) - 1, -1, -1):
+        W, b = net[i]
+        used.append(hs[i].T @ delta)
+        W -= rate * used[-1]
+        if i:
+            delta = (delta @ W.T) * (hs[i] > 0)
+    return used[::-1]
+
+for i, (good, bad) in enumerate(zip(right, buggy(net, X, y)), 1):
+    print(f"layer {i}: largest error in the gradient {np.abs(good[0] - bad).max():.4f}")
+```
+
+```output
+layer 1: largest error in the gradient 0.0050
+layer 2: largest error in the gradient 0.0018
+layer 3: largest error in the gradient 0.0000
+```
+
+The last layer is right, because its gradient was computed before anything changed. Every earlier layer is slightly wrong. Training may still make progress, which is why only a gradient check finds it. Compute all gradients first, then update.
+
 ## Memory
 
 The backward pass needs every layer's outputs, so training memory grows with depth and batch size. Frameworks record the operations and derive this automatically ([[Automatic Differentiation]]).
