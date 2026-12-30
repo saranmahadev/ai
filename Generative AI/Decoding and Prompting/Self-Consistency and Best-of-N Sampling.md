@@ -2,6 +2,10 @@ Sample **several** answers, then vote or pick the best. It trades computation fo
 
 **You need:** [[Temperature and Nucleus (Top-p) Sampling]].
 
+## Why voting can help
+
+Mistakes are often scattered across many wrong answers, while correct reasoning arrives at the same one. Counting answers lets agreement stand in for a checker.
+
 ## Majority voting
 
 If each independent attempt is right with probability p and wrong answers split between two others:
@@ -33,6 +37,10 @@ id: self-consistency-vote
 title: Take a vote
 fallback: Change the accuracy of one attempt and the number of samples.
 ```
+
+## Reading the three rows
+
+At 0.6, voting climbs to 0.97. At 0.4 it still climbs, because 0.4 beats each wrong answer's 0.3. At 0.3 the right answer is the **least** common (0.35 each for the others), and voting drives it down to 0.23. You cannot tell which case you are in from the votes alone, so check on questions with known answers.
 
 ## Best-of-N
 

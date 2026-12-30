@@ -4,11 +4,19 @@ Words cannot say exactly where things go. **ControlNet** adds a second input, su
 
 ![A trainable copy reads the control image and adds its output to the frozen model through layers that start at zero.](_figures/controlnet.svg)
 
+## Why not just retrain
+
+Training the whole model on edge-map pairs, which are far fewer than the original data, risks losing what it already draws well. Keeping the original frozen protects that knowledge, and the copy starts from a network that already understands images.
+
 ## The design
 
 1. **Freeze** the original model, so its knowledge is kept.
 2. Make a **trainable copy** of its encoder, which also reads the control image.
 3. Join the copy to the original through layers **initialised to zero**.
+
+## Reading the two lines
+
+A layer of zeros outputs nothing, so the combined model starts out identical to the original. It can still learn, because the gradient of a zero layer's **weights** depends on its input, which is not zero: here 0.148. Once the weights move, the control begins to have an effect.
 
 ## Why start at zero
 

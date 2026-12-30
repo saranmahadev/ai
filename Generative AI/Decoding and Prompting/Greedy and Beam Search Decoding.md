@@ -2,6 +2,10 @@ A language model gives probabilities for the next token. **Decoding** is the rul
 
 **You need:** [[Decoder-Only Architectures]] and [[Softmax and Cross-Entropy in Practice]].
 
+## Why the choice is hard
+
+The probability of a sentence is the product of the probabilities of its words, each given those before. The best sentence need not start with the best word, and there are far too many sentences to check them all.
+
 ## Greedy: take the best each time
 
 ```python
@@ -67,6 +71,10 @@ id: decode-greedy-beam
 title: Two search rules
 fallback: Change the beam width and compare the sequences found.
 ```
+
+## Reading the three results
+
+Greedy reaches 0.072. Keeping two candidates already finds 0.342, nearly five times more probable, and a third adds nothing here. Beam search is still a shortcut: a sentence whose opening falls outside the kept few is never seen. Wider beams cost more and, in open-ended text, tend to find blander sentences.
 
 ## Where each fits
 

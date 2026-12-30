@@ -2,6 +2,10 @@ When output must be valid JSON, a date or one of a few labels, do not hope. **Bl
 
 **You need:** [[Greedy and Beam Search Decoding]].
 
+## How it works
+
+At each step the model produces probabilities as usual. The program works out which pieces could legally come next, sets every other probability to zero and renormalises. The model still chooses, but only among valid options.
+
 ## Masking by a grammar
 
 A tiny format: `{"ok": true}` or `{"ok": false}`. At each step only the legal next pieces are allowed:
@@ -30,6 +34,10 @@ constrained: { "ok" : true }
 ```
 
 The constrained output is valid **every time**, because invalid tokens have probability zero.
+
+## Reading the two outputs
+
+Left free, the model adds "Sure!" and never produces parseable output. Constrained, it emits the brace, the key, the colon and a value in order. Masking cannot make a model that wanted to chat into one that knows the answer: it only removes the chat.
 
 ## What it cannot do
 

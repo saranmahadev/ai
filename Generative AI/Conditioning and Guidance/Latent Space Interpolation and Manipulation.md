@@ -2,6 +2,10 @@ Generators turn a vector into an output. Moving smoothly between two vectors mor
 
 **You need:** [[Variational Autoencoders]].
 
+## Why high dimensions are odd
+
+A random point with thousands of independent Gaussian coordinates almost always lies close to a sphere of radius √d. Two random points are nearly at right angles, so halfway along the straight line between them is well inside that sphere.
+
 ## Straight lines go through unlikely places
 
 Random Gaussian vectors in many dimensions all have nearly the same length. The midpoint of a straight line is shorter, a place the model rarely saw:
@@ -36,6 +40,10 @@ id: latent-interpolation
 title: Two paths
 fallback: Slide between two points along a straight line and along a curve and compare their lengths.
 ```
+
+## Reading the lengths
+
+The ends have length about 64. The straight midpoint is 45.2, which is 64/√2, as expected for two perpendicular vectors. The spherical midpoint stays at 64.1. In images, the straight version often looks washed out or average; the spherical one looks like a plausible picture.
 
 ## Directions with meaning
 

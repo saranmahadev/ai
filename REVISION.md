@@ -166,3 +166,5 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] LLMs: Evaluating LLMs
 - [x] LLMs: The LLM Landscape
 - [x] LLMs: LLMs in Practice
+- [x] Generative AI: Decoding and Prompting
+- [x] Generative AI: Conditioning and Guidance

@@ -2,6 +2,10 @@ Sampling picks the next token at random, in proportion to its probability. **Tem
 
 **You need:** [[Greedy and Beam Search Decoding]] and [[Softmax and Cross-Entropy in Practice]].
 
+## Why sample at all
+
+Always taking the top token gives one answer per prompt and often circles back on itself. Drawing according to the probabilities gives variety, at the risk of occasionally drawing something poor.
+
 ## Temperature
 
 Divide the logits by T before the softmax:
@@ -58,6 +62,10 @@ id: temp-topp-sampling
 title: Shape the distribution
 fallback: Change temperature and top-p and see which tokens remain.
 ```
+
+## Reading both tables
+
+Temperature does not change the **order** of the words, only how far apart their shares are: "mat" holds 0.98 at T = 0.2 and 0.35 at T = 2. Top-p then removes the tail. At T = 2 the set grows to include "roof", because more words are needed to make up 0.9. "Piano" and "moon" are never chosen under this cut, although temperature alone would give them a chance.
 
 ## Choosing
 

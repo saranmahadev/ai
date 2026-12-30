@@ -19,6 +19,10 @@ Reasoning first
   Work step by step, then give the answer on the last line.
 ```
 
+## Reading the three prompts
+
+The first states the task and leaves the answer's form open: the model may reply "Negative.", "The review is negative" or a paragraph. The second shows the exact form, so the next line is almost certainly one word. The third asks for working **before** the answer, which matters: an answer written first cannot be changed by reasoning written after it.
+
 ## When examples help
 
 They show the **format** and edge cases better than description. Choose examples that are varied and correct, balance the labels, and remember that the model may copy their length, style or even their answers.

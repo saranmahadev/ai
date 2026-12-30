@@ -2,6 +2,10 @@ A prompt that looks better on three examples may not be. Test prompts like code:
 
 **You need:** [[Prompt Design in Practice]].
 
+## Why intuition fails here
+
+Each case is a coin flip weighted by the prompt's true success rate. With few flips, luck outweighs a ten-point difference.
+
 ## How much can a small test tell you?
 
 Suppose prompt A truly succeeds 80% of the time and prompt B 70%:
@@ -40,6 +44,10 @@ difference +0.05, 95% range -0.08 to +0.18
 ```
 
 Here the observed difference is positive, but the range includes zero: on this evidence you cannot say which prompt is better.
+
+## Reading the two results
+
+With 10 cases the better prompt comes out ahead only 60% of the time, so 40% of such tests would keep the worse one or see a tie. With 500 it is almost certain. In the paired comparison, the range from −0.08 to +0.18 says the data are consistent with a small loss as well as a solid gain: collect more cases before switching.
 
 ## A working method
 

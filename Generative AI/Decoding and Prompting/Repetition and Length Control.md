@@ -33,6 +33,10 @@ title: Penalise repeats
 fallback: Change the penalty and the length bonus and watch the output change.
 ```
 
+## Why loops happen
+
+Once a phrase has appeared twice, the context itself suggests it will appear again, and choosing the most likely token strengthens the pattern with every step. The penalty breaks the cycle by making used tokens less attractive.
+
 ## The tools
 
 * **Repetition, frequency and presence penalties** lower the scores of tokens already used ([Keskar and others, 2019](https://arxiv.org/abs/1909.05858)). Too strong, and the model cannot repeat what it must, such as a name or a bracket.
@@ -40,6 +44,10 @@ fallback: Change the penalty and the length bonus and watch the output change.
 * **Maximum length** is a hard cut, which can stop mid-sentence.
 
 Asking for a length in the prompt ("in three bullet points") usually works better than cutting.
+
+## Reading the two lines
+
+Without a penalty the output is "very" repeated until the limit. With 1.5 it escapes and finishes, though "i am very very happy" still appears: a penalty reduces repetition and does not forbid it. Raise it too far and the model avoids ordinary words such as "the", and the text turns strange.
 
 ## Practise
 

@@ -25,6 +25,10 @@ English:
 
 Nothing was trained. The pattern is in the context, and attention can use it.
 
+## Why this was surprising
+
+Learning a task used to mean changing weights with many examples. Here two examples in the input are enough, and the change lasts only as long as the text is there.
+
 ## One mechanism: copying patterns
 
 Some attention heads learn to find the previous occurrence of the current token and copy what followed it (**induction heads**). In miniature:
@@ -45,6 +49,10 @@ Dursley
 ```
 
 [Olsson and others (2022)](https://arxiv.org/abs/2209.11895) linked such heads to much of in-context learning in small models. Large models do more than copy, and how much is still studied.
+
+## Reading the copy example
+
+The last token seen was "Mr" followed earlier by "Dursley", so the pattern predicts "Dursley". A head doing this needs no knowledge of names: it works for any repeated sequence, including nonsense. The French–English list needs more than copying, since "cat" never appears: the mapping comes from pretraining, and the examples only say **which** mapping is wanted.
 
 ## What it depends on
 

@@ -22,6 +22,10 @@ title: Past the condition
 fallback: Change the guidance value and see where the combined direction points.
 ```
 
+## The picture to hold
+
+The model makes two predictions: where to go with no instruction, and where to go with the prompt. The difference between them is "what the prompt changes". Guidance adds several times that difference.
+
 ## What it does to the samples
 
 Two classes of 2D data; the wanted one has two clusters. Sampling with exact scores:
@@ -76,6 +80,10 @@ Read the rows:
 * **Larger g** pushes samples away from the other class, **past** where the real data is, and **narrows** their variety.
 
 That is the trade between following the prompt and diversity. Image generators expose it as "guidance scale"; very high values give over-saturated, samey pictures.
+
+## Why the mean moves
+
+At g = 0 only 63% of samples land in the wanted class, the share that class has in the data. At g = 1 all do, with the data's own mean (about 1.9) and spread (0.49). Beyond that, the mean keeps moving to 2.63 while the spread shrinks to 0.23: the samples are no longer more correct, only more extreme and more alike. Choose the scale by looking at both fidelity to the prompt and variety.
 
 ## Cost
 

@@ -2,6 +2,10 @@ How does a sentence reach the pixels? In many generators, image positions **atte
 
 **You need:** [[Encoder-Decoder Architectures as a Pattern]].
 
+## Why attention fits
+
+A prompt is a sequence of any length, and different parts of a picture need different words. Attention lets every position pull the information it needs from however many words there are.
+
 ## Queries from the image, keys and values from the text
 
 ```python
@@ -24,6 +28,10 @@ background          a 0.53  red 0.24  ball 0.24
 ```
 
 Each position takes information mostly from the words relevant to it. In a real model the queries, keys and values are learned, and this repeats in many layers at every denoising step.
+
+## Reading the three rows
+
+The centre of the ball draws equally on "red" and "ball", the rim mostly on "ball", the background mostly on "a". The weights in each row sum to 1, so a position must attend to **something**, even if no word is about it, which is why filler words often soak up the background.
 
 ## Attention maps as a handle
 

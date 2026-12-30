@@ -2,6 +2,10 @@ A [[Diffusion Models|diffusion model]] generates anything from its training data
 
 **You need:** [[Diffusion Models]].
 
+## The intuition
+
+Picture the data as hills of probability. The score points uphill, so repeatedly stepping along it from noise leads to plausible images. A classifier adds a second slope, uphill towards "looks like a cat". Following the sum finds images that are both.
+
 ## The score view
 
 A diffusion model learns, for noisy data x, the **score** ∇ₓ log p(x): the direction towards more probable data. We want samples given a class y. By Bayes' theorem,
@@ -55,6 +59,10 @@ id: classifier-guidance
 title: Push towards a class
 fallback: Change the guidance scale and watch a sample's path bend towards the chosen class.
 ```
+
+## Reading the two lines
+
+The two vectors agree, which is Bayes' theorem holding numerically: model score plus classifier gradient equals the class-conditional score. With scale 1 nothing is approximated here. Scales above 1 no longer correspond to the true conditional distribution; they sample a sharpened version that favours what the classifier is most sure of.
 
 ## The catch
 
