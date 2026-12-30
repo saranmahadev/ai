@@ -1,93 +1,76 @@
-Statistical tests are easy to misuse. Running many tests and reporting the winners, trying analyses until one works (**p-hacking**), and stopping an experiment when it looks good all produce "significant" findings that are really chance. Knowing the traps is what keeps evaluations honest.
+Most false findings come not from arithmetic but from how the analysis was run: many tries, peeking, and choosing after seeing.
 
 **You need:** [[Hypothesis Testing and P-values]] and [[Independence]].
 
-## The question it answers
+## Many tests
 
-"How do I avoid fooling myself?" With enough tries, luck will always produce something that looks like a discovery.
+With α = 0.05 and 20 tests of nothing, the chance of at least one "finding" is 1 − 0.95²⁰.
 
-## Multiple comparisons
-
-A 5% significance level means a true-null test has a 5% chance of a false alarm. Run `m` independent tests where nothing is going on:
-
-```text
-P(at least one false positive) = 1 − (1 − 0.05)ᵐ
-m = 1:   5.0%        m = 10:  40.1%        m = 20:  64.2%        m = 100:  99.4%
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+p = rng.random((20_000, 20))                 # p-values are uniform when the null is true
+print(round(float(np.mean((p < 0.05).any(axis=1))), 3), round(1 - 0.95 ** 20, 3))
+print("Bonferroni", round(float(np.mean((p < 0.05 / 20).any(axis=1))), 3))
 ```
 
-Test 20 jelly-bean colours for a link to acne and you should expect about one "significant" colour by chance alone. A simple fix is the **Bonferroni correction**: require `p < α / m` for each test (0.05 / 20 = 0.0025).
-
-## Other common traps
-
-* **p-hacking:** trying different variables, subgroups, exclusions or cut-offs until p < 0.05 and reporting only that.
-* **Peeking:** checking results repeatedly and stopping as soon as p dips below 0.05 inflates false positives.
-* **Base-rate neglect:** if few hypotheses are true, most "significant" findings are false (the same logic as [[Bayes Theorem]]).
-* **Confusing absence of evidence with evidence of absence:** a non-significant result on small data may just mean low **power**, the chance of detecting a real effect.
-* **Using the test set repeatedly** while tuning a model: it stops being independent data.
-
-## A worked example
-
-You compare a new model with the old one on 20 different data slices, testing each at `α = 0.05`. Suppose the models are actually identical.
-
-```text
-expected false positives = 20 × 0.05 = 1
-P(at least one "significant" slice) = 1 − 0.95²⁰ = 0.642
+```output
+0.641 0.642
+Bonferroni 0.05
 ```
 
-If you report only the slice where the new model "wins significantly", you have a 64% chance of a fake headline. With the Bonferroni threshold `0.0025`, the chance of a false positive across all 20 drops to about `1 − 0.9975²⁰ ≈ 4.9%`.
+**Bonferroni** divides α by the number of tests. It is strict. **Benjamini–Hochberg** (1995) instead controls the expected share of false findings among those you declare: sort the p-values and accept up to the largest one below its rank × α/m.
 
-## Bench
+```python
+def benjamini_hochberg(p, alpha=0.05):
+    order = np.argsort(p)
+    ok = np.nonzero(p[order] <= alpha * np.arange(1, len(p) + 1) / len(p))[0]
+    return 0 if len(ok) == 0 else int(ok[-1] + 1)
 
-```bench
-id: jelly-bean
-title: Twenty tests on pure noise
-fallback: Choose how many tests to run on random data with no real effect; the bench draws p-values, marks those below 0.05, and shows how often at least one appears over many repetitions, with and without the Bonferroni correction.
+p = np.array([0.001, 0.008, 0.012, 0.022, 0.21, 0.34, 0.48, 0.62, 0.74, 0.91])
+print("below 0.05:", int((p < 0.05).sum()), " Bonferroni:", int((p < 0.005).sum()), " BH:", benjamini_hochberg(p))
 ```
 
-**Try this**
+```output
+below 0.05: 4  Bonferroni: 1  BH: 3
+```
 
-1. Run 20 tests. How many "discoveries" appear?
-2. Run it several times and see how often at least one shows up.
-3. Turn on Bonferroni and repeat.
-4. Increase the number of tests to 100.
+## Peeking
 
-**What you should notice:** with many tests, false positives are practically guaranteed, and a stricter threshold restores control.
+Testing after every batch and stopping at the first "significant" result.
 
-## Where it appears in AI
+```python
+a = rng.binomial(100, 0.5, size=(10_000, 20)).cumsum(axis=1)
+b = rng.binomial(100, 0.5, size=(10_000, 20)).cumsum(axis=1)     # no real difference
+n = 100 * np.arange(1, 21)
+pool = (a + b) / (2 * n)
+z = (b - a) / n / np.sqrt(2 * pool * (1 - pool) / n)
+print("test once at the end", round(float(np.mean(np.abs(z[:, -1]) > 1.96)), 3))
+print("peek 20 times       ", round(float(np.mean((np.abs(z) > 1.96).any(axis=1))), 3))
+```
 
-* **Benchmark chasing:** picking the best of many runs or seeds.
-* **Hyperparameter search** on a fixed validation set.
-* **Subgroup analyses** in fairness audits.
-* **Leaderboards:** repeated submissions overfit to the test set.
+```output
+test once at the end 0.05
+peek 20 times        0.256
+```
 
-## Common pitfalls
+Fix the sample size in advance, or use a **sequential** method designed for repeated looks.
 
-* **Reporting only significant results.**
-* **Not counting the tests you tried.**
-* **Peeking and stopping early.**
-* **Ignoring power** on small samples.
+## Choosing afterwards
 
-## Quick check
+Trying several metrics, subgroups or exclusions and reporting the one that worked is **p-hacking**. So is inventing the hypothesis after seeing the data. Write the plan down first and report everything you tried.
 
-<details><summary>1. Ten independent null tests at α = 0.05. Chance of at least one false positive?</summary>
-1 − 0.95¹⁰ ≈ 40%.
-</details>
+## The same traps in model work
 
-<details><summary>2. What is the Bonferroni threshold for 5 tests at α = 0.05?</summary>
-0.01.
-</details>
+Tuning on the test set, reporting the best of many random seeds, and picking the benchmark where your model wins.
 
-<details><summary>3. What is p-hacking?</summary>
-Trying analyses until a significant result appears, then reporting it.
+## Practise
+
+<details><summary>One of 40 features correlates with churn at p = 0.02. Impressed?</summary>
+No. About two would be expected by chance.
 </details>
 
 ## Key terms
 
-* **Multiple comparisons problem:** false positives multiplying with the number of tests.
-* **Bonferroni correction:** dividing α by the number of tests.
-* **p-hacking:** analysing until a result is significant.
-* **Power:** the chance of detecting a real effect.
-
-## Related
-
-[[Hypothesis Testing and P-values]] · [[Independence]] · [[Bayes Theorem]] · [[Generalization]] · [[Overfitting in Statistics]]
+* **False discovery rate:** the expected share of declared findings that are false.
+* **p-hacking:** searching analyses until one is significant.

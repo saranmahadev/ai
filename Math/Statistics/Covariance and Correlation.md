@@ -1,89 +1,78 @@
-**Covariance** measures whether two variables tend to be above or below their means *together*. **Correlation** rescales it to a number between −1 and 1 that does not depend on units: +1 is a perfect rising line, −1 a perfect falling line, and 0 means no *linear* relationship.
+**Covariance** says whether two quantities rise together. **Correlation** rescales it to lie between −1 and 1, so that it can be compared.
 
 **You need:** [[Describing Data]], [[Variance and Standard Deviation]] and [[Dot Product]].
 
-## The question it answers
+## Definitions
 
-"Do these two quantities rise and fall together, and how strongly?" Feature selection, portfolio design and PCA all start from this question.
+$$\mathrm{cov}(x,y) = \frac1{n-1}\sum_i (x_i-\bar x)(y_i-\bar y), \qquad r = \frac{\mathrm{cov}(x,y)}{s_x s_y}$$
 
-## Intuition: do the deviations agree in sign?
+r is the cosine of the angle between the two centred data vectors, which is why it cannot leave the range −1 to 1.
 
-For each pair `(x, y)`, look at how far each is from its own mean. If both are usually above or both below, the products of the deviations are mostly positive: positive covariance. If one is up when the other is down, negative.
+```python
+import numpy as np
 
-```text
-cov(X, Y) = Σ (xᵢ − x̄)(yᵢ − ȳ) / (n − 1)
-r         = cov(X, Y) / (sₓ · s_y)              always between −1 and 1
+def tickets(n=400, seed=7, randomised=True):
+    rng = np.random.default_rng(seed)
+    hard = rng.random(n) < 0.3
+    chance_new = 0.5 if randomised else np.where(hard, 0.2, 0.8)
+    new = rng.random(n) < chance_new
+    minutes = np.exp(rng.normal(np.log(20) + 0.7 * hard - 0.15 * new, 0.5))
+    solved = rng.random(n) < 0.70 - 0.25 * hard + 0.05 * new
+    return hard, new, minutes, solved
+
+hard, new, minutes, solved = tickets()
+h, t = hard.astype(float), np.log(minutes)
+a, b = h - h.mean(), t - t.mean()
+print(round(float(a @ b / np.linalg.norm(a) / np.linalg.norm(b)), 3), round(float(np.corrcoef(h, t)[0, 1]), 3))
+print(round(float(np.corrcoef(h, solved)[0, 1]), 3))
 ```
 
-Covariance has awkward units (units of X times units of Y), so it is hard to compare. Dividing by both standard deviations gives the unit-free correlation `r`. (Notice the resemblance to [[Cosine Similarity]]: `r` is the cosine of the angle between the centred data vectors.)
-
-## A worked example
-
-```text
-x = (1, 2, 3, 4, 5)      ȳ = 4, x̄ = 3      y = (2, 4, 5, 4, 5)
-deviations x: −2 −1  0  1  2        deviations y: −2  0  1  0  1
-products:      4   0  0  0  2        sum = 6
-cov = 6 / 4 = 1.5
-var x = 10 / 4 = 2.5       var y = 6 / 4 = 1.5
-r = 1.5 / √(2.5 × 1.5) = 1.5 / 1.936 = 0.775
+```output
+0.525 0.525
+-0.199
 ```
-
-The covariance matrix collects them: `[[2.5, 1.5], [1.5, 1.5]]`. That symmetric matrix is the input to PCA (see [[SVD and PCA]]).
-
-**Limits of `r`:** it measures only *linear* association. A perfect U-shaped relation (like `y = x²` on symmetric data) can have `r = 0`. One outlier can swing it, and it says nothing about causation (see [[Correlation vs Causation]]).
-
-## Bench
 
 ```bench
 id: correlation-slider
 title: What does r look like?
-fallback: Choose a data pattern (rising line, falling line, U-shaped curve, two clusters) or set a target correlation; the scatter plot and the correlation coefficient update, and an outlier control shows how one point changes r.
+fallback: Change the correlation and see how the cloud of points tightens or loosens.
 ```
 
-**Try this**
+## What r misses
 
-1. Set r to +0.9, 0, then −0.9 and see the cloud change.
-2. Choose the U-shaped pattern and read r.
-3. Add an outlier to a tight cloud.
-4. Find two very different plots with the same r.
+It measures **straight-line** association only.
 
-**What you should notice:** r captures only straight-line association, a curved pattern can give zero, and one outlier can change it a lot.
+```python
+x = np.linspace(-3, 3, 101)
+print(round(float(np.corrcoef(x, x ** 2)[0, 1]), 3))
+print(round(float(np.corrcoef(x, np.exp(3 * x))[0, 1]), 3))
+```
 
-## Where it appears in AI
+```output
+-0.0
+0.543
+```
 
-* **Feature selection:** drop redundant, highly correlated features.
-* **PCA and covariance matrices** in dimensionality reduction (see [[SVD and PCA]]).
-* **Model diagnostics:** correlation between predictions and truth.
-* **Gaussian models** are defined by means and covariances.
+A perfect curve can score zero or well below one. **Spearman's** correlation, computed on ranks, measures any steadily rising or falling relationship.
 
-## Common pitfalls
+```python
+rank = lambda v: np.argsort(np.argsort(v))
+print(round(float(np.corrcoef(rank(x), rank(np.exp(3 * x)))[0, 1]), 3))
+```
 
-* **Reading r = 0 as "unrelated".**
-* **Trusting r from a few points or with outliers.**
-* **Comparing raw covariances** across differently scaled variables.
-* **Assuming a high r implies causation.**
+```output
+1.0
+```
 
-## Quick check
+One outlier can also create or destroy a correlation, and r says nothing about the size of the slope.
 
-<details><summary>1. Can correlation be 1.5?</summary>
-No: it always lies between −1 and 1.
-</details>
+## Practise
 
-<details><summary>2. If y = −2x exactly, what is r?</summary>
-−1.
-</details>
-
-<details><summary>3. Why divide covariance by both standard deviations?</summary>
-To remove units and get a value between −1 and 1.
+<details><summary>Does changing minutes to seconds change r?</summary>
+No. It changes the covariance, not the correlation.
 </details>
 
 ## Key terms
 
-* **Covariance:** the average product of the two variables' deviations.
-* **Correlation coefficient (r):** covariance scaled to −1 to 1.
-* **Covariance matrix:** a table of all pairwise covariances.
-* **Linear association:** a straight-line relationship.
-
-## Related
-
-[[Variance and Standard Deviation]] · [[Cosine Similarity]] · [[Correlation vs Causation]] · [[Joint and Marginal Distributions]] · [[SVD and PCA]]
+* **Correlation coefficient:** standardised covariance.
+* **Spearman correlation:** correlation of ranks.

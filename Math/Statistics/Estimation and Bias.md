@@ -1,100 +1,68 @@
-An **estimator** is a recipe for guessing an unknown quantity from data, such as using the sample mean to estimate the population mean. A good estimator is right on average (**unbiased**) and does not vary much from sample to sample (**low variance**). The two goals can pull against each other.
+An **estimator** is a rule that turns data into a guess about an unknown quantity. It is itself random, so we judge it by how its guesses are spread around the truth.
 
 **You need:** [[Sampling and Bias]], [[Expectation]] and [[Variance and Standard Deviation]].
 
-## The question it answers
+## Bias and variance
 
-"How do I turn data into a good guess, and how do I judge the guess?" A model's parameters are estimates, so the same questions apply to training.
+* **Bias:** average guess minus the truth.
+* **Variance:** how much guesses differ between samples.
 
-## Intuition: repeated shots at a target
+The mean squared error splits exactly. Write m for the average guess:
 
-Imagine drawing many samples and computing the estimator on each. The results form a cloud. Its **centre** relative to the truth is the **bias**; its **spread** is the **variance**.
+$$E[(\hat\theta - \theta)^2] = E[(\hat\theta - m)^2] + (m - \theta)^2 = \text{variance} + \text{bias}^2$$
 
-```text
-bias(θ̂)     = E[θ̂] − θ            (θ = the true value, θ̂ = the estimate)
-variance(θ̂) = spread of θ̂ across samples
+The cross term vanishes because the average of (guess − m) is zero.
+
+## Why divide by n − 1
+
+Deviations are measured from the sample mean, which sits closer to the data than the true mean does, so they come out too small. On average, dividing by n gives (n − 1)/n of the true variance.
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+samples = rng.normal(0, 2, size=(200_000, 5))        # true variance 4
+for ddof, name in ((0, "divide by n  "), (1, "divide by n-1"), (-1, "divide by n+1")):
+    v = samples.var(axis=1, ddof=ddof)
+    print(name, "average", round(float(v.mean()), 3), " squared error", round(float(np.mean((v - 4) ** 2)), 3))
 ```
 
-* Unbiased and low variance: shots clustered on the bullseye.
-* Biased but low variance: tight cluster, off target.
-* Unbiased but high variance: scattered around the bullseye.
-
-## The classic example: variance itself
-
-For the variance of a population, two natural recipes:
-
-```text
-divide by n:      (1/n)   Σ (xᵢ − x̄)²      biased: on average too small
-divide by n − 1:  (1/(n−1)) Σ (xᵢ − x̄)²    unbiased
+```output
+divide by n   average 3.207  squared error 5.802
+divide by n-1 average 4.009  squared error 8.083
+divide by n+1 average 2.672  squared error 5.355
 ```
 
-The `n` version is too small because the sample mean `x̄` sits closer to the data than the true mean does, so deviations from it are a bit too small. On average the divide-by-`n` version equals `(n − 1)/n` times the truth.
+The unbiased version does **not** have the smallest error. A little bias can buy a larger cut in variance.
 
-## A worked example
+## Shrinkage
 
-Take samples of size `n = 5` from a population with variance `σ² = 4`.
+The same trade, on purpose: pull an estimate from little data towards a sensible overall value.
 
-```text
-average of the divide-by-n estimates:   4 × (5 − 1)/5 = 3.2      (too low by 0.8)
-average of the divide-by-(n−1) estimates: 4                     (right on average)
+```python
+true_rate = rng.beta(20, 20, size=50_000)            # many agents' real solve rates
+solved = rng.binomial(8, true_rate)                  # only 8 tickets each
+raw = solved / 8
+shrunk = (solved + 20) / (8 + 40)
+print(round(float(np.mean((raw - true_rate) ** 2)), 4), round(float(np.mean((shrunk - true_rate) ** 2)), 4))
 ```
 
-The unbiased estimator can be a little more spread out from sample to sample. A slightly biased estimator with less variance can have a smaller overall error, since the total mean squared error is `bias² + variance`. That trade-off returns in the [[Bias, Variance and the Whole Picture]].
-
-The sample mean is unbiased for the population mean, with standard error `σ / √n`.
-
-## Bench
-
-```bench
-id: estimator-shootout
-title: Two ways to estimate a variance
-fallback: Many small samples are drawn from a population with known variance; two estimators, dividing by n and by n minus 1, are computed on each and shown as histograms with their averages compared to the truth.
+```output
+0.0304 0.005
 ```
 
-**Try this**
+Regularisation in machine learning is this idea at scale.
 
-1. With small n (say 5), compare the two averages with the true variance.
-2. Increase n and watch the gap between them shrink.
-3. Compare the spreads of the two histograms.
-4. Try n = 2.
+## Consistency
 
-**What you should notice:** dividing by n is too small on average, especially for small samples, while dividing by n − 1 is right on average.
+An estimator is **consistent** if it closes in on the truth as data grows.
 
-## Where it appears in AI
+## Practise
 
-* **Every learned parameter** is an estimate with bias and variance.
-* **Batch normalisation** uses sample means and variances.
-* **Regularisation** deliberately accepts a little bias for lower variance.
-* **Evaluation:** a metric on a test set estimates true performance.
-
-## Common pitfalls
-
-* **Using the biased variance** for small samples.
-* **Confusing unbiased with accurate.** A single estimate can still be far off.
-* **Ignoring variance** when comparing estimators.
-* **Judging an estimator from one sample.**
-
-## Quick check
-
-<details><summary>1. What is the bias of an estimator with E[θ̂] = θ?</summary>
-Zero.
-</details>
-
-<details><summary>2. With n = 10, the divide-by-n variance estimate is on average what fraction of the truth?</summary>
-9/10.
-</details>
-
-<details><summary>3. Total mean squared error equals what?</summary>
-Bias squared plus variance.
+<details><summary>A broken scale always reads exactly 2 kg high. Bias and variance?</summary>
+Bias 2 kg, variance zero.
 </details>
 
 ## Key terms
 
-* **Estimator:** a rule for estimating an unknown from data.
-* **Bias:** the average error of an estimator.
-* **Variance (of an estimator):** how much it varies between samples.
-* **Unbiased:** having zero bias.
-
-## Related
-
-[[Sampling and Bias]] · [[Expectation]] · [[Maximum Likelihood]] · [[Confidence Intervals]] · [[Bias, Variance and the Whole Picture]]
+* **Bias of an estimator:** its average error.
+* **Shrinkage:** pulling noisy estimates towards a common value.

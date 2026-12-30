@@ -1,88 +1,83 @@
-A **confidence interval** is a range built from a sample that expresses how uncertain an estimate is: "the average is 52, give or take about 2". A 95% interval is produced by a procedure that, over many repeated samples, captures the true value about 95% of the time.
+An estimate without its uncertainty is half a result. A **confidence interval** is a range computed from data by a method that captures the truth a stated share of the time.
 
 **You need:** [[Central Limit Theorem]], [[Estimation and Bias]] and [[Continuous Distributions]].
 
-## The question it answers
+## Built from the standard error
 
-"How precise is this estimate?" A model that scores 91% on 100 test examples is not the same as one scoring 91% on 100,000: the interval makes the difference visible.
+The sample mean is roughly normal around the true mean, so
 
-## Intuition: the sample mean has a bell around the truth
+$$\bar x \pm 1.96 \cdot \frac{s}{\sqrt n}$$
 
-By the central limit theorem, a sample mean `x̄` is roughly normal around the true mean `μ`, with standard error `σ / √n`. About 95% of the time `x̄` lands within `1.96` standard errors of `μ`. Turn that around: `μ` is within `1.96` standard errors of `x̄` about 95% of the time.
+is a 95% interval for large samples. For small samples use Student's t value in place of 1.96, which is wider (2.26 for 10 observations).
 
-```text
-95% confidence interval for a mean:   x̄ ± 1.96 · (s / √n)
-90%: multiplier 1.645          99%: multiplier 2.576
+```python
+import numpy as np
+
+def tickets(n=400, seed=7, randomised=True):
+    rng = np.random.default_rng(seed)
+    hard = rng.random(n) < 0.3
+    chance_new = 0.5 if randomised else np.where(hard, 0.2, 0.8)
+    new = rng.random(n) < chance_new
+    minutes = np.exp(rng.normal(np.log(20) + 0.7 * hard - 0.15 * new, 0.5))
+    solved = rng.random(n) < 0.70 - 0.25 * hard + 0.05 * new
+    return hard, new, minutes, solved
+
+hard, new, minutes, solved = tickets()
+x = np.log(minutes)
+
+def interval(v):
+    half = 1.96 * v.std(ddof=1) / np.sqrt(len(v))
+    return v.mean() - half, v.mean() + half
+
+diff = x[new].mean() - x[~new].mean()
+se = np.sqrt(x[new].var(ddof=1) / new.sum() + x[~new].var(ddof=1) / (~new).sum())
+low, high = diff - 1.96 * se, diff + 1.96 * se
+print("difference in log-minutes", round(float(diff), 3), "interval", np.round([low, high], 3))
+print("as a time ratio", np.round(np.exp([diff, low, high]), 3))
 ```
 
-(For small samples the multiplier comes from the t-distribution and is a bit larger.)
-
-## How to read it
-
-A 95% interval does **not** mean "there is a 95% chance the truth is in this particular interval". The truth is fixed; the *procedure* captures it in 95% of repeated experiments. A wider interval comes from a smaller sample, more variable data, or a higher confidence level.
-
-## A worked example
-
-A sample of `n = 100` has mean `52` and standard deviation `10`.
-
-```text
-standard error = 10 / √100 = 1
-95% interval   = 52 ± 1.96 × 1 = [50.04, 53.96]
+```output
+difference in log-minutes -0.139 interval [-0.253 -0.026]
+as a time ratio [0.87  0.777 0.974]
 ```
 
-Quadruple the data (`n = 400`): the standard error halves to `0.5` and the interval to `52 ± 0.98`. For a classifier that gets 91 of 100 right, the standard error of the accuracy is `√(0.91 × 0.09 / 100) = 0.0286`, so the 95% interval is about `0.91 ± 0.056`, roughly 85% to 97%: wide enough that two models scoring 91% and 93% are not clearly different.
+The true ratio is e^(−0.15) = 0.86.
 
-## Bench
+## What 95% means
+
+It is a property of the **method**. Repeat the study many times and about 95% of the intervals contain the truth. Any one interval either does or does not.
 
 ```bench
 id: ci-capture
 title: Do 95% of intervals capture the truth?
-fallback: The bench draws 100 confidence intervals from repeated samples of a population with a known mean; sliders set the sample size and the confidence level, and intervals that miss the true value are marked, with the observed coverage shown.
+fallback: Draw many samples and count how many of their intervals contain the true value.
 ```
 
-**Try this**
+## Proportions
 
-1. At 95%, count the intervals that miss the truth.
-2. Raise the confidence to 99%: what happens to widths and misses?
-3. Increase the sample size and watch the widths shrink.
-4. Draw a new set of 100 and see the coverage vary.
+```python
+k, n = int(solved[new].sum()), int(new.sum())
+p = k / n
+print(k, n, round(p, 3), "±", round(1.96 * (p * (1 - p) / n) ** 0.5, 3))
+```
 
-**What you should notice:** roughly the stated fraction of intervals capture the truth, more confidence means wider intervals, and more data means narrower ones.
+```output
+139 207 0.671 ± 0.064
+```
 
-## Where it appears in AI
+This simple form fails near 0 or 1 and for small n; the **Wilson** interval behaves much better.
 
-* **Error bars on accuracy** and other evaluation metrics.
-* **A/B tests:** the interval for the difference between two versions.
-* **Uncertainty in predictions** (prediction intervals) and in learned parameters.
+## Narrowing it
 
-## Common pitfalls
+Width falls like 1/√n: half the width costs four times the data.
 
-* **Misreading 95% as the probability that the truth is in this interval.**
-* **Overlapping intervals** do not by themselves prove two things are the same.
-* **Ignoring the assumptions** (independent, roughly bell-shaped means).
-* **Forgetting that small samples need wider intervals.**
+## Practise
 
-## Quick check
-
-<details><summary>1. Mean 20, standard deviation 5, n = 25. What is the 95% interval?</summary>
-SE = 1, so 20 ± 1.96: [18.04, 21.96].
-</details>
-
-<details><summary>2. What happens to the interval width if n quadruples?</summary>
-It halves.
-</details>
-
-<details><summary>3. Which is wider, a 90% or 99% interval?</summary>
-99%.
+<details><summary>An interval for a difference includes zero. Is the difference zero?</summary>
+Not shown. The data is compatible with no effect and also with the other values inside.
 </details>
 
 ## Key terms
 
-* **Confidence interval:** a range from a procedure that captures the truth a stated share of the time.
-* **Confidence level:** that share, such as 95%.
 * **Standard error:** the standard deviation of an estimate.
-* **Margin of error:** half the width of the interval.
-
-## Related
-
-[[Central Limit Theorem]] · [[Estimation and Bias]] · [[Hypothesis Testing and P-values]] · [[Measuring Performance]]
+* **Coverage:** how often the method's intervals contain the truth.

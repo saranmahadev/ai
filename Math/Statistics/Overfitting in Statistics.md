@@ -1,96 +1,59 @@
-**Overfitting** happens when a model fits the quirks and noise of its training data instead of the underlying pattern, so it does well on the data it saw and badly on new data. A flexible enough model can always drive the training error to zero; the test error tells you whether it actually learned anything.
+A model that is flexible enough can fit anything, including the noise. It then looks excellent on the data it was fitted to and fails on new data.
 
 **You need:** [[Polynomials and Quadratics]], [[Least Squares]] and [[Estimation and Bias]].
 
-## The question it answers
+## See it
 
-"Why can a model that fits my data perfectly still be useless?" Because data is signal plus noise, and a model with enough flexibility can memorise the noise as well.
+```python
+import numpy as np
+rng = np.random.default_rng(1)
+truth = lambda x: np.sin(2 * x)
+x, x_new = np.sort(rng.uniform(-2, 2, 20)), rng.uniform(-2, 2, 2000)
+y, y_new = truth(x) + rng.normal(0, 0.3, 20), truth(x_new) + rng.normal(0, 0.3, 2000)
 
-## Intuition: connecting the dots too faithfully
-
-Ten noisy points lie roughly on a smooth curve. Fit a straight line and it misses the bend (**underfitting**: too simple). Fit a degree-9 polynomial and it passes through every point exactly, wiggling wildly between them (**overfitting**: too flexible). An intermediate degree captures the trend and ignores the noise.
-
-```text
-training error   falls steadily as flexibility grows
-test error       falls at first (learning the pattern), then rises (learning the noise)
+for degree in (1, 3, 5, 9, 15):
+    fit = np.polynomial.Polynomial.fit(x, y, degree)
+    print(f"degree {degree:2}  train {np.mean((fit(x) - y) ** 2):.3f}   new {np.mean((fit(x_new) - y_new) ** 2):.3f}")
 ```
 
-The best model sits near the bottom of the test-error curve. This is the **bias–variance** trade-off in action: simple models have high bias and low variance, flexible ones the reverse (see [[Bias, Variance and the Whole Picture]]).
-
-## Detecting and preventing it
-
-* **Hold out data:** measure error on examples the model never saw (a validation or test set).
-* **Cross-validation:** rotate which part is held out, to use data efficiently.
-* **Get more data:** more points make it harder to fit noise.
-* **Reduce flexibility:** fewer parameters, simpler model.
-* **Regularise:** penalise large weights (see [[Regularization as a Constraint]]).
-* **Stop early:** halt training when validation error starts to rise.
-
-## A worked example
-
-Fit polynomials to 10 noisy points from a smooth curve (noise 0.25), and measure the average squared error on the training points and on 200 fresh points:
-
-```text
-degree 1:   training error 0.096    test error 0.113     underfit: a line misses the bend
-degree 3:   training error 0.036    test error 0.057     about right: the lowest test error
-degree 6:   training error 0.005    test error 0.183     starting to chase noise
-degree 9:   training error 0.000    test error 2.211     overfit: perfect on training, terrible on new points
+```output
+degree  1  train 0.331   new 0.524
+degree  3  train 0.050   new 0.126
+degree  5  train 0.036   new 0.103
+degree  9  train 0.032   new 0.908
+degree 15  train 0.003   new 67946.523
 ```
 
-(These numbers come from the bench's own fitting code with 10 training points and noise 0.25.) A degree-9 polynomial has 10 coefficients for 10 points, so it can pass through all of them exactly, including their noise.
-
-## Bench
+Training error only falls. Error on new data falls, then rises.
 
 ```bench
 id: polynomial-overfit
 title: Fit polynomials to noisy points
-fallback: A slider sets the polynomial degree fitted to noisy points from a smooth curve; the bench draws the fit, shows the error on the training points and on fresh points, and plots both errors against the degree.
+fallback: Raise the degree of a polynomial and compare the error on the fitted points and on new ones.
 ```
 
 **Try this**
 
-1. Start at degree 1 and raise the degree one step at a time.
-2. Watch the training error fall and the test error turn back up.
-3. Add more points and see how the overfitting eases.
-4. Increase the noise and find the best degree again.
+1. Raise the degree one step at a time.
+2. At a high degree, add data and watch the curve calm down.
 
-**What you should notice:** training error only ever falls, but test error has a minimum, and overfitting is worst when points are few and flexibility is high.
+## Why
 
-## Where it appears in AI
+Expected error = bias² + variance + noise. A stiff model misses the pattern (bias). A loose one follows each sample (variance). The noise is a floor that no model passes. See [[Estimation and Bias]].
 
-* **Every model** faces it: deep networks with more parameters than examples included.
-* **Validation sets and early stopping** are standard defences.
-* **Regularisation, dropout and data augmentation** limit flexibility.
-* **Test-set discipline:** evaluating on training data hides overfitting (see [[Generalization]]).
+## Remedies
 
-## Common pitfalls
+More data, a simpler model, a penalty on large weights (**regularisation**), and honest measurement: hold data out, or use **cross-validation**.
 
-* **Judging a model by its training error.**
-* **Tuning on the test set** until it looks good.
-* **Assuming a bigger model is always better.**
-* **Blaming the data** when the real issue is too much flexibility.
+Very large neural networks can behave differently: error may fall again beyond the point of fitting the training data exactly (**double descent**), taken up in [[Deep Learning]].
 
-## Quick check
+## Practise
 
-<details><summary>1. Training error is 0 and test error is huge. What is happening?</summary>
-Overfitting.
-</details>
-
-<details><summary>2. Does adding more training data usually reduce overfitting?</summary>
-Yes.
-</details>
-
-<details><summary>3. Which is more flexible, degree 2 or degree 8?</summary>
-Degree 8.
+<details><summary>Training error 0.01, test error 0.40. What would you try?</summary>
+More data, stronger regularisation or a simpler model.
 </details>
 
 ## Key terms
 
-* **Overfitting:** fitting noise, so performance on new data is worse.
-* **Underfitting:** a model too simple to capture the pattern.
-* **Validation / test set:** data held back to measure generalisation.
-* **Cross-validation:** rotating the held-out part.
-
-## Related
-
-[[Least Squares]] · [[Estimation and Bias]] · [[Regularization as a Constraint]] · [[Generalization]] · [[Bias, Variance and the Whole Picture]]
+* **Overfitting:** fitting noise as if it were pattern.
+* **Generalisation:** performance on new data.

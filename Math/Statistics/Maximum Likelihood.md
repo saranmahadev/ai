@@ -1,93 +1,80 @@
-**Maximum likelihood estimation** picks the parameter value that makes the observed data as probable as possible. It is the most widely used way to fit a model, and many familiar loss functions, including squared error and cross-entropy, are negative log-likelihoods in disguise.
+Choose the parameter value under which the data you saw would have been most probable. This one principle produces most of the loss functions in machine learning.
 
 **You need:** [[Estimation and Bias]], [[Discrete Distributions]], [[Logarithms]] and [[Derivatives]].
 
-## The question it answers
+## The likelihood
 
-"Which parameter values best explain what I saw?" A coin lands heads 7 times in 10. Which chance of heads makes that result least surprising?
+The **likelihood** L(θ) is the probability of the observed data, viewed as a function of θ. For independent observations it is a product, so we maximise its logarithm, a sum.
 
-## Intuition: score each candidate by how well it predicts the data
+For k successes in n trials with success chance p:
 
-For each candidate parameter, compute the probability the model would have assigned to the data you actually observed. That number, viewed as a function of the parameter, is the **likelihood**. Choose the parameter where it peaks.
+$$\log L = k \log p + (n-k)\log(1-p)$$
 
-```text
-L(θ) = P(data | θ)            the likelihood
-θ̂  = the θ that maximises L(θ)
-```
-
-For independent observations the likelihood is a product, which is awkward for both maths and computers, so we take logs: the **log-likelihood** turns the product into a sum, and it peaks at the same place (see [[Logarithms]]).
-
-```text
-log L(θ) = Σ log P(xᵢ | θ)
-```
-
-## A worked example: a coin
-
-Seven heads and three tails in 10 flips. For heads-chance `p`, the probability of one *specific* sequence with 7 heads is:
-
-```text
-L(p) = p⁷ (1 − p)³
-L(0.5) = 0.5¹⁰                   = 0.000977
-L(0.7) = 0.7⁷ × 0.3³ = 0.0824 × 0.027 = 0.002224
-L(0.9) = 0.9⁷ × 0.1³             = 0.000478
-```
-
-`p = 0.7` beats both neighbours. Setting the derivative of `log L = 7 ln p + 3 ln(1 − p)` to zero: `7/p − 3/(1 − p) = 0`, so `p = 7/10`. In general the MLE for a coin is simply the **fraction of heads**.
-
-For a normal distribution with known spread, the MLE of the mean is the sample mean; and maximising the log-likelihood of normally distributed errors is the same as **minimising squared error** (see [[Least Squares]]). For classification, maximising the likelihood of the labels is the same as minimising **cross-entropy** (see [[Cross-Entropy]]).
-
-## Bench
+Set the derivative k/p − (n − k)/(1 − p) to zero: **p = k/n**.
 
 ```bench
 id: likelihood-peak
 title: Slide the parameter, watch the likelihood peak
-fallback: Set the number of heads and flips; a slider chooses the coin's heads-chance and the bench plots the likelihood (or log-likelihood) with the maximum marked and compares your choice with the best value.
+fallback: Move the parameter and see the likelihood of the data rise to a peak at the observed share.
 ```
 
-**Try this**
+## For the ticket times
 
-1. Set 7 heads in 10 and slide p to find the peak.
-2. Increase the number of flips at the same fraction of heads: how does the peak's width change?
-3. Switch to the log-likelihood and compare the peak's location.
-4. Try 0 heads.
+Model log-minutes as normal. Maximising the likelihood gives the mean of the logs, and the variance dividing by n.
 
-**What you should notice:** the peak sits at the observed fraction, more data makes it sharper, and the log turns a tiny number into a manageable one without moving the peak.
+```python
+import numpy as np
 
-## Where it appears in AI
+def tickets(n=400, seed=7, randomised=True):
+    rng = np.random.default_rng(seed)
+    hard = rng.random(n) < 0.3
+    chance_new = 0.5 if randomised else np.where(hard, 0.2, 0.8)
+    new = rng.random(n) < chance_new
+    minutes = np.exp(rng.normal(np.log(20) + 0.7 * hard - 0.15 * new, 0.5))
+    solved = rng.random(n) < 0.70 - 0.25 * hard + 0.05 * new
+    return hard, new, minutes, solved
 
-* **Training classifiers and language models** maximises the likelihood of the data.
-* **Cross-entropy loss** is the negative average log-likelihood.
-* **Gaussian noise assumptions** give squared-error loss.
-* **Generative models** are fitted by maximum likelihood.
+hard, new, minutes, solved = tickets()
+x = np.log(minutes)
 
-## Common pitfalls
+def log_likelihood(mu, s):
+    return float(np.sum(-np.log(s * np.sqrt(2 * np.pi)) - (x - mu) ** 2 / (2 * s ** 2)))
 
-* **Treating the likelihood as a probability of the parameter.** It is not (that is Bayesian; see [[Bayesian vs Frequentist]]).
-* **Overfitting:** the MLE can be extreme with little data (0 heads gives p = 0).
-* **Multiplying many small probabilities** instead of adding logs.
-* **Assuming a unique peak.** Some likelihoods have several.
+mu, s = x.mean(), x.std()
+print(round(float(mu), 3), round(float(s), 3))
+for candidate in (mu - 0.1, mu, mu + 0.1):
+    print(round(log_likelihood(candidate, s), 1))
+```
 
-## Quick check
+```output
+3.108 0.579
+-355.2
+-349.2
+-355.2
+```
 
-<details><summary>1. 3 heads in 12 flips: what is the MLE of p?</summary>
-3/12 = 0.25.
-</details>
+## Where losses come from
 
-<details><summary>2. Why use the log-likelihood?</summary>
-Products become sums, which are easier and numerically safer, and the peak is unchanged.
-</details>
+| Assume | Negative log-likelihood is |
+| --- | --- |
+| Gaussian noise around a prediction | squared error |
+| Laplace noise | absolute error |
+| yes/no outcomes | binary cross-entropy |
+| one of many classes | cross-entropy |
 
-<details><summary>3. What loss corresponds to the log-likelihood of yes/no labels?</summary>
-Cross-entropy.
+For the Gaussian: −log of exp(−(y − f)²/(2σ²)) is (y − f)²/(2σ²) plus a constant.
+
+## Limits
+
+With little data it overfits: three heads in three flips gives p = 1. A **prior** tempers this: maximising likelihood × prior is **MAP** estimation, and a Gaussian prior on weights is exactly weight decay.
+
+## Practise
+
+<details><summary>Why take logarithms?</summary>
+Products become sums, tiny numbers stop underflowing, and the maximum stays in the same place.
 </details>
 
 ## Key terms
 
-* **Likelihood:** the probability of the data as a function of the parameters.
-* **Maximum likelihood estimate (MLE):** the parameter maximising the likelihood.
-* **Log-likelihood:** the logarithm of the likelihood.
-* **Negative log-likelihood:** the loss obtained by flipping the sign.
-
-## Related
-
-[[Estimation and Bias]] · [[Discrete Distributions]] · [[Logarithms]] · [[Cross-Entropy]] · [[Bayesian vs Frequentist]]
+* **Likelihood:** probability of the data as a function of the parameter.
+* **MAP:** the most probable parameter given data and prior.

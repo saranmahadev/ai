@@ -21,7 +21,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Linear Algebra
 - [x] Calculus
 - [x] Probability
-- [ ] Statistics
+- [x] Statistics
 - [ ] Information Theory
 - [ ] Optimization
 - [ ] Numerical Computing
