@@ -1,94 +1,70 @@
-An **artificial neuron** is a dot product plus a bias, passed through a non-linear **activation function**: `a = f(w · x + b)`. The dot product and bias are exactly the score a [[The Perceptron|perceptron]] or [[Logistic Regression and the Sigmoid|logistic regression]] computes; what varies across architectures is the choice of `f`. That choice decides how easily a deep stack of these neurons trains at all.
+An **artificial neuron** takes a weighted sum, adds a bias and applies an **activation function**: a = f(w·x + b). The choice of f decides how well a deep network trains.
 
 **You need:** [[From Linear Models to Neural Networks]] and [[Dot Product]].
 
-## The question it answers
+## The common choices
 
-"Given the score `z = w · x + b`, what should the neuron actually output?" [[Logistic Regression and the Sigmoid|Sigmoid]] squashes `z` into a probability-like `(0, 1)` value, but it is only one of several choices, and the choice has large, practical consequences once neurons are stacked many layers deep.
+![Plots of the sigmoid, tanh and ReLU functions.](_figures/activations.svg)
 
-## Intuition: a kink, and how sharp it is
+| Function | Formula | Largest slope | Used for |
+| --- | --- | --- | --- |
+| sigmoid | 1/(1+e⁻ᶻ) | 0.25 | a probability output |
+| tanh | (eᶻ−e⁻ᶻ)/(eᶻ+e⁻ᶻ) | 1 | some recurrent nets |
+| ReLU | max(0, z) | 1 | default hidden layers |
+| Leaky ReLU | max(0.01z, z) | 1 | avoiding dead units |
+| GELU | z·Φ(z) | about 1.1 | Transformers |
 
-Every activation function does the same job — add a kink so stacking is not pointless — but the kinks look very different. Sigmoid and tanh squash every input into a narrow band and go almost flat away from zero. ReLU (`max(0, z)`) is flat on one side and a perfect, unchanging slope of 1 on the other — it never squashes the positive side at all. Leaky ReLU and GELU are small fixes to ReLU's two weaknesses: a completely dead negative side, and a sharp corner at zero.
-
-## Definitions
-
-```text
-sigmoid(z)      = 1 / (1 + e^-z)                      range (0, 1)
-tanh(z)         = (e^z − e^-z) / (e^z + e^-z)          range (−1, 1)
-ReLU(z)         = max(0, z)                            range [0, ∞)
-leaky ReLU(z)   = z if z > 0 else 0.01·z                range (−∞, ∞)
-GELU(z)         ≈ z · Φ(z)   (a smoothed ReLU using the normal CDF Φ)
+```python
+import numpy as np
+z = np.array([-10.0, -1, 0, 1, 10])
+sig = 1 / (1 + np.exp(-z))
+print("sigmoid      ", np.round(sig, 4))
+print("sigmoid slope", np.round(sig * (1 - sig), 4))
+print("ReLU slope   ", (z > 0).astype(int))
 ```
 
-A unit is **saturated** at an input where its slope is close to zero — sigmoid and tanh saturate for any `z` far from 0; ReLU saturates (exactly to zero slope) for every negative `z`, but never for positive `z`.
-
-## A worked example
-
-Compare sigmoid and ReLU at several inputs, with the slope `f'(z)` measured numerically:
-
-```text
-z       sigmoid(z)   sigmoid'(z)    ReLU(z)   ReLU'(z)
--4      0.0180       0.0177         0.0000    0.0000
--1      0.2689       0.1966         0.0000    0.0000
- 0      0.5000       0.2500         0.0000    0.5000 (undefined point, taken as 0.5)
- 1      0.7311       0.1966         1.0000    1.0000
- 2      0.8808       0.1050         2.0000    1.0000
- 4      0.9820       0.0177         4.0000    1.0000
+```output
+sigmoid       [0.     0.2689 0.5    0.7311 1.    ]
+sigmoid slope [0.     0.1966 0.25   0.1966 0.    ]
+ReLU slope    [0 0 0 1 1]
 ```
 
-At `z = 4`, sigmoid's slope has fallen to 0.0177 — training signal flowing back through this unit is multiplied by that tiny number — while ReLU's slope is still a full 1.0000. Stack many sigmoid units in a row and that shrinkage compounds; this is the seed of [[Vanishing and Exploding Gradients]], and one reason ReLU became the default for deep networks.
+A sigmoid **saturates**: far from zero its slope is nearly nothing, so little gradient gets through.
 
-## Bench
+## Why that matters in depth
+
+Gradients are multiplied by a slope at every layer.
+
+```python
+for layers in (1, 5, 20):
+    print(layers, f"sigmoid at best {0.25 ** layers:.1e}", " active ReLU", 1.0 ** layers)
+```
+
+```output
+1 sigmoid at best 2.5e-01  active ReLU 1.0
+5 sigmoid at best 9.8e-04  active ReLU 1.0
+20 sigmoid at best 9.1e-13  active ReLU 1.0
+```
+
+ReLU passes the gradient unchanged where it is active. Its own risk is a **dead** unit: if its input is always negative, its gradient is zero and it never recovers.
 
 ```bench
 id: activation-zoo
-title: Activation functions and their slopes
-fallback: Pick an activation function and an input z; see its curve, the tangent line at z (the slope used when training), and the function and slope values printed out.
+title: Shapes and slopes
+fallback: Move the input and compare each activation function and its slope.
 ```
 
-**Try this**
+## Output layers
 
-1. Set `z` to a large positive value under sigmoid and watch the tangent line flatten.
-2. Switch to ReLU at the same `z` and compare the slope.
-3. Move `z` negative under ReLU, then under leaky ReLU, and compare what happens to the slope.
-4. Try GELU near `z = 0` and compare its corner to ReLU's.
+No activation for a number; sigmoid for a yes/no probability; softmax for one of many classes.
 
-**What you should notice:** sigmoid and tanh's slopes shrink toward zero the further `z` is from 0 in either direction; ReLU's slope is either exactly 0 or exactly 1, with a sharp corner at `z = 0` that leaky ReLU and GELU both soften.
+## Practise
 
-## Where it appears in AI
-
-* **ReLU and its variants** are the default hidden-layer activation in almost every modern deep network.
-* **Sigmoid** survives at output layers for binary probabilities, and inside gates (see [[Long Short-Term Memory]]).
-* **GELU** is the default in many transformer-based architectures.
-* **tanh** appears inside vanilla [[Recurrent Neural Networks]] and LSTM candidate values, where a zero-centred output helps.
-
-## Common pitfalls
-
-* **"Dead" ReLU units.** A unit whose input is always negative outputs zero forever and never gets a training signal; leaky ReLU and GELU exist partly to avoid this.
-* **Using sigmoid or tanh throughout a deep network.** Both saturate easily, which is exactly the mechanism behind vanishing gradients.
-* **Forgetting the kink is the whole point.** An activation function that is itself linear (like `f(z) = 2z`) gives none of the benefit described in [[From Linear Models to Neural Networks]].
-
-## Quick check
-
-<details><summary>1. Why does a sigmoid unit stop learning when its input is very large or very negative?</summary>
-Its slope approaches zero far from 0, so the gradient flowing back through it is multiplied by almost nothing.
-</details>
-
-<details><summary>2. What is a "dead" ReLU unit?</summary>
-A unit whose input is always negative, so it always outputs zero and its slope is always zero — it never updates.
-</details>
-
-<details><summary>3. What problem does leaky ReLU fix that plain ReLU has?</summary>
-It gives a small, non-zero slope on the negative side, so a unit that is currently negative can still receive a (small) training signal.
+<details><summary>Why is a step function unusable for gradient training?</summary>
+Its slope is zero everywhere except at the jump, where it is undefined.
 </details>
 
 ## Key terms
 
-* **Activation function:** the non-linear function applied to a neuron's weighted sum.
-* **Saturation:** a region of an activation function where its slope is close to zero.
-* **ReLU:** `max(0, z)`, the most common hidden-layer activation in deep networks.
-* **Dead unit:** a ReLU unit whose input is always negative, so it never activates or updates.
-
-## Related
-
-[[From Linear Models to Neural Networks]] · [[Logistic Regression and the Sigmoid]] · [[Vanishing and Exploding Gradients]] · [[The Multilayer Feedforward Network]]
+* **Saturation:** a region where the output barely changes.
+* **Dead ReLU:** a unit stuck at zero.
