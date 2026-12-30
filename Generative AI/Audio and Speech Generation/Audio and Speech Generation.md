@@ -2,7 +2,9 @@ The same generation machinery — learned distributions, conditioning, iterative
 
 Topics in this section:
 
-* [[Vocoders and Neural Audio Synthesis]]: turning an intermediate audio representation into an actual waveform.
-* [[Text-to-Speech Pipelines]]: assembling text analysis, an acoustic model and a vocoder into spoken audio.
-* [[Voice Cloning and Speaker Adaptation]]: adapting a speech model to a specific speaker's voice from a small sample.
-* [[Music Generation]]: generating musical audio or symbolic scores conditioned on style, genre or a melody.
+* [[Sound as a Signal]]: samples, frequencies and the spectrogram.
+* [[Vocoders and Neural Audio Synthesis]]: from a spectrogram back to a waveform.
+* [[Text-to-Speech Pipelines]]: from text to sounds to audio.
+* [[Voice Cloning and Speaker Adaptation]]: describing a voice as a vector, and why consent matters.
+* [[Music Generation]]: notes or audio tokens.
+* [[Speech Recognition]]: from audio back to text.

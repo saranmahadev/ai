@@ -81,8 +81,8 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 
 - [x] Decoding and Prompting
 - [x] Conditioning and Guidance
-- [ ] Image Generation and Editing
-- [ ] Audio and Speech Generation
+- [x] Image Generation and Editing
+- [x] Audio and Speech Generation
 - [ ] Video, 3D and Code Generation
 - [ ] Multimodal Generation
 - [ ] Evaluating Generative Models
