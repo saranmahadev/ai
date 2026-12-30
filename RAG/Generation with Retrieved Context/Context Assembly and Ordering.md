@@ -41,6 +41,21 @@ Question: How much leave carries over?
 
 Four hits went in and two sources came out. The copy of the leave passage was dropped as a duplicate (same text), and the parental passage fell below the 0.5 minimum. With only two left, the stronger comes first. The score cut is the risky step: set it too high and the needed passage disappears without any error, so log what was dropped as well as what was sent.
 
+## Seeing the ordering
+
+With only two passages the ordering has nothing to do. With six, the same line of code gives:
+
+```python
+ranked = ["1st", "2nd", "3rd", "4th", "5th", "6th"]          # best first
+print(ranked[0::2] + ranked[1::2][::-1])
+```
+
+```output
+['1st', '3rd', '5th', '6th', '4th', '2nd']
+```
+
+The two best sit at the start and the end, and the weakest in the middle, where a long context is most likely to be skimmed ([[Context Rot and Lost-in-the-Middle Effects]]). How much this matters varies between models, so test it on yours. Keep chunks that belong to one document together even if that breaks the pattern.
+
 ## The points that matter
 
 * **Label** each passage, so it can be cited and told apart from instructions.
