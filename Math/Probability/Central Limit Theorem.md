@@ -1,87 +1,74 @@
-The **central limit theorem** says that the average (or sum) of many independent random values follows a bell curve, whatever shape the individual values have. Its spread shrinks as `σ / √n`. It explains why the normal distribution appears everywhere, and why we can attach error bars to averages.
+Add up many independent random values and the result is close to a normal curve, whatever the shape of each one, as long as the variance is finite and none dominates. It explains the bell curve's ubiquity and gives the size of the error in an average.
 
 **You need:** [[Law of Large Numbers]], [[Continuous Distributions]] and [[Variance and Standard Deviation]].
 
-## The question it answers
+## The statement
 
-"Why are so many quantities bell-shaped, and how far can I trust an average?" Heights, measurement errors and test scores are all sums of many small independent influences.
+For independent draws with mean μ and variance σ², the standardised average
 
-## Intuition: many small pushes add up to a bell
+$$Z_n = \frac{M_n - \mu}{\sigma/\sqrt{n}}$$
 
-Each individual value may be lopsided: waiting times pile near zero, income has a long tail. But the *average* of, say, 30 of them is pulled toward the middle: extremes are rare because they require many values to be extreme in the same direction. Repeat the averaging many times and the collection of averages is bell-shaped.
-
-```text
-if X₁ … Xₙ are independent with mean μ and standard deviation σ, then
-the sample mean X̄ₙ is approximately Normal( μ , (σ/√n)² )      for large n
-```
-
-The typical size of the error of a sample mean, `σ / √n`, is called the **standard error**.
-
-## A worked example
-
-A fair die has `μ = 3.5` and `σ = 1.708`. Average 30 rolls:
-
-```text
-standard error = 1.708 / √30 = 1.708 / 5.477 = 0.312
-about 95% of such averages lie within  3.5 ± 1.96 × 0.312 = 3.5 ± 0.61   →  [2.89, 4.11]
-```
-
-Even though a single roll is uniform (flat), the average of 30 is bell-shaped around 3.5 with spread 0.31. Averaging 120 rolls halves the spread to 0.156.
-
-This is how a poll works: for a yes/no question with true share `p = 0.5` and `n = 1,000` people, the standard error is `√(0.25/1000) = 0.0158`, so a poll result is typically within about ±3% of the truth (`1.96 × 0.0158 ≈ 0.031`).
-
-## Bench
+approaches a standard normal as n grows. So M is roughly normal with mean μ and standard deviation σ/√n (the **standard error**).
 
 ```bench
 id: sample-means-bell
 title: Averages turn into bell curves
-fallback: Choose a source distribution (flat, skewed or two-humped) and a sample size; the bench draws thousands of sample means as a histogram with the matching normal curve and shows the mean and standard error.
+fallback: Choose a source distribution and the sample size and watch the distribution of averages become a bell.
 ```
 
 **Try this**
 
-1. With sample size 1, look at the source shape.
-2. Raise the sample size to 5, 10, 30 and watch the histogram.
-3. Try the skewed source and see how many samples it takes to look bell-shaped.
-4. Compare the histogram's spread with σ divided by the square root of n.
+1. Pick the most lopsided source with n = 1, then 5, then 30.
+2. Watch the width as n goes from 4 to 16.
 
-**What you should notice:** the histogram of averages becomes a bell centred on the true mean, and it narrows as n grows.
+## Check it
 
-## Where it appears in AI
+Exponential draws are very skewed. Compare the chance that a standardised mean exceeds 1.96 with the normal value of 0.025.
 
-* **Confidence intervals** and error bars on model accuracy rely on it.
-* **Hypothesis tests and A/B tests** use normal approximations to averages.
-* **Weight initialisation and noise models** often assume normality.
-* **Mini-batch gradient noise** is roughly normal.
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+for n in (1, 5, 30, 200):
+    means = np.array([rng.exponential(1, size=(20_000, n)).mean(axis=1) for _ in range(5)]).ravel()
+    z = (means - 1) * np.sqrt(n)
+    print(n, "above 1.96:", round(float(np.mean(z > 1.96)), 4), " below -1.96:", round(float(np.mean(z < -1.96)), 4))
+```
 
-## Common pitfalls
+```output
+1 above 1.96: 0.0524  below -1.96: 0.0
+5 above 1.96: 0.0442  below -1.96: 0.0004
+30 above 1.96: 0.0332  below -1.96: 0.0141
+200 above 1.96: 0.0291  below -1.96: 0.0203
+```
 
-* **Applying it to a tiny sample** of a very skewed variable.
-* **Forgetting independence.**
-* **Confusing the spread of the data with the spread of the mean** (σ versus σ/√n).
-* **Assuming individual values become normal.** Only their averages do.
+The approximation arrives gradually, and the tails last of all. "n = 30 is enough" is a rough habit, not a theorem.
 
-## Quick check
+## Error bars for a poll or a test set
 
-<details><summary>1. What is the standard error of a mean of 100 values with σ = 20?</summary>
-20 / 10 = 2.
-</details>
+A measured share p̂ from n independent cases has standard error √(p̂(1 − p̂)/n), and about 95% of the time the truth lies within 1.96 of them.
 
-<details><summary>2. Does the CLT say individual values are bell-shaped?</summary>
-No, the averages are.
-</details>
+```python
+for n in (100, 1000, 10000):
+    print(n, "accuracy 0.90 ±", round(float(1.96 * np.sqrt(0.9 * 0.1 / n)), 4))
+```
 
-<details><summary>3. About what share of sample means lie within 2 standard errors of the true mean?</summary>
-About 95%.
+```output
+100 accuracy 0.90 ± 0.0588
+1000 accuracy 0.90 ± 0.0186
+10000 accuracy 0.90 ± 0.0059
+```
+
+## Where it does not apply
+
+Heavy tails with infinite variance, strongly dependent values, or one term that outweighs the rest. Financial returns are a standard warning.
+
+## Practise
+
+<details><summary>Why are measurement errors often close to normal?</summary>
+Each is the sum of many small independent disturbances.
 </details>
 
 ## Key terms
 
-* **Central limit theorem:** sample means become normal as n grows.
-* **Standard error:** `σ / √n`, the spread of a sample mean.
-* **Sampling distribution:** the distribution of a statistic over repeated samples.
-* **Normal approximation:** using the bell curve as a stand-in.
-
-## Related
-
-[[Law of Large Numbers]] · [[Continuous Distributions]] · [[Variance and Standard Deviation]] · [[Confidence Intervals]] · [[Hypothesis Testing and P-values]]
+* **Central limit theorem:** sums of many independent values tend to a normal shape.
+* **Standard error:** the standard deviation of an estimate.

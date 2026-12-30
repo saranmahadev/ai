@@ -1,97 +1,70 @@
-**Variance** measures how spread out a random variable is around its mean: the average squared distance from the mean. Its square root, the **standard deviation**, brings the spread back into the variable's own units. Two variables can have the same mean and very different spreads.
+**Variance** is the average squared distance from the mean; the **standard deviation** is its square root, back in the original units. They say how much to expect a value to differ from its average.
 
 **You need:** [[Expectation]] and [[Norms and Distance]].
 
-## The question it answers
+## Definition and shortcut
 
-"How much does this vary?" A model whose prediction is 10 plus or minus 1 is very different from one whose prediction is 10 plus or minus 8, though both average 10.
+With μ = E[X], Var(X) = E[(X − μ)²]. Expand the square and use linearity:
 
-## Intuition: the typical distance from the mean
+$$\mathrm{Var}(X) = E[X^2] - 2\mu E[X] + \mu^2 = E[X^2] - \mu^2$$
 
-Measure how far each outcome is from the mean, square those distances (so signs do not cancel and big gaps count more), and average them.
+For a die, E[X²] = 91/6, so the variance is 91/6 − 12.25 = 35/12.
 
-```text
-μ = E[X]
-Var(X) = E[(X − μ)²] = E[X²] − μ²
-σ (standard deviation) = √Var(X)
+## Shifting and scaling
+
+Var(aX + b) = a² Var(X). Adding a constant moves everything together and changes no distance. Multiplying by a scales distances by a, so squared distances by a².
+
+## Sums
+
+$$\mathrm{Var}(X+Y) = \mathrm{Var}(X) + \mathrm{Var}(Y) + 2\,\mathrm{Cov}(X,Y)$$
+
+where Cov(X, Y) = E[(X − μx)(Y − μy)]. For independent variables the covariance is zero and **variances add**. Standard deviations do not.
+
+So the average of n independent values with variance σ² has variance σ²/n, and standard deviation σ/√n. Quadrupling the data halves the noise.
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+for n in (1, 4, 16, 64):
+    means = rng.integers(1, 7, size=(200_000, n)).mean(axis=1)
+    print(n, round(float(means.std()), 3), round(float(np.sqrt(35 / 12 / n)), 3))
 ```
 
-## Rules
-
-```text
-Var(a·X + b) = a² · Var(X)           shifting changes nothing; scaling by a scales σ by |a|
-Var(X + Y)   = Var(X) + Var(Y)        when X and Y are independent
+```output
+1 1.708 1.708
+4 0.856 0.854
+16 0.427 0.427
+64 0.213 0.213
 ```
 
-Doubling every value multiplies the standard deviation by 2 but the variance by 4.
+## Sample variance
 
-## A worked example
+From data, dividing by n − 1 instead of n corrects for having measured distances from the sample's own mean. NumPy divides by n unless you pass `ddof=1`.
 
-A fair die: `μ = 3.5`.
-
-```text
-E[X²] = (1 + 4 + 9 + 16 + 25 + 36)/6 = 91/6 = 15.1667
-Var(X) = 15.1667 − 3.5² = 15.1667 − 12.25 = 2.9167       σ = √2.9167 ≈ 1.708
+```python
+data = np.array([2.0, 4, 4, 4, 5, 5, 7, 9])
+print(data.mean(), data.var(), round(float(data.var(ddof=1)), 4))
 ```
 
-Two independent dice: `Var = 2.9167 + 2.9167 = 5.833`, so `σ ≈ 2.415`. Note that the standard deviation grew only by `√2`, not by 2: independent variation partly cancels.
-
-Compare two datasets with the same mean: `(9, 10, 11)` and `(0, 10, 20)`. Both average 10. Their variances are `(1 + 0 + 1)/3 = 0.667` and `(100 + 0 + 100)/3 = 66.7`. The second is 100 times as spread out in variance terms (10 times in standard deviation).
-
-In data, the sample version divides by `n − 1` instead of `n` to correct for estimating the mean from the same data (see [[Describing Data]]).
-
-## Bench
-
-```bench
-id: spread-band
-title: Mean, spread and rescaling
-fallback: A histogram of 40 values with the mean and one-standard-deviation band; sliders shift and stretch the values and the bench shows how the mean, variance and standard deviation respond.
+```output
+5.0 4.0 4.5714
 ```
 
-**Try this**
+## A guarantee without knowing the distribution
 
-1. Shift all the values and see that the spread does not change.
-2. Stretch the values by 2. How do σ and the variance change?
-3. Squash them to a small scale.
-4. Compare the band width with the histogram.
+**Chebyshev's inequality**: the chance of being k or more standard deviations from the mean is at most 1/k².
 
-**What you should notice:** shifting moves the mean but not the spread, while stretching multiplies the standard deviation by the factor and the variance by its square.
+## In AI
 
-## Where it appears in AI
+Initialisation schemes choose weight variances so that signals neither grow nor shrink from layer to layer, and the noise of a mini-batch gradient falls as σ/√(batch size).
 
-* **Normalisation:** `(x − μ)/σ` puts features on a common scale.
-* **Uncertainty:** the spread of a prediction is its confidence.
-* **Noise and error:** variance of errors is central in the bias-variance trade-off (see [[Bias, Variance and the Whole Picture]]).
-* **Initialisation:** weights are drawn with a chosen variance.
+## Practise
 
-## Common pitfalls
-
-* **Reporting variance in squared units** without saying so.
-* **Forgetting that `Var(aX) = a² Var(X)`.**
-* **Adding standard deviations** instead of variances for independent sums.
-* **Using `n` instead of `n − 1`** for a sample estimate.
-
-## Quick check
-
-<details><summary>1. Var(X) = 9. What is the standard deviation?</summary>
-3.
-</details>
-
-<details><summary>2. If σ = 2, what is the standard deviation of 5X?</summary>
-10.
-</details>
-
-<details><summary>3. Two independent variables have variances 4 and 5. What is the variance of their sum?</summary>
-9.
+<details><summary>X and Y are independent, each with standard deviation 3. What is that of X + Y?</summary>
+√(9 + 9) ≈ 4.24, not 6.
 </details>
 
 ## Key terms
 
-* **Variance:** the mean squared distance from the mean.
-* **Standard deviation:** the square root of the variance.
-* **Spread:** how far values typically lie from the centre.
-* **Normalisation (standardisation):** subtracting the mean and dividing by the standard deviation.
-
-## Related
-
-[[Expectation]] · [[Norms and Distance]] · [[Describing Data]] · [[Central Limit Theorem]] · [[Bias, Variance and the Whole Picture]]
+* **Variance:** mean squared deviation.
+* **Standard deviation:** its square root.

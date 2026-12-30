@@ -1,86 +1,50 @@
-Two events are **independent** when knowing one happened tells you nothing about the other: `P(A | B) = P(A)`. Equivalently, the probability of both is the product: `P(A and B) = P(A) · P(B)`. Independence is the assumption that lets us multiply probabilities, and it is often an approximation.
+A and B are **independent** when learning one does not change the probability of the other: P(A | B) = P(A), or equivalently P(A and B) = P(A) P(B).
 
 **You need:** [[Conditional Probability]] and [[Probability Rules]].
 
-## The question it answers
+## Check it, do not assume it
 
-"Does one thing affect the chance of another?" Two coin flips do not influence each other. But whether you carry an umbrella and whether it is raining certainly do.
+```python
+from itertools import product
+from fractions import Fraction
 
-## Intuition: no information passes between them
+space = list(product(range(1, 7), repeat=2))
+def P(event): return Fraction(sum(event(a, b) for a, b in space), len(space))
 
-If learning `B` leaves the chance of `A` unchanged, `A` and `B` are independent. In area terms, `B` covers the same fraction of `A` as it does of the whole sample space.
-
-```text
-independent:   P(A and B) = P(A) · P(B)
-               (equivalently P(A | B) = P(A))
+A = lambda a, b: a % 2 == 0            # first die even
+B = lambda a, b: a + b == 7
+C = lambda a, b: a + b == 8
+for name, E in (("sum 7", B), ("sum 8", C)):
+    both = P(lambda a, b: A(a, b) and E(a, b))
+    print(name, both, P(A) * P(E), both == P(A) * P(E))
 ```
 
-Do not confuse *independent* with *mutually exclusive*. Mutually exclusive events (both cannot happen) are actually strongly dependent: if `A` happened, `B` cannot.
-
-## A worked example
-
-Roll two dice. `A` = "first die is even" (`P = 1/2`), `B` = "second die is above 4" (`P = 2/6 = 1/3`).
-
-```text
-P(A and B) = 3 × 2 = 6 outcomes out of 36 = 1/6
-P(A) · P(B) = 1/2 × 1/3 = 1/6      equal → independent
+```output
+sum 7 1/12 1/12 True
+sum 8 1/12 5/72 False
 ```
 
-A surprising one: `A` = "sum is 7" (`P = 1/6`), `B` = "first die is 1" (`P = 1/6`). Only `(1, 6)` satisfies both: `P(A and B) = 1/36 = 1/6 × 1/6`, so these are independent too. But `A` = "sum is 8" and `B` = "first die is 1": no outcome satisfies both, so `P(A and B) = 0 ≠ 1/36`, and they are dependent.
+Whether the sum is 7 says nothing about the first die. A sum of 8 does.
 
-For `n` independent events, multiply all their probabilities: the chance of five heads in a row is `(1/2)⁵ = 1/32 ≈ 0.031`.
+## Not the same as exclusive
 
-## Bench
+Exclusive events cannot happen together, so learning one tells you a great deal about the other: it did not happen.
 
-```bench
-id: linked-spinners
-title: Independent or linked?
-fallback: Sliders set P(A), P(B) and how strongly they are linked; the bench shows the four cells of the joint table, compares P(A and B) with P(A) times P(B), and says whether the events are independent.
-```
+## Conditional independence
 
-**Try this**
+Two things can be dependent overall and independent once a third is known. Ice cream sales and drownings move together; given the temperature, they need not. **Naive Bayes** assumes words are independent given the class of a message: false, yet often good enough.
 
-1. Set the link to "independent" and check the product rule.
-2. Make A and B positively linked and watch P(A and B) rise above the product.
-3. Make them negatively linked.
-4. Compare P(A | B) with P(A) in each case.
+## Where the assumption hurts
 
-**What you should notice:** independence is the special setting where the joint probability equals the product, and any link pushes it above or below.
+If one component fails with probability 0.01, two independent ones both fail with 0.0001. If they share a power supply, the true figure can be near 0.01. Multiplying correlated risks is how "one in a million" events happen often.
 
-## Where it appears in AI
+## Practise
 
-* **Naive Bayes** assumes features are independent given the class.
-* **Sampling** assumes independent draws.
-* **Dependent data** (time series, neighbouring pixels) breaks that assumption, which affects how errors are estimated.
-
-## Common pitfalls
-
-* **Assuming independence** when events are related (a common source of overconfident models).
-* **Confusing independent with mutually exclusive.**
-* **Multiplying probabilities of dependent events.**
-* **Believing in the gambler's fallacy:** past coin flips do not change the next one.
-
-## Quick check
-
-<details><summary>1. P(A) = 0.5, P(B) = 0.2, independent. What is P(A and B)?</summary>
-0.1.
-</details>
-
-<details><summary>2. Chance of three sixes in a row on a fair die?</summary>
-(1/6)³ = 1/216.
-</details>
-
-<details><summary>3. Can mutually exclusive events with positive probability be independent?</summary>
-No: P(A and B) = 0 but P(A)P(B) > 0.
+<details><summary>A fair coin has come up heads five times. Is tails now more likely?</summary>
+No. The flips are independent: it is still one half.
 </details>
 
 ## Key terms
 
-* **Independent events:** one gives no information about the other.
-* **Product rule:** `P(A and B) = P(A) P(B)` for independent events.
-* **Dependent:** not independent.
-* **Gambler's fallacy:** believing past independent trials affect the next.
-
-## Related
-
-[[Conditional Probability]] · [[Probability Rules]] · [[Bayes Theorem]] · [[Joint and Marginal Distributions]] · [[Correlation vs Causation]]
+* **Independent:** the joint probability is the product.
+* **Conditionally independent:** independent once something else is known.

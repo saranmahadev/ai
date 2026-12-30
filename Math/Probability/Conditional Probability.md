@@ -1,88 +1,61 @@
-**Conditional probability** is the probability of an event *given that another has happened*: `P(A | B)`, read "the probability of A given B". Learning that `B` happened shrinks the world of possibilities to `B`, and `P(A | B)` asks how much of that smaller world is also `A`.
+**P(A | B)**, "the probability of A given B", is the probability of A once you know B happened. The world shrinks to B, and you ask what share of it is also A.
 
 **You need:** [[Probability Rules]] and [[Events and Sample Spaces]].
 
-## The question it answers
+## The definition
 
-"How does new information change how likely something is?" The chance a card is a king is 1 in 13, but if you are told it is a face card, the chance rises to 1 in 3.
+$$P(A \mid B) = \frac{P(A \cap B)}{P(B)}, \qquad P(B) > 0$$
 
-## Intuition: shrink the sample space
+Rearranged, it is the **product rule**: P(A and B) = P(B) P(A | B). Chained:
 
-Once you know `B` happened, outcomes outside `B` are ruled out. The new sample space is just `B`. Among the outcomes left, count those that are also in `A`:
+$$P(A, B, C) = P(A)\,P(B \mid A)\,P(C \mid A, B)$$
 
-```text
-P(A | B) = P(A and B) / P(B)          (needs P(B) > 0)
+A language model uses exactly this: the probability of a sentence is the product of the probability of each word given those before it.
+
+## Counting inside the smaller world
+
+```python
+from itertools import product
+
+pairs = list(product(range(1, 7), repeat=2))
+given = [p for p in pairs if sum(p) >= 10]
+both = [p for p in given if 6 in p]
+print(len(given), len(both), round(len(both) / len(given), 4))
+
+has_six = [p for p in pairs if 6 in p]
+print(len(has_six), round(len(both) / len(has_six), 4))
 ```
 
-Rearranged, this gives the **multiplication rule**: `P(A and B) = P(A | B) · P(B)`.
-
-Watch the order: `P(A | B)` and `P(B | A)` are usually different. The chance of being wet given rain is high; the chance of rain given that you are wet (you might have used a sprinkler) is lower.
-
-## A worked example: two dice
-
-Roll two dice. `B` = "first die is 6" (6 outcomes out of 36). `A` = "sum ≥ 10".
-
-```text
-A and B: (6,4) (6,5) (6,6)  →  3 outcomes  →  P(A and B) = 3/36
-P(B) = 6/36
-P(A | B) = (3/36) / (6/36) = 1/2
+```output
+6 5 0.8333
+11 0.4545
 ```
 
-Unconditionally `P(A) = 6/36 = 1/6`, so knowing the first die is a 6 tripled the chance. Cards: `P(king | face card) = (4/52) / (12/52) = 1/3`, since a face card is a jack, queen or king.
+P(a six | sum at least 10) and P(sum at least 10 | a six) are very different. Swapping them is one of the most common errors in reasoning about evidence.
 
-A medical one: if 2% of emails are phishing and 90% of phishing emails contain a link, then `P(phishing and link) = 0.9 × 0.02 = 0.018`.
+## Cut the world into cases
 
-## Bench
+If B1, B2, … are exclusive and cover everything, then (the **law of total probability**)
 
-```bench
-id: restricted-grid
-title: Shrink the world to what you know
-fallback: The 36 outcomes of two dice are drawn as a grid; choose a condition B and an event A; the grid dims outside B and shows P(A), P(B), P(A and B) and P(A given B).
+$$P(A) = \sum_i P(A \mid B_i)\,P(B_i)$$
+
+A factory: machine 1 makes 60% of parts with 1% defects, machine 2 makes 40% with 4%.
+
+```python
+print(round(0.6 * 0.01 + 0.4 * 0.04, 4))
 ```
 
-**Try this**
+```output
+0.022
+```
 
-1. Set B to "first die is 6" and A to "sum ≥ 10". Read the conditional probability.
-2. Change B to "sum is even" and compare P(A | B) with P(A).
-3. Find a B for which P(A | B) is 1.
-4. Find a B for which P(A | B) equals P(A).
+## Practise
 
-**What you should notice:** conditioning simply restricts the grid to B, and the answer is the share of that smaller grid that is also A.
-
-## Where it appears in AI
-
-* **Classifiers estimate `P(label | features)`.**
-* **Language models** give `P(next word | previous words)`.
-* **Bayes' rule** turns `P(evidence | cause)` into `P(cause | evidence)` (see [[Bayes Theorem]]).
-
-## Common pitfalls
-
-* **Confusing `P(A | B)` with `P(B | A)`.**
-* **Dividing by the wrong denominator.** The bottom is `P(B)`, not 1.
-* **Conditioning on an impossible event.**
-* **Treating "given" as "and".** `P(A and B)` is smaller than `P(A | B)` in general.
-
-## Quick check
-
-<details><summary>1. P(A and B) = 0.1 and P(B) = 0.4. What is P(A | B)?</summary>
-0.25.
-</details>
-
-<details><summary>2. P(king | face card)?</summary>
-1/3.
-</details>
-
-<details><summary>3. Are P(A | B) and P(B | A) always equal?</summary>
-No.
+<details><summary>Two cards are drawn without replacement. What is the chance both are aces?</summary>
+4/52 × 3/51 = 1/221.
 </details>
 
 ## Key terms
 
-* **Conditional probability:** `P(A | B)`, the probability of A given B.
-* **Multiplication rule:** `P(A and B) = P(A | B) P(B)`.
-* **Condition / given:** what is assumed to have happened.
-* **Restricted sample space:** the outcomes consistent with B.
-
-## Related
-
-[[Probability Rules]] · [[Independence]] · [[Bayes Theorem]] · [[Joint and Marginal Distributions]]
+* **Conditional probability:** probability within the cases where something is known.
+* **Law of total probability:** an average over exclusive cases.

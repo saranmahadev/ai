@@ -1,99 +1,82 @@
-**Bayes' theorem** is the rule for updating how likely you think something is after you see new evidence: `P(H | E) = P(E | H) · P(H) / P(E)`. It explains why a positive result from a good medical test can still mean you are probably healthy, and it is the reasoning behind spam filters and many machine-learning methods.
+**Bayes' theorem** reverses a conditional probability. You know how often the evidence appears when a hypothesis is true; you want how likely the hypothesis is once you see the evidence.
 
 **You need:** [[Conditional Probability]] and [[Probability Rules]].
 
-## The question it answers
+## Two lines of proof
 
-"Given what I just saw, how likely is the cause?" Tests, filters and sensors report `P(evidence | cause)`: how often the test is positive *for a sick person*. What we want is the reverse, `P(cause | evidence)`: how likely a positive person is *sick*.
+The product rule writes P(H and E) both ways: P(E | H) P(H) = P(H | E) P(E). So
 
-## Intuition: count the people
+$$P(H \mid E) = \frac{P(E \mid H)\,P(H)}{P(E \mid H)\,P(H) + P(E \mid \lnot H)\,P(\lnot H)}$$
 
-Imagine 1,000 people. Suppose 1% are sick, the test catches 90% of the sick, and it wrongly flags 9% of the healthy.
+P(H) is the **prior**, P(E | H) the **likelihood**, P(H | E) the **posterior**. The result is named after Thomas Bayes, whose essay was published after his death, in 1763.
 
-```text
-sick:     1% of 1,000     = 10      of whom 90% test positive → 9   true positives
-healthy:  990                       of whom  9% test positive → 89  false positives (89.1)
-positives in total: 9 + 89 = 98
-chance a positive is sick = 9 / 98 ≈ 9.2%
-```
+## Count people
 
-Most positives are false alarms, because the healthy crowd is so much larger. The test is good, but the disease is rare.
+1% are ill. A test catches 90% of the ill and wrongly flags 9% of the healthy.
 
-## The formula
+![A tree splitting 1,000 people into 10 ill and 990 healthy, then by test result: 9 true positives and 89 false positives.](_figures/test-tree.svg)
 
-Start from the multiplication rule `P(H and E) = P(E | H) P(H) = P(H | E) P(E)` and divide by `P(E)`:
-
-```text
-P(H | E) = P(E | H) · P(H) / P(E)
-P(E)     = P(E | H) · P(H) + P(E | not H) · P(not H)
-```
-
-The pieces have names: `P(H)` is the **prior** (belief before evidence), `P(E | H)` the **likelihood**, and `P(H | E)` the **posterior** (belief after).
-
-## A worked example: a spam filter
-
-40% of email is spam. The word "prize" appears in 95% of spam and in 2% of legitimate email. An email contains "prize". How likely is it spam?
-
-```text
-P(E) = 0.95 × 0.4 + 0.02 × 0.6 = 0.38 + 0.012 = 0.392
-P(spam | "prize") = 0.38 / 0.392 ≈ 0.969
-```
-
-The same word gives 97% here because spam is common (a high prior). For the rare disease above, the same arithmetic gives 9%. **The prior matters as much as the test.**
-
-## Bench
+Of about 98 positives, 9 are ill: **9%**. The healthy are so many that their small error rate outnumbers the real cases.
 
 ```bench
 id: bayes-frequency
 title: 1,000 people, one test
-fallback: A grid of 1,000 dots coloured by disease status and test result; sliders for how many are sick, how well the test catches them, and how often it flags the healthy show the chance a positive is truly sick.
+fallback: Change the prior, sensitivity and false positive rate and see how many positive results are real.
 ```
 
 **Try this**
 
-1. Start with the rare disease. Count true and false positives.
-2. Raise the prior to 30%. What happens to the chance a positive is sick?
-3. Improve the test's false-positive rate. Which matters more, catching the sick or not flagging the healthy?
-4. Try the spam-filter preset.
+1. Raise the prior from 1% to 30% without touching the test.
+2. Lower the false positive rate to 1% and compare with raising sensitivity to 100%.
 
-**What you should notice:** when the condition is rare, false positives from the big healthy group swamp the true positives, unless the false-positive rate is tiny.
+**What you should notice**
 
-## Where it appears in AI
+For a rare condition, false positives matter far more than sensitivity.
 
-* **Naive Bayes classifiers** multiply likelihoods and priors to classify text.
-* **Bayesian updating** refines a belief as data arrives, batch by batch.
-* **Probabilistic reasoning** in diagnosis, robotics and recommendation.
-* **Reading accuracy claims:** a "99% accurate" detector can still be wrong most times it fires if the target is rare.
+## Updating again and again
 
-## Common pitfalls
+In **odds** form, the update is a multiplication: posterior odds = prior odds × likelihood ratio. Here the ratio is 0.9 / 0.09 = 10. A second test multiplies by 10 again, **provided its errors are independent of the first**.
 
-* **Confusing `P(E | H)` with `P(H | E)`,** the base-rate fallacy.
-* **Ignoring the prior.**
-* **Forgetting the false-positive term** in `P(E)`.
-* **Applying it with dependent evidence as if independent.**
+```python
+odds = 1 / 99
+for test in (1, 2, 3):
+    odds *= 0.90 / 0.09
+    print(test, round(odds / (1 + odds), 4))
+```
 
-## Quick check
+```output
+1 0.0917
+2 0.5025
+3 0.9099
+```
 
-<details><summary>1. Prior 1%, sensitivity 90%, false-positive rate 9%: roughly how likely is a positive to be sick?</summary>
-About 9%: 9 true positives out of about 98 positives.
-</details>
+## A spam filter
 
-<details><summary>2. What are prior, likelihood and posterior?</summary>
-Belief before evidence, the chance of the evidence under the hypothesis, and belief after evidence.
-</details>
+40% of mail is spam. "prize" appears in 95% of spam and 2% of the rest.
 
-<details><summary>3. If the disease is common, what happens to the chance a positive is truly sick?</summary>
-It rises.
+```python
+posterior = 0.95 * 0.4 / (0.95 * 0.4 + 0.02 * 0.6)
+print(round(posterior, 3))
+```
+
+```output
+0.969
+```
+
+## Common mistakes
+
+* Reading P(E | H) as P(H | E).
+* Ignoring the prior (**base-rate neglect**).
+* Counting the same evidence twice.
+
+## Practise
+
+<details><summary>Can evidence raise a hypothesis to certainty if its prior is zero?</summary>
+No. Zero times any likelihood stays zero.
 </details>
 
 ## Key terms
 
-* **Bayes' theorem:** `P(H | E) = P(E | H) P(H) / P(E)`.
-* **Prior:** the probability before seeing evidence.
-* **Likelihood:** the probability of the evidence given the hypothesis.
-* **Posterior:** the probability after seeing evidence.
-* **Base rate:** how common the hypothesis is overall.
-
-## Related
-
-[[Conditional Probability]] · [[Independence]] · [[Probability Rules]] · [[Bayesian vs Frequentist]] · [[Where AI Goes Wrong]]
+* **Prior:** the probability before the evidence.
+* **Posterior:** the probability after it.
+* **Likelihood ratio:** how much more often the evidence appears if the hypothesis is true.

@@ -1,107 +1,79 @@
-A few discrete distributions describe most counting situations. **Bernoulli** is a single yes/no trial, **binomial** counts the yeses in a fixed number of independent trials, and **Poisson** counts rare events over a period of time. Knowing their formulas lets you answer "how likely is exactly this many?" directly.
+Three distributions cover most counting problems: **Bernoulli** (one yes or no), **binomial** (how many yeses in n tries) and **Poisson** (how many rare events in an interval). Their formulas and averages can all be derived.
 
 **You need:** [[Random Variables]], [[Permutations and Combinations]] and [[Independence]].
 
-## The question it answers
+## Bernoulli
 
-"How many successes should I expect, and how likely is each count?" Emails that are spam in a batch of 10, users who click among 1,000 visitors, requests that arrive in a second.
+X is 1 with probability p, else 0. E[X] = p. Since X² = X, Var(X) = p − p² = p(1 − p), largest at p = 1/2.
 
-## The distributions
+## Binomial
 
-**Bernoulli(p):** one trial, success with probability `p`.
+One particular sequence with k successes has probability pᵏ(1 − p)ⁿ⁻ᵏ, and C(n, k) sequences have k successes:
 
-```text
-P(X = 1) = p        P(X = 0) = 1 − p        mean p        variance p(1 − p)
+$$P(X=k) = \binom{n}{k} p^k (1-p)^{n-k}$$
+
+The mean needs no sum over k. X is n independent Bernoulli variables added, so **E[X] = np** and **Var(X) = np(1 − p)**.
+
+```python
+from math import comb, exp, factorial
+
+def binomial(k, n, p): return comb(n, k) * p ** k * (1 - p) ** (n - k)
+
+print(binomial(2, 5, 0.5), round(binomial(3, 10, 0.3), 4))
+mean = sum(k * binomial(k, 10, 0.3) for k in range(11))
+var = sum((k - mean) ** 2 * binomial(k, 10, 0.3) for k in range(11))
+print(round(mean, 6), round(var, 6))
 ```
 
-**Binomial(n, p):** the number of successes in `n` independent Bernoulli(p) trials.
-
-```text
-P(X = k) = C(n, k) · pᵏ · (1 − p)ⁿ⁻ᵏ        mean n·p        variance n·p·(1 − p)
+```output
+0.3125 0.2668
+3.0 2.1
 ```
 
-The `C(n, k)` counts the ways to place `k` successes among `n` trials (see [[Permutations and Combinations]]).
+## Poisson, as a limit
 
-**Poisson(λ):** the number of events in a fixed interval when events occur independently at an average rate `λ`.
+Cut a minute into n tiny slots, each with a call with probability λ/n. As n grows the binomial becomes
 
-```text
-P(X = k) = e⁻ᵛ · λᵏ / k!        (with v = λ)        mean λ        variance λ
+$$P(X=k) = \frac{\lambda^k e^{-\lambda}}{k!}$$
+
+because C(n, k)/nᵏ tends to 1/k! and (1 − λ/n)ⁿ tends to e^(−λ). Mean and variance are both λ.
+
+```python
+for n in (10, 100, 10000):
+    print(n, round(binomial(2, n, 2 / n), 5))
+print("poisson", round(2 ** 2 * exp(-2) / factorial(2), 5))
 ```
 
-## A worked example
-
-Five fair coin flips: `Binomial(5, 0.5)`.
-
-```text
-P(exactly 2 heads) = C(5,2) · 0.5² · 0.5³ = 10 / 32 = 0.3125
+```output
+10 0.30199
+100 0.27341
+10000 0.2707
+poisson 0.27067
 ```
-
-A spam filter sees 10 emails, each 30% spam, independent: `Binomial(10, 0.3)`.
-
-```text
-P(exactly 3 spam) = C(10,3) · 0.3³ · 0.7⁷ = 120 × 0.027 × 0.0823543 ≈ 0.2668
-mean = 10 × 0.3 = 3        variance = 10 × 0.3 × 0.7 = 2.1
-```
-
-A help desk gets on average 2 calls a minute: `Poisson(2)`.
-
-```text
-P(no calls)   = e⁻² = 0.1353
-P(2 calls)    = e⁻² · 2² / 2! = 0.1353 × 2 = 0.2707
-```
-
-## Bench
 
 ```bench
 id: discrete-dist
 title: Bernoulli, binomial and Poisson
-fallback: Choose Bernoulli, binomial or Poisson and set its parameters; the bench draws the probability of each count as bars and shows the mean and variance, marking one count whose exact probability is listed.
+fallback: Change the parameters and see how the bars of each distribution move.
 ```
 
 **Try this**
 
-1. On the binomial, set n = 10 and vary p from 0.1 to 0.9.
-2. Increase n and watch the bars become bell-shaped.
-3. Switch to Poisson and compare it with a binomial with large n and small p.
-4. Read off P(exactly k) for a chosen k.
+1. Set the binomial's p to 0.5, then 0.05, and watch the shape lose its symmetry.
+2. Compare a binomial with large n and small p with a Poisson of λ = np.
 
-**What you should notice:** the binomial's centre is np, its bars widen with n, and a Poisson looks like a binomial with many trials and a tiny success chance.
+## Two more
 
-## Where it appears in AI
+The **geometric** distribution counts tries until the first success, with mean 1/p. The **categorical** distribution is one draw from several classes: what a classifier or a language model outputs.
 
-* **Binary labels** are Bernoulli variables, and log loss is their negative log-likelihood.
-* **Counting events** (clicks, arrivals, word counts) use binomial and Poisson models.
-* **Dropout** keeps each unit with a Bernoulli probability.
-* **Evaluating a classifier** on `n` examples: the number correct is roughly binomial.
+## Practise
 
-## Common pitfalls
-
-* **Assuming independence** when trials influence each other.
-* **Forgetting the `C(n, k)`** factor.
-* **Using a Poisson for counts with a fixed maximum.**
-* **Confusing the mean of a binomial** (`np`) with the probability `p`.
-
-## Quick check
-
-<details><summary>1. What is the mean of Binomial(20, 0.25)?</summary>
-5.
-</details>
-
-<details><summary>2. What is P(0 heads) in 3 fair flips?</summary>
-1/8 = 0.125.
-</details>
-
-<details><summary>3. What are the mean and variance of Poisson(4)?</summary>
-Both equal 4.
+<details><summary>Calls average 2 a minute. How likely is a minute with none?</summary>
+e^(−2) ≈ 0.135.
 </details>
 
 ## Key terms
 
-* **Bernoulli trial:** one experiment with two outcomes.
-* **Binomial distribution:** the number of successes in `n` independent trials.
-* **Poisson distribution:** counts of rare independent events in an interval.
-* **Rate (λ):** the average number of events per interval.
-
-## Related
-
-[[Random Variables]] · [[Permutations and Combinations]] · [[Independence]] · [[Continuous Distributions]] · [[Central Limit Theorem]]
+* **Binomial:** successes in n independent trials.
+* **Poisson:** counts of rare independent events.
+* **Categorical:** one of several classes.

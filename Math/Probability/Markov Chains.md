@@ -1,103 +1,84 @@
-A **Markov chain** is a sequence of random states where the next state depends only on the current one, not on how you got there. A table of transition probabilities describes it completely, and over time the chain often settles into a steady long-run pattern.
+A **Markov chain** moves between states at random, with the next state depending only on the present one. A matrix describes it, and its long-run behaviour follows from that matrix.
 
 **You need:** [[Conditional Probability]], [[Matrix Multiplication]] and [[Sequences and Series]].
 
-## The question it answers
+## The property and the matrix
 
-"If things move randomly from state to state, where do they end up, and how often are they in each state?" Web browsing, weather, text generation and reinforcement learning all evolve step by step in this way.
+P(next | present, past) = P(next | present). Entry (i, j) of the **transition matrix** is the chance of going from i to j, so each row adds to 1.
 
-## Intuition: a random walk with a short memory
+![Two states, sunny and rainy, with arrows for staying and switching labelled with probabilities.](_figures/chain.svg)
 
-Imagine weather with two states, Sunny and Rainy. Tomorrow's weather depends only on today's:
+If p is a row of state probabilities now, pP is the row one step later, and pPⁿ after n steps.
 
-```text
-from Sunny:  stays Sunny 0.8,  turns Rainy 0.2
-from Rainy:  turns Sunny 0.4,  stays Rainy 0.6
+```python
+import numpy as np
+P = np.array([[0.8, 0.2], [0.4, 0.6]])          # sunny, rainy
+p = np.array([1.0, 0.0])
+for day in range(1, 11):
+    p = p @ P
+    if day in (1, 2, 3, 10):
+        print(day, np.round(p, 5))
 ```
 
-Store this as a **transition matrix** whose rows are "from" states and sum to 1:
-
-```text
-P = [ 0.8  0.2 ]
-    [ 0.4  0.6 ]
+```output
+1 [0.8 0.2]
+2 [0.72 0.28]
+3 [0.688 0.312]
+10 [0.6667 0.3333]
 ```
 
-A distribution over states is a row vector `π`. One step later it is `π P` (a vector-matrix product, see [[Matrix Multiplication]]).
+## The stationary distribution
 
-## Stationary distribution
+π = πP is unchanged by a step. Here 0.2 π(sunny) = 0.4 π(rainy), so π = (2/3, 1/3). It is an eigenvector of Pᵀ with eigenvalue 1.
 
-Often the distribution stops changing: `π P = π`. That is the **stationary distribution**, the long-run fraction of time in each state, and it does not depend on where you started (for well-behaved chains).
-
-## A worked example
-
-Start sure to be Sunny: `π₀ = (1, 0)`.
-
-```text
-day 1:  (0.8, 0.2)
-day 2:  (0.8·0.8 + 0.2·0.4,  0.8·0.2 + 0.2·0.6)  = (0.72, 0.28)
-day 3:  (0.72·0.8 + 0.28·0.4, 0.72·0.2 + 0.28·0.6) = (0.688, 0.312)
+```python
+values, vectors = np.linalg.eig(P.T)
+pi = np.real(vectors[:, np.argmax(np.real(values))])
+print(np.round(pi / pi.sum(), 5), np.round(np.sort(np.real(values)), 3))
 ```
 
-The Sunny share falls toward a limit. To find it, solve `π_S = 0.8 π_S + 0.4 π_R` with `π_S + π_R = 1`:
-
-```text
-0.2 π_S = 0.4 π_R   →   π_S = 2 π_R   →   π_S = 2/3,   π_R = 1/3
+```output
+[0.66667 0.33333] [0.4 1. ]
 ```
 
-In the long run two days out of three are sunny, whatever the start. Check: `(2/3)(0.8) + (1/3)(0.4) = 0.5333 + 0.1333 = 0.6667` ✓.
+The distance from π shrinks each step by the second eigenvalue, 0.4.
 
-## Bench
+## When does it settle?
 
-```bench
-id: random-walker-chain
-title: A two-state Markov chain
-fallback: Sliders set the chance of switching from sunny to rainy and back; bars show the distribution over states step by step, starting from one state, next to the stationary distribution; a walker simulates one path.
+A finite chain has one stationary distribution and approaches it from any start if it is **irreducible** (every state can reach every other) and **aperiodic** (returns are not locked to a fixed cycle). A chain that swaps two states every step has π = (1/2, 1/2) and never converges to it.
+
+## PageRank
+
+A web surfer follows a random link, and sometimes jumps anywhere. The share of time spent on each page ranks it.
+
+```python
+links = {0: [1, 2], 1: [2], 2: [0], 3: [2]}
+n, d = 4, 0.85
+M = np.full((n, n), (1 - d) / n)
+for i, out in links.items():
+    for j in out:
+        M[i, j] += d / len(out)
+rank = np.full(n, 1 / n)
+for _ in range(100):
+    rank = rank @ M
+print(np.round(rank, 3))
 ```
 
-**Try this**
+```output
+[0.373 0.196 0.394 0.037]
+```
 
-1. Step through and watch the bars approach the stationary values.
-2. Change the starting state. Does the destination change?
-3. Make switching very unlikely and see how slowly it settles.
-4. Compare the simulated fraction of time with the stationary values.
+## Beyond
 
-**What you should notice:** the distribution converges to the same limit from any start, and sticky chains take longer to get there.
+Adding actions and rewards gives a **Markov decision process**, the frame of reinforcement learning, later in [[Machine Learning]]. **Hidden** Markov models observe only noisy signs of the state. A model that predicts the next word from the last few is a Markov chain over short contexts.
 
-## Where it appears in AI
+## Practise
 
-* **PageRank** is the stationary distribution of a random surfer.
-* **Language generation** predicts the next token from the current context (a Markov chain in the simplest models).
-* **Reinforcement learning** models environments as Markov decision processes.
-* **MCMC sampling** designs chains whose stationary distribution is the one you want to sample from.
-
-## Common pitfalls
-
-* **Assuming the past matters** in a chain; by definition only the present does.
-* **Rows that do not sum to 1.**
-* **Expecting convergence** for chains that cycle or split into disconnected parts.
-* **Confusing the transition matrix's rows and columns.**
-
-## Quick check
-
-<details><summary>1. What must each row of a transition matrix sum to?</summary>
-1.
-</details>
-
-<details><summary>2. With P as above, starting Rainy, what is the distribution after one day?</summary>
-(0.4, 0.6).
-</details>
-
-<details><summary>3. What does the stationary distribution tell you?</summary>
-The long-run fraction of time spent in each state.
+<details><summary>Is text a Markov chain over single words?</summary>
+Only roughly: the next word depends on much more than the last one.
 </details>
 
 ## Key terms
 
-* **Markov chain:** a random sequence where the next state depends only on the current state.
-* **Transition matrix:** the table of probabilities of moving between states.
-* **Stationary distribution:** a distribution unchanged by a step.
-* **Markov property:** the future depends on the present, not the past.
-
-## Related
-
-[[Conditional Probability]] · [[Matrix Multiplication]] · [[Eigenvalues and Eigenvectors]] · [[Sequences and Series]] · [[Embeddings and Similarity Search]]
+* **Transition matrix:** probabilities of moving between states.
+* **Stationary distribution:** unchanged by a step.

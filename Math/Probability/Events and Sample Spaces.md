@@ -1,88 +1,56 @@
-A **sample space** is the set of all outcomes that could happen, and an **event** is any collection of those outcomes. When every outcome is equally likely, the probability of an event is just the number of outcomes in it divided by the total.
+Probability starts by saying what can happen. The **sample space** is the set of all possible outcomes, and an **event** is any set of them. Get these right and most puzzles become counting.
 
 **You need:** [[Sets and Operations]], [[Counting Rules]] and [[Fractions, Ratios and Percentages]].
 
-## The question it answers
+## Outcomes and events
 
-"What can happen, and what fraction of the possibilities are the ones I care about?" Before you can say how likely something is, you must list what could occur.
+Rolling a die, the sample space is {1, 2, 3, 4, 5, 6}. "An even number" is the event {2, 4, 6}. Outcomes must be **exclusive** (only one happens) and **exhaustive** (one of them must).
 
-## Intuition: list everything, then circle what you want
+## Equally likely outcomes
 
-Roll a die. The sample space is `Ω = {1, 2, 3, 4, 5, 6}`. The event "even" is the subset `{2, 4, 6}`. If all six outcomes are equally likely:
+When symmetry makes every outcome equally likely,
 
-```text
-P(event) = (number of outcomes in the event) / (number of outcomes in Ω)
-P(even)  = 3 / 6 = 0.5
+$$P(A) = \frac{\text{outcomes in } A}{\text{outcomes in total}}$$
+
+The condition matters. With two dice there are 11 possible sums but they are not equally likely. The 36 ordered pairs are.
+
+```python
+from itertools import product
+from collections import Counter
+
+pairs = list(product(range(1, 7), repeat=2))
+sums = Counter(a + b for a, b in pairs)
+print(len(pairs))
+for total in (2, 7, 12):
+    print(total, sums[total], round(sums[total] / 36, 4))
 ```
 
-An event is a **set**, so the set operations from [[Sets and Operations]] apply: `A ∪ B` is "A or B", `A ∩ B` is "A and B", and `Aᶜ` is "not A".
-
-## A worked example: two dice
-
-Roll two dice. The sample space has `6 × 6 = 36` equally likely outcomes, written `(first, second)`.
-
-```text
-sum = 7:    (1,6) (2,5) (3,4) (4,3) (5,2) (6,1)         6 outcomes → 6/36 = 1/6
-sum ≥ 10:   (4,6) (5,5) (6,4) (5,6) (6,5) (6,6)         6 outcomes → 6/36 = 1/6
-doubles:    (1,1) (2,2) … (6,6)                         6 outcomes → 6/36 = 1/6
-at least one 6:  11 outcomes → 11/36 ≈ 0.306
+```output
+36
+2 1 0.0278
+7 6 0.1667
+12 1 0.0278
 ```
 
-The last one is easiest through the complement: "no 6 at all" has `5 × 5 = 25` outcomes, so "at least one 6" is `36 − 25 = 11`.
+## Events combine like sets
 
-Not every experiment has equally likely outcomes: a weighted coin, a rainy day, or a spam email do not. Then each outcome gets its own probability, which must still add up to 1.
+| In words | As sets |
+| --- | --- |
+| A or B | union |
+| A and B | intersection |
+| not A | complement |
 
-## Bench
+## What a probability means
 
-```bench
-id: outcome-grid
-title: Two dice and their outcomes
-fallback: A 6 by 6 grid shows all 36 outcomes of rolling two dice; choose an event (a sum, doubles, or at least one six) to highlight its outcomes and read its probability, and roll the dice to see one outcome.
-```
+A **frequentist** reads it as the long-run fraction of repetitions. A **Bayesian** reads it as a degree of belief, which also covers one-off events. Both obey the same rules.
 
-**Try this**
+## Practise
 
-1. Highlight "sum is 7" and count the cells.
-2. Change the sum and find the most and least likely totals.
-3. Highlight "at least one six" and count the complement instead.
-4. Roll several times and see which cells appear.
-
-**What you should notice:** probability here is counting cells, and totals near the middle are likelier because more cells produce them.
-
-## Where it appears in AI
-
-* **Classification outputs** are probabilities over a small sample space of labels.
-* **Language models** assign probability to every word in the vocabulary.
-* **Data splits and sampling** rely on equally likely picks.
-
-## Common pitfalls
-
-* **Assuming outcomes are equally likely** when they are not (the sum of two dice is not).
-* **Forgetting the order** in `(first, second)` and undercounting.
-* **Mixing up outcome and event.** An outcome is one result; an event is a set of them.
-* **Double counting overlaps** in "or" events.
-
-## Quick check
-
-<details><summary>1. What is P(sum = 4) with two dice?</summary>
-3/36 = 1/12: (1,3), (2,2), (3,1).
-</details>
-
-<details><summary>2. What is P(not a 6) on one die?</summary>
-5/6.
-</details>
-
-<details><summary>3. How many outcomes when flipping a coin 3 times?</summary>
-2³ = 8.
+<details><summary>Two coins: is "one head" one third, since there are 0, 1 or 2 heads?</summary>
+No. HH, HT, TH and TT are equally likely, so it is 2/4.
 </details>
 
 ## Key terms
 
-* **Sample space (Ω):** the set of all possible outcomes.
-* **Event:** a subset of the sample space.
-* **Outcome:** one possible result.
-* **Equally likely:** each outcome having the same probability.
-
-## Related
-
-[[Sets and Operations]] · [[Counting Rules]] · [[Probability Rules]] · [[Random Variables]]
+* **Sample space:** all possible outcomes.
+* **Event:** a set of outcomes.

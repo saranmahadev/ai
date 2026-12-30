@@ -1,18 +1,21 @@
 Probability is the maths of uncertainty. It gives numbers to "how likely?", and rules for combining those numbers. Modern AI is probabilistic at heart: a classifier outputs the *probability* of each label, a language model outputs a probability for every possible next word, and training itself is often framed as making the observed data as probable as possible.
 
-Topics in this section:
+Read the topics in order:
 
-* [[Events and Sample Spaces]]: the outcomes that can happen and the groups of them we care about.
-* [[Probability Rules]]: the few rules every probability obeys.
-* [[Conditional Probability]]: how likely something is once you know something else.
+* [[Events and Sample Spaces]]: what can happen.
+* [[Probability Rules]]: the rules every probability obeys, and where they come from.
+* [[Conditional Probability]]: probability once you know something.
 * [[Independence]]: when knowing one thing tells you nothing about another.
 * [[Bayes Theorem]]: updating beliefs with evidence.
-* [[Random Variables]]: turning outcomes into numbers.
+* [[Random Variables]]: outcomes as numbers.
 * [[Expectation]]: the long-run average.
-* [[Variance and Standard Deviation]]: how spread out outcomes are.
+* [[Variance and Standard Deviation]]: the spread.
 * [[Discrete Distributions]]: Bernoulli, binomial and Poisson.
-* [[Continuous Distributions]]: densities, the normal curve and areas as probabilities.
-* [[Joint and Marginal Distributions]]: several random quantities at once.
-* [[Law of Large Numbers]]: why averages settle down.
+* [[Continuous Distributions]]: densities and the normal curve.
+* [[Joint and Marginal Distributions]]: several quantities at once, and covariance.
+* [[Law of Large Numbers]]: why averages settle.
 * [[Central Limit Theorem]]: why bell curves are everywhere.
+* [[Multivariate Gaussian]]: the bell curve in many dimensions.
 * [[Markov Chains]]: randomness that remembers only the present.
+* [[Sampling and Monte Carlo]]: computing with random draws.
+* [[Probability Problem Set]]: mixed problems with worked answers.
