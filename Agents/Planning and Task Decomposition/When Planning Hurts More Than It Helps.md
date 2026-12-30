@@ -2,6 +2,10 @@ Planning costs time and tokens, and a detailed plan built on wrong assumptions i
 
 **You need:** [[Plan-and-Execute Agents]].
 
+## What a plan assumes
+
+A plan is a bet that you know enough, now, to decide later steps. It pays when that is true. When the first observation is likely to change everything, such as debugging an unknown error or exploring an unfamiliar website, the detail written in advance is thrown away, and may even mislead: an agent can keep following a plan that the evidence has already contradicted.
+
 ## Expected cost
 
 ```python
@@ -28,6 +32,10 @@ id: planning-vs-reactive
 title: Plan or react
 fallback: Change how often plans fail and compare costs.
 ```
+
+## Reading the model
+
+The planned cost is the plan, plus the steps, plus, when the plan is wrong, a second plan and half the steps again. The reactive cost is the steps with 50% extra wandering. They break even near a 30% chance of the plan being wrong: below it planning wins (25.8 against 30), well above it reacting does (37 against 30). The exact crossover depends on the made-up costs; the direction does not.
 
 ## Rules of thumb
 

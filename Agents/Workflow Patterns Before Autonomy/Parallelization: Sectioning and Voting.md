@@ -2,6 +2,10 @@ Run several calls at once: on **different parts** of a task (sectioning) or on t
 
 **You need:** [[Prompt Chaining]].
 
+## Two different goals
+
+**Sectioning** is for speed and focus: each call gets one part or one concern, and you combine the results. **Voting** is for reliability or for sensitivity: several attempts at the same question, combined by a rule you choose. The rule matters. Majority suits a factual choice; "flag if **any** call flags" suits safety screening, where a miss costs more than a false alarm.
+
 ## Sectioning saves time
 
 ```python
@@ -50,6 +54,10 @@ fallback: Change accuracy and the number of voters.
 ```
 
 Sectioning also lets one call check safety while another does the work. Source: [Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents).
+
+## Why independence decides it
+
+The formula counts the ways more than half of n independent voters are right. It moves towards 100% when each is better than a coin and towards 0% when each is worse, so voting amplifies whatever you have. Copies of one model are far from independent: a question that one misreads, they all tend to misread, and then nine votes are worth little more than one. Varying the prompt, the evidence given or the model reduces the correlation. Test the gain on your own examples before paying n times the cost.
 
 ## Practise
 

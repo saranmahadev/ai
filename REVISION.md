@@ -138,3 +138,5 @@ The first pass replaced the template but left many lessons too brief. This pass 
 reasoning and failure cases each one needs, chapter by chapter, thinnest course first.
 
 - [x] Agents: Foundations of Agentic Systems
+- [x] Agents: Workflow Patterns Before Autonomy
+- [x] Agents: Planning and Task Decomposition

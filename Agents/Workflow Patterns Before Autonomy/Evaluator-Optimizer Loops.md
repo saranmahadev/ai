@@ -2,6 +2,10 @@ One call produces, another **evaluates** against criteria, and the producer revi
 
 **You need:** [[Prompt Chaining]].
 
+## What makes a loop improve
+
+Two conditions: the evaluator can tell good from bad better than chance, and its feedback says **what to change**. "Score 6 out of 10" gives the producer nothing to act on. "Fails for an even-length list: got 3, wanted 2.5" does.
+
 ## With a real evaluator
 
 A test suite is the best evaluator. The candidate answers are scripted; the tests really run:
@@ -38,6 +42,12 @@ fallback: Step through rounds of revision against a criterion.
 ```
 
 It works when criteria are clear and feedback is actionable. With a vague model judge it can loop without improving ([[Self-Refinement and Iterative Critique]]). Always cap the rounds. Source: [Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents).
+
+## Reading the attempts
+
+Attempt 1 forgets to sort. Attempt 2 sorts but takes one middle element, which is wrong for even lengths. Attempt 3 averages the two middle elements. Each failure message pointed at the next fix. The candidates were written in advance, so this shows the **shape** of the loop, not a model's ability.
+
+Watch for two failure patterns: oscillation, where fixing one case breaks another (keep every test, not only the last failure), and drift, where a model judge keeps suggesting changes to work that was already fine. Stop when the criteria pass, not when the evaluator runs out of opinions.
 
 ## Practise
 

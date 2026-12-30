@@ -2,6 +2,10 @@ Write the **whole plan first**, then carry it out, instead of deciding one step 
 
 **You need:** [[Goal Decomposition into Subtasks]].
 
+## The two shapes
+
+A reactive agent, in the style often called **ReAct** (reason, then act), alternates thinking and acting, so each decision uses everything seen so far. A plan-and-execute agent separates the two: a capable model writes the steps, and cheaper code or models carry them out, returning to the planner only when needed. Plans often refer to earlier results by name ("search for the winner found in step 1"), so that the executor can fill them in without another planning call.
+
 ## Two styles, counted
 
 A **reactive** agent calls the expensive model at every step. A **plan-and-execute** agent calls it to plan, then uses cheap execution:
@@ -32,6 +36,10 @@ id: plan-execute-calls
 title: Calls to the planner
 fallback: Change the number of steps and compare model calls.
 ```
+
+## Reading the costs
+
+With these prices a 20-step task costs $0.40 reactively and $0.06 planned, and remains cheaper at $0.18 even with six re-plans. The saving comes entirely from calling the expensive model less. It disappears if executing a step needs real judgement, because then the "cheap" executor must be as capable as the planner, or if a bad plan sends the run far down the wrong path before anyone looks.
 
 ## Trade-off
 

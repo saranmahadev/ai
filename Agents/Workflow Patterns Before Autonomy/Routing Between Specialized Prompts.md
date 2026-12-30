@@ -2,6 +2,10 @@
 
 **You need:** [[Prompt Chaining]].
 
+## Why route at all
+
+A prompt tuned for refund requests tends to get worse at debugging questions when you add debugging instructions to it, and the reverse. Separate routes let each be improved and tested on its own. Routing also lets cheap, common requests go to a small model and hard ones to a large model.
+
 ## A router
 
 ```python
@@ -27,6 +31,10 @@ refund  ('small model', 'refund policy prompt')  | Refund me, the app crashed
 
 The last message has **two** intents and got one. Real routers, often a small model, need a plan for that and for uncertainty.
 
+## Choosing the classifier
+
+Keyword rules, as above, are free and predictable but miss paraphrases ("I was charged twice and want it returned" contains neither phrase). A small model or a trained classifier handles wording better. Either way, give it an honest way to say **unsure**, and send those cases to a general prompt or a person.
+
 ## Accuracy is a product
 
 ```python
@@ -43,6 +51,10 @@ one general prompt, say 82% overall
 ```
 
 Routing pays only if specialist gains exceed routing errors. Measure the router on labelled examples ([[Precision, Recall and F1]]).
+
+## What the numbers mean
+
+With a 95% router and 95% handlers the system gets 90.2%, clearly above the 82% of one general prompt. With 90% handlers the gain shrinks to 85.5%. The calculation assumes a misrouted request always fails; if other handlers can still cope, the real figure is higher. Measure the router and each handler separately, or you will not know which to fix.
 
 ## Practise
 

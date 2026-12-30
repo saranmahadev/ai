@@ -2,6 +2,10 @@ Break a goal into subgoals, and each subgoal again, so that no single decision h
 
 **You need:** [[Goal Decomposition into Subtasks]].
 
+## Levels of choice
+
+"Organise a conference" splits into venue, speakers and publicity; "venue" splits into shortlist, visit and book. At each level the planner sees only a handful of choices, and each branch can be planned, checked and even handed to a different agent on its own.
+
 ## Why it helps
 
 ```python
@@ -23,6 +27,10 @@ id: hierarchical-task-planning
 title: Flat or nested
 fallback: Change the number of subtasks and their size.
 ```
+
+## Reading the numbers
+
+Searching three steps over 36 actions means 46,656 possible sequences. Choosing a group of 4 and then an action among 9 means looking at about 13 options per step, 39 in all, against 108 if every action is reconsidered at every step. The saving rests on an assumption: that you can pick the right group **without** looking inside it. If the grouping is poor, the best action hides in a branch that was never opened.
 
 ## The idea is old
 

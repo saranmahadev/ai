@@ -4,6 +4,10 @@ Split a task into a **fixed sequence** of smaller calls, each using the last one
 
 ![Draft, check, then translate; a failed check stops or retries the chain.](_figures/chain.svg)
 
+## Why splitting helps
+
+One prompt that asks for research, drafting, checking and translation makes the model do all of them at once, and instructions compete for attention. Smaller calls each have one job, a shorter prompt and an output you can inspect. When the result is wrong you can see **which link** produced it, and fix that prompt without disturbing the others.
+
 ## With a gate
 
 The model calls are scripted stand-ins:
@@ -51,6 +55,12 @@ fallback: Step through a chain and see the gate stop a bad result.
 ```
 
 Use it when a task splits cleanly into known steps. You pay k times the delay for better accuracy per step. Source: [Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents).
+
+## Reading the table
+
+Reliability multiplies, so it falls quickly with length: five steps at 85% each succeed together only 44% of the time. A checked retry raises each step to 1 − 0.15² = 97.75%, and the chain to 89%. That is why the gate matters more than the split. Two cautions: a gate only catches what it tests (a wrong price in a well-formed sentence passes), and a retry helps only if the second attempt can differ, so feed the failure reason back.
+
+Do not chain when the steps depend on discoveries you cannot foresee, or when one call already does the job: you would add delay and hand-offs for nothing.
 
 ## Practise
 

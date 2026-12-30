@@ -2,6 +2,10 @@ Plans meet reality and break. The agent must **notice**, understand why, and cha
 
 **You need:** [[Plan-and-Execute Agents]].
 
+## Noticing comes first
+
+An agent can only re-plan if it knows something failed. Give every step an **expected result** (a booking reference, a passing test, a file that exists) and compare. Without that, "sold out" is just more text in the history, and the next step carries on as if the flight were booked.
+
 ## A trace with a failure
 
 ```python
@@ -37,6 +41,12 @@ id: replan-on-failure
 title: When a step fails
 fallback: Step through a plan that hits a failure and is revised.
 ```
+
+## Repair or start again
+
+The run above kept the hotel step and swapped only the flight: a **local repair**. That is right when the rest of the plan does not depend on the failed step. Here it might: a later flight could arrive after hotel check-in closes. So after a repair, check the steps downstream of it. Re-plan from scratch when a basic assumption has gone (the dates themselves are impossible).
+
+The cap of two re-plans stops an agent from trying every flight for ever. When it gives up, it should say what it did achieve and what it needs from the person.
 
 ## Kinds of failure
 
