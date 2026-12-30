@@ -26,6 +26,10 @@ Each cell leads to a different research programme:
 * **Acting like a human** judges only behaviour, which is testable, but rewards imitation: a machine that pretends to be bad at arithmetic would score higher.
 * **Acting rationally** asks whether the system does well by its own goal. Most of modern AI works here, because a goal can usually be written down and measured.
 
+## Why the choice of cell matters
+
+Ask the four families to judge a route planner. It does not think like a person and would fail a conversation, yet it acts to achieve its goal as well as it can. Three cells reject it and one accepts it, so the definition decides the verdict.
+
 ## A working definition
 
 This site uses three traits that most definitions reach for:

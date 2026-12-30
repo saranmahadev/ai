@@ -85,6 +85,10 @@ Tokyo [0, 0, 1]
 London [1, 0, 0]
 ```
 
+## Why one-hot works
+
+With one column per city, every pair of cities is equally far apart, which is the honest starting point when you know of no order. A model can then learn a separate effect for each.
+
 ## What conversion loses
 
 Every encoding keeps some things and drops others. A photo keeps brightness and drops what was outside the frame. A star rating keeps a number and drops the reason. Ask of any dataset: *what did the recording leave out?* A model cannot learn what was never written down.

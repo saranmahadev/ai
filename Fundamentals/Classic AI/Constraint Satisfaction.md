@@ -66,6 +66,10 @@ both                7 values tried
 
 On seven regions the differences are small in absolute terms. On a timetable with thousands of variables they separate seconds from never.
 
+## Reading the counts
+
+Plain backtracking tried 11 values and forward checking 7. The four saved were choices whose failure could be seen at once from an empty list of colours nearby, without exploring further.
+
 ## Looking further ahead
 
 Forward checking looks one step. **Arc consistency** goes on: whenever a domain shrinks, it rechecks the neighbours of that variable, and so on until nothing changes. The best-known version is the AC-3 algorithm. Easy sudokus can be solved by this kind of propagation alone, without any guessing.

@@ -42,6 +42,10 @@ cut 4.5: gain 0.583   leaf values -0.50 +0.67
 cut 5.5: gain 0.156   leaf values -0.22 +0.40
 ```
 
+## Reading the gains
+
+The cuts at 2.5 and 4.5 tie at 0.583, well above the others at about 0.15. The method takes one of the best and gives each side a modest correction, limited by λ.
+
 ## What makes the libraries fast
 
 * **Histograms:** bucket each feature, then only try bucket edges.

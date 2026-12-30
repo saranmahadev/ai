@@ -23,6 +23,10 @@ for n in (100, 10_000, 1_000_000):
   1000000  pi ~ 3.1410  standard error 0.0016
 ```
 
+## Darts at a square
+
+Throw darts at random into a square and count those inside the quarter circle: the share tends to π/4. Nothing about the circle's formula is needed, only a way to test each dart.
+
 ## Where random numbers come from
 
 Computers run a deterministic **pseudo-random** generator from a **seed**. Fixing the seed makes a run repeatable.

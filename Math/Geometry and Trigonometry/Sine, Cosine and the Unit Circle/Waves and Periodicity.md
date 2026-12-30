@@ -57,6 +57,10 @@ on a circle: 0.26 2.0
 
 Both sine and cosine are needed: a sine alone gives the same value to 2:00 and 10:00.
 
+## Reading the temperatures
+
+The values swing 6 degrees either side of 20, peak at 15:00 and repeat after 24 hours, so 3:00 gives 14 again. Amplitude, offset, phase and period are all visible in five readings.
+
 ## Waves as building blocks
 
 Adding waves of different periods makes complicated shapes, and many signals can be taken apart into waves again (**Fourier analysis**). Audio models often work on such a breakdown.

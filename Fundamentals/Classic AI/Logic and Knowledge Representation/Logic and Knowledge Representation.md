@@ -97,6 +97,10 @@ Finding values for the variables that make a pattern match a fact is called **un
 
 Forward chaining derives everything it can. Often you want to know whether one particular statement follows. [[Proof by Resolution]] does that.
 
+## Unknown is not false
+
+The family facts never mention whether Dev and Esha are cousins, and no rule about cousins exists. The system derives nothing, which means only that it cannot tell. Treating silence as "no" is a choice called the closed-world assumption, sensible for a timetable and risky for medicine.
+
 ## Strengths and limits
 
 | Strength | Limit |

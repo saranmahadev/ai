@@ -38,6 +38,10 @@ softplus  0.127   0.693   2.127
 GELU     -0.046   0.000   1.954
 ```
 
+## Switches and dimmers
+
+ReLU behaves like a switch that passes a signal unchanged once it is positive. Sigmoid behaves like a dimmer with a floor and a ceiling: push harder near either end and almost nothing changes.
+
 ## Slopes matter as much as values
 
 Training adjusts weights using the **slope** of these functions. Where a curve is flat, little is learned.

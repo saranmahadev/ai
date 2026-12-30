@@ -41,6 +41,10 @@ rate 0.25: [1.0, 0.25, 0.062, 0.016, 0.004]
 rate  1.1: [5.76, 8.294, 11.944, 17.199, 24.767]
 ```
 
+## Reading the three rates
+
+At 0.05 the loss falls slowly, at 0.25 it quarters at each step, and at 1.1 it grows. The last overshoots: it jumps past the best value to a point farther away than where it started.
+
 ## Watch it happen
 
 ```bench

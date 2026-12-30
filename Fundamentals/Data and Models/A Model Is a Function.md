@@ -41,6 +41,10 @@ w=3.0, b=  0: average miss  33.0   squared  1665.0
 
 There is more than one reasonable loss. **Average miss** treats a $10k error as ten times a $1k error. **Mean squared error** squares each miss, so one large blunder counts far more than several small ones. Which you choose changes which dials count as best.
 
+## Reading the four settings
+
+The third pair, w = 2.2 and b = 40, misses by least on both measures. Learning is this same comparison carried out automatically: try settings, keep what lowers the loss.
+
 ## Set them yourself
 
 ```bench

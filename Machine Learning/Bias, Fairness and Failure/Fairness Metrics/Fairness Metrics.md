@@ -51,6 +51,10 @@ fallback: Set thresholds for two groups and watch which fairness measures can be
 
 Why no threshold satisfies them all: [[The Impossibility of Fairness]].
 
+## Reading the two runs
+
+With one threshold, 50% of group A and 6% of group B are selected. Lowering B's threshold equalises selection but drops its precision from 0.58 to 0.37. Each rule fixes one gap and opens another.
+
 ## Choosing
 
 Ask what harm each error does and to whom. For a loan, a false rejection; for an arrest, a false accusation. The choice is about values and often law, and should be made openly. Fairness of a number is not fairness of a system: who is measured, who can appeal and what happens next also matter.

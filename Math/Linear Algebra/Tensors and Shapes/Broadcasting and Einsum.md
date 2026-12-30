@@ -29,6 +29,10 @@ except ValueError:
 shapes (3, 4) and (3,) do not fit
 ```
 
+## How one number serves a whole row
+
+Adding a row of four to a table of three rows behaves as if the row were copied three times, without using the memory. Convenient, and the reason a wrong shape may not raise an error.
+
 ## The silent bug
 
 Subtracting predictions of shape (n, 1) from targets of shape (n,) broadcasts to (n, n).

@@ -47,6 +47,10 @@ model-based:   17
 
 The reflex cleaner cannot know the other square is already clean, so it shuttles back and forth for ever, paying for every move. The model-based one remembers, and stops.
 
+## Reading the two scores
+
+Both cleaners clean both squares. The difference, 17 against 10, is entirely wasted movement: without memory, the reflex cleaner has no way to know that the job is finished.
+
 ## 3. Goal-based agent
 
 It has an explicit description of what it wants and asks, *what will happen if I do this, and does that get me there?* Choosing a sequence of actions this way is **search** and **planning**, covered in [[Classic AI]]. The gain is flexibility: give the delivery robot a new desk and the same program works, where a reflex agent would need new rules.

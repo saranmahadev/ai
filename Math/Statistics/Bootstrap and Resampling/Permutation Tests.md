@@ -38,6 +38,10 @@ The p-value counts the observed arrangement as one of the possibilities, so it i
 
 It assumes only that the labels are **exchangeable** under no effect, which random assignment guarantees. It works for any statistic: medians, ratios, a benchmark score.
 
+## Deal the labels again
+
+If the tool makes no difference, "new" and "old" are stickers that could have landed on any ticket. Re-deal them many times and see how unusual the real deal looks.
+
 ## Paired version
 
 When two models answer the same questions, swap their answers within each question at random.

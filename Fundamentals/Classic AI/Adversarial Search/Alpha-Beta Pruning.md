@@ -40,6 +40,10 @@ value 3 after looking at 7 of 9 leaves: [3, 12, 8, 2, 14, 5, 2]
 
 The leaves 4 and 6 were never examined.
 
+## Why nothing is lost
+
+A skipped leaf could only make a branch worse for the opponent's chooser or better for it, never enough to change what you would pick. In the second branch, a reply of 2 already loses to your 3; further replies can only lower what the opponent concedes.
+
 ## How much it saves
 
 ```python

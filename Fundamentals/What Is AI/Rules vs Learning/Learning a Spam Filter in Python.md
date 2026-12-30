@@ -74,6 +74,10 @@ learned  train 1.00   test 0.67
 
 Nobody said which words matter. After four passes the filter makes no mistakes on the training messages, and it does twice as well as the rule on unseen ones. This update method is the [[The Perceptron|perceptron]], one of the oldest learning algorithms.
 
+## Why nudging works
+
+Suppose a spam message scores below zero. Adding a little to each of its words raises that message's score, so next time it is more likely to be caught. A wrongly flagged message gets the opposite push. Words that appear on both sides are pulled both ways and end near zero.
+
 ## Reading what it learned
 
 ```python

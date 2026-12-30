@@ -108,6 +108,10 @@ learned rule:  price = 2.24 x size + 37.9
 
 It beats the baseline by a wide margin, the training and test misses are of similar size, and the learned rule is close to the one that made the data.
 
+## What each comparison tells you
+
+Three numbers answer three questions. The baseline says whether size carries any information. Training error says how well the line fits. The gap between training and test error says whether that fit carries over.
+
 ## 6. Save it, then use it
 
 A trained model is just its numbers, including the ones used to prepare the input.

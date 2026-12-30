@@ -46,6 +46,10 @@ cluster:  [[(2, 6), (3, 5), (4, 7)], [(20, 1), (24, 0), (30, 2)]]
 
 The clustering code (a small version of **k-means**) found two groups without being told anything about who left. It also did not say what the groups *mean*. Naming them is up to you.
 
+## Reading the three answers
+
+The same six rows gave a yes or no, an amount and two groups. The data did not decide which; the question did. Only the first two can be checked against known answers.
+
 ## Turning a goal into a task
 
 "Reduce the number of customers leaving" is a business aim, not a task.

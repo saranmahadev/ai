@@ -78,6 +78,10 @@ delay 5: swings between 14.0 and 25.0
 
 The rule is identical in all three runs. Only the age of the information changed. This is why self-driving systems care so much about how many milliseconds pass between a camera frame and the brakes, and why an assistant working from an out-of-date file can confidently do the wrong thing.
 
+## Finding the failing phase
+
+Debug the loop in order. Log what was perceived, then what was decided, then what actually happened. If the reading was right and the choice wrong, fix the decision; if the choice was right and the robot skidded, no smarter rule will help.
+
 ## Thinking before acting, or reacting at once
 
 Early robots such as Stanford Research Institute's Shakey followed **sense, plan, act**: build a model of the room, plan a route through it, then drive. Planning was slow, and the room could change while it ran. In 1986 Rodney Brooks proposed the opposite, layers of simple reflexes such as *avoid obstacles* and *wander*, running at once with little internal model. Such **reactive** behaviour is quick and robust but cannot plan far.

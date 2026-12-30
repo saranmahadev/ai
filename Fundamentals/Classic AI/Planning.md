@@ -47,6 +47,10 @@ fallback: Four blocks on a table. You can make legal moves yourself, or press Pl
 
 **What you should notice:** a state's legal moves depend on preconditions, and the planner finds the shortest plan by exploring arrangements, exactly like the maze searches but with arrangements as states.
 
+## Why the first idea fails
+
+It is tempting to put A on B at once, since the goal asks for it. But B must then still move onto C, which means taking A off again. A goal made of several parts cannot always be achieved one part at a time.
+
 ## The catch: arrangements multiply
 
 With four blocks there are only 73 possible arrangements, and the planner examined 63 of them to find its four-move plan. But the number grows quickly: ten blocks can be arranged in nearly 59 million ways. Real planning problems, such as scheduling a factory or routing a fleet, are far larger, so practical planners rely on **heuristics** (see [[Heuristics and A-star Search]]) and clever ways of ignoring irrelevant detail.

@@ -20,6 +20,10 @@ print(images.ndim, images.size, f"{images.nbytes / 1e6:.1f} MB")
 4 4816896 19.3 MB
 ```
 
+## Read a shape aloud
+
+(32, 3, 224, 224) is "32 images, each with 3 colour planes of 224 by 224". Saying what each axis means catches most mistakes before the code runs.
+
 ## Rearranging
 
 **Reshape** regroups the same numbers in the same order. **Transpose** changes the order of the axes. They are not the same.

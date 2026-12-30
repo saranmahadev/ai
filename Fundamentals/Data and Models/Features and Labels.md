@@ -43,6 +43,10 @@ prediction: orange
 
 The same code works with 3 features or 3,000: the points just live in more dimensions.
 
+## Reading the distances
+
+The new fruit is 0.07 from the orange centre and 0.47 from the apple centre, so it is called an orange. The distances also hint at confidence: had they been nearly equal, the answer would be close to a coin toss.
+
 ## Scale matters
 
 Distance treats every number alike, so a feature measured in large units can drown the rest. Here redness separates the fruit, and weight (in grams) hardly does:

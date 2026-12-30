@@ -39,6 +39,10 @@ looking after each move: always arrives, 8.9 moves on average
 
 A 10% chance of failure per step turns a perfect plan into one that usually fails, while less than one extra move on average fixes it, provided the robot can see where it is. Stochastic environments are why the [[PDA Loop]] matters.
 
+## Where the 43% comes from
+
+Eight independent successes at 0.9 each give 0.9 multiplied by itself eight times, about 0.43. Small chances of failure compound over long sequences, which matters for any agent that acts over many steps.
+
 ## Four environments compared
 
 | | Crossword | Chess with a clock | Poker | Taxi driving |

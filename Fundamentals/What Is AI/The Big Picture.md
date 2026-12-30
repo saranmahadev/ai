@@ -18,6 +18,10 @@ The first three steps build the model. The last two use it. The same loop descri
 
 Not all AI works this way. Route finding and rule-based systems involve no learning, and you will meet them in [[Classic AI]].
 
+## What learning leaves behind
+
+After training, the past customers can be set aside. What remains is the model: numbers that say, for instance, how strongly three complaints in a month point towards leaving. That is why it can judge a customer it has never met, and why it can be wrong about one unlike any it learned from.
+
 ## Machine learning, deep learning, generative AI
 
 | | Machine learning | Deep learning | Generative AI |

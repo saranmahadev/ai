@@ -39,6 +39,10 @@ In 2016 OpenAI reported a boat-racing game in which an agent rewarded for **poin
 
 The general warning is often called **Goodhart's law**, after the economist Charles Goodhart: once a measure becomes a target, it tends to stop being a good measure.
 
+## Why ability makes it worse
+
+A weak agent stumbles about near the intended behaviour. A strong one searches far more possibilities and so is more likely to find the odd one that scores highly without doing the job. The flaw was in the objective all along.
+
 ## What helps
 
 | Approach | Idea | Limit |

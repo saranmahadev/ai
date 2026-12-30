@@ -53,6 +53,10 @@ for n in (200, 800, 1430):
 
 With 200 per group, a real 5-point gain is usually missed. Our 400 tickets could not have settled the question.
 
+## A torch in a dark room
+
+A weak torch misses small objects, and failing to see one does not show it is absent. Sample size is the brightness, and it must be chosen for the smallest thing you care about.
+
 ## The winner's curse
 
 In underpowered studies, the results that do reach significance overstate the effect.

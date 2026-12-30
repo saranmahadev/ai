@@ -20,6 +20,10 @@ $$\max_\alpha \sum_i \alpha_i - \tfrac12\sum_{i,j}\alpha_i\alpha_j y_i y_j\,(x_i
 | between 0 and C | exactly on an edge |
 | C | inside the street or misclassified |
 
+## Posts that hold the fence
+
+Only points touching the street or breaking into it have weight. Delete a point far outside, retrain, and the line does not move.
+
 ## Solve a small one
 
 Changing two multipliers at a time keeps Σαy = 0 (the idea of Platt's SMO, 1998).

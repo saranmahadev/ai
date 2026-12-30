@@ -39,6 +39,10 @@ step  50.0  accepted 0.05  mean  -0.02  variance 4.97
 
 The true mean is 0 and the variance 5. Tiny steps are nearly always accepted but creep, and may linger on one hump. Huge steps are mostly rejected.
 
+## A walker in the fog
+
+A hiker wants to spend time on each spot in proportion to its height. Step uphill always, downhill sometimes, according to the ratio of heights. Only the local ratio is needed, never the total land.
+
 ## Practical points
 
 * Discard the early **burn-in**.

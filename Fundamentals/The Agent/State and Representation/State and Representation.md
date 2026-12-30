@@ -17,6 +17,10 @@ Chess shows that "left out" needs care. Two identical boards can differ in wheth
 
 When the state holds everything from the past that affects the future, so that knowing the full history adds nothing, it is said to have the **Markov property**. Much of planning and reinforcement learning assumes it.
 
+## Testing a fact
+
+Ask whether changing it could change the best action. A low battery can turn "take the long route" into "go and charge", so it belongs. Wall colour changes nothing, so including it only splits identical situations into many that must each be learned.
+
 ## Every extra fact multiplies the problem
 
 ```python

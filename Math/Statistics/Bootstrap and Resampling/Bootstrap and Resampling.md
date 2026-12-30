@@ -39,6 +39,10 @@ standard error 1.42 95% interval [-5.04  0.73]
 
 That is the **percentile interval**. Refinements such as BCa correct for skew and bias.
 
+## Reading the interval
+
+The observed difference in medians is −1.97 minutes, but the 95% interval runs from −5.04 to 0.73 and includes zero. The median alone does not yet show a speed-up.
+
 ## Check it against a formula
 
 ```python

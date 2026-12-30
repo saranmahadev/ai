@@ -43,6 +43,10 @@ report({"yes": 0.99, "no": 0.01})
 {'yes': '1', 'no': '0'} average 1.0 entropy 0.0808
 ```
 
+## Why join the rarest
+
+The two rarest symbols will have the longest codes, differing only in the last bit. Joining them makes one combined symbol, and the same argument applies again to the smaller alphabet.
+
 ## The gap
 
 The average always lies between H and H + 1. It meets H when every probability is a power of 1/2. The last example shows the weakness: a symbol cannot take less than one whole bit, though its entropy is far lower. Coding blocks of symbols, or **arithmetic coding**, closes the gap.

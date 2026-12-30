@@ -23,6 +23,10 @@ Notes that matter:
 * The t-test concerns means. With skewed data, ask whether the mean or the typical case is what you care about; testing logs compares ratios.
 * Independence is the assumption that most often fails: many rows from one user are not many users.
 
+## Two questions settle most cases
+
+Is the outcome a number, a rank or a yes/no? Were the two results measured on the same items? Answer both before opening any library.
+
 ## Paired data needs a paired test
 
 ```python

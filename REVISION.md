@@ -225,3 +225,9 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Math: Optimization
 - [x] Math: Numerical Computing
 - [x] Math: Math in AI
+- [x] Fundamentals: What Is AI
+- [x] Fundamentals: The Agent
+- [x] Fundamentals: Data and Models
+- [x] Fundamentals: Classic AI
+- [x] Fundamentals: Judging AI
+- [x] Math and Machine Learning: lessons inside topic folders (missed by the first round)

@@ -26,6 +26,10 @@ base rate 0.1: false positive rate 0.033
 
 The only escapes are equal base rates or a perfect predictor.
 
+## Reading the rates
+
+The same precision and miss rate give false alarm rates of 0.30, 0.13 and 0.03 as the base rate falls. Nothing about the classifier's care changed; only how common the outcome is.
+
 ## The case that made it famous
 
 In 2016 ProPublica reported that COMPAS, a US criminal risk score, wrongly labelled Black defendants who did not reoffend as high risk far more often than white ones. The vendor replied that the scores were about equally **predictive** for both. Both could be true: that is what the identity says (Chouldechova, [2017](https://arxiv.org/abs/1610.07524); Kleinberg, Mullainathan and Raghavan, [2016](https://arxiv.org/abs/1609.05807)).

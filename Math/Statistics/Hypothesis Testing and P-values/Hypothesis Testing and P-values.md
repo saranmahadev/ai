@@ -41,6 +41,10 @@ print(round(k1 / n1, 3), round(k0 / n0, 3), " z =", round(z, 2), " p =", round(e
 0.671 0.642  z = 0.61  p = 0.541
 ```
 
+## The courtroom
+
+The null hypothesis is presumed until the evidence would be surprising under it. "Not guilty" is not "proven innocent": a large p-value says only that the data did not surprise.
+
 ## Reading p correctly
 
 A p-value is **P(data this extreme | no effect)**. It is not the chance that there is no effect, not the chance the result is a fluke, and not the size of the effect. The American Statistical Association said as much in a formal statement in 2016.

@@ -43,6 +43,10 @@ not at random          drop rows 51.5   fill from age 53.0
 
 Filling from age repairs the second case and cannot repair the third.
 
+## Reading the three cases
+
+The true mean is 54. Filling from age recovers it when age explains the gaps, but gives 53 when high values hide themselves. No method sees what was never recorded.
+
 ## Practical rules
 
 * Fill with the **median** for skewed numbers, or a category "unknown".

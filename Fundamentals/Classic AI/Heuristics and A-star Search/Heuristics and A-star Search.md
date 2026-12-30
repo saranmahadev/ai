@@ -90,6 +90,10 @@ fallback: A grid with rocks. A table compares breadth-first search, A* and greed
 
 **What you should notice:** A* explores a narrow beam towards the goal. Greedy explores even less but can lose the shortest path. BFS explores everything nearby.
 
+## Reading the score
+
+For a cell 6 steps from the start and at least 5 from the goal, f is 11: no route through it can be shorter than 11. A* always opens the cell with the most promising such lower bound.
+
 ## Why it can be trusted
 
 [[Why A-star Is Optimal]] proves that an admissible guess never costs you the shortest path, and shows how to invent good heuristics.

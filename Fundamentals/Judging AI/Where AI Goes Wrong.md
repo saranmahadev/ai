@@ -72,6 +72,10 @@ after the world shifts for A: 80%
 
 The figures differ from the table above, which comes from a smaller and noisier set of readings, but the pattern is the same.
 
+## Why the group label helped
+
+Without it the model has one line to draw through two different patterns. Given the label it can draw one for each. Whether it is lawful and fair to use such a label is a separate question that the accuracy figures cannot answer.
+
 ## Bench
 
 ```bench

@@ -18,6 +18,10 @@ print(np.round(softmax(np.array([1000.0, 1001.0])), 4))
 [0.2689 0.7311]
 ```
 
+## Same answer, safer route
+
+e raised to 1001 is too large to store, but the difference between two scores of 1000 and 1001 is just 1. Shifting by the largest keeps the arithmetic among small numbers.
+
 ## Log-sum-exp
 
 $$\log\sum_i e^{z_i} = m + \log\sum_i e^{z_i - m}$$

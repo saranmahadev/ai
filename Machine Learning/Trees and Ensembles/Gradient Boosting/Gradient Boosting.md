@@ -62,6 +62,10 @@ title: Fix the mistakes, one tree at a time
 fallback: Add boosting rounds and watch the fitted curve follow the data.
 ```
 
+## Reading the two rates
+
+At rate 1.0 test error is lowest near 100 rounds (0.125) and rises by 1,000. At rate 0.1 it is still falling at 1,000 and reaches 0.118. Smaller steps go further before overfitting.
+
 ## Against forests
 
 | | Random forest | Boosting |

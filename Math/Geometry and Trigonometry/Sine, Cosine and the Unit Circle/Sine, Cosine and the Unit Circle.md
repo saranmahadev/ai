@@ -29,6 +29,10 @@ fallback: A slider sets an angle; the bench shows the point on the unit circle w
 
 **What you should notice:** the cosine wave is the sine wave started a quarter turn early.
 
+## The shadow of a turning point
+
+Imagine a lamp above and a lamp to the side of a point going round the circle. One shadow moves along the floor (cosine), the other up the wall (sine). Both swing between −1 and 1.
+
 ## Going backwards
 
 Given a point, what angle? Use `atan2(y, x)`, which looks at both signs. Dividing y by x alone cannot tell opposite directions apart.

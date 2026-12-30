@@ -63,6 +63,10 @@ threshold = false alarm cost / (false alarm cost + miss cost)
 
 With costs 10 and 1 that is 10/11 ≈ 0.91. Many models are not calibrated: of the cases they score 0.9, far fewer than 90% may be positive. Check before using the formula.
 
+## Reading the chosen thresholds
+
+When hiding a real message costs ten, the filter waits until it is nearly sure (0.91). When a miss costs ten, it acts on slight suspicion (0.33). The model and its scores never changed.
+
 ## Summarising every threshold
 
 Plotting precision against recall for all thresholds gives a **precision-recall curve**. Plotting recall against the false-alarm rate gives an **ROC curve**, and the area under it (AUC) is the chance that a random positive is scored above a random negative. With rare positives, a high AUC can sit alongside poor precision, so look at both.

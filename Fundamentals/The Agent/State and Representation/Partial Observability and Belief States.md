@@ -49,6 +49,10 @@ sensor says closed -> belief the door is open: 0.67
 
 Two agreeing readings build confidence. One disagreeing reading lowers it without wiping it out. This assumes the sensor's errors are independent from one reading to the next; a sensor that is stuck would make the robot far too sure.
 
+## Why the second reading counts again
+
+Each reading multiplies the odds by the same kind of factor. "Open" is 0.8/0.3, about 2.7 times likelier from an open door, so it raises the odds 2.7-fold. "Closed" multiplies them by 0.2/0.7, about 0.29, which undoes a little more than one "open".
+
 ## Accounting for time
 
 Doors move. If the robot looks away, its knowledge should fade. Say that between steps an open door is closed with probability 0.1, and a closed one opened with probability 0.1:

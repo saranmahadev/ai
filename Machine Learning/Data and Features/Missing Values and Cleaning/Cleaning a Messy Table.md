@@ -74,6 +74,10 @@ check by hand: 6 4400000.0
 
 Flag it and ask; do not delete silently.
 
+## Why code, not clicks
+
+Each rule written as code can be read by a colleague, questioned and rerun when new rows arrive. A cell edited by hand leaves no trace of why.
+
 ## Then fill, and record
 
 ```python

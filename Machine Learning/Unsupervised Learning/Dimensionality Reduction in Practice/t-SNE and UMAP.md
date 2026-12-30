@@ -39,6 +39,10 @@ original distances: [1.41]
 in the plane, from 0.45 to 1.34
 ```
 
+## A flat map of a round world
+
+Any flat map of the globe stretches something. These methods choose to keep near things near and let large distances go wrong.
+
 ## Good habits
 
 Try several values of perplexity (t-SNE) or neighbours (UMAP) and several seeds. Never cluster or measure on the picture alone; check claims in the original space.

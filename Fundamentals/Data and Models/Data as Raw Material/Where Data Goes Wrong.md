@@ -31,6 +31,10 @@ n=100,000  fair: 60%   skewed: 43%
 
 The fair survey closes in on 60% as it grows. The skewed one closes in, just as confidently, on the wrong answer. **More data reduces random error, not bias.**
 
+## Why size does not rescue a skewed sample
+
+Each extra reply is drawn the same lopsided way, so a hundred thousand of them agree very precisely on the wrong share. Only changing who gets asked, or correcting for who answers, moves the number.
+
 ## Five common faults
 
 | Fault | Example | What the model does | A check |

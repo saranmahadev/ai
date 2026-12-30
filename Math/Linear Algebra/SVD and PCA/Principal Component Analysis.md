@@ -34,6 +34,10 @@ one number per point: [-2.23 -1.38  0.    1.38  2.23]
 
 Why this direction: the variance of the projected points along a unit vector w is wᵀCw, and that is largest when w is the top eigenvector of the covariance C.
 
+## The photograph angle
+
+To photograph a flat fish you choose the side view, where it spreads out most, not head-on. PCA picks the viewing directions that keep the points most spread apart.
+
 ## Shape a cloud
 
 ```bench

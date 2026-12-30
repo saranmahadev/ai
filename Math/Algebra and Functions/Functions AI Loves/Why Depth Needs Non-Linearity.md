@@ -43,6 +43,10 @@ x = (1, 1)  hidden = (2, 1)  output = 0
 
 The first unit counts how many inputs are on. The second switches on only when both are, and is used to cancel. The hidden layer has **re-described** the inputs so that the final linear step can finish the job.
 
+## Fold, then cut
+
+On XOR, the two ON corners sit diagonally, so no single cut separates them. The hidden units move the four points to new places, where one straight cut does. A network learns how to move them.
+
 ## The general point
 
 With enough such units, a network with a single hidden layer can approximate any continuous function on a bounded region as closely as you like. These results are called **universal approximation theorems**. They say suitable weights exist, not that training will find them, nor that the network will be small. In practice, adding depth often represents useful functions with far fewer units than adding width.

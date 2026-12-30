@@ -35,6 +35,10 @@ for p in (0, 1, 2, 100):
 100 -0.51  0.86 -0.54 -0.84  0.84  0.54  0.10  1.00
 ```
 
+## The hands of a clock
+
+The second hand alone cannot tell 1:00 from 2:00, and the hour hand alone barely moves in a minute. Together they name each moment. The columns of the code do the same for positions.
+
 ## Why pairs
 
 Moving k steps turns each pair by a fixed angle, whatever the starting position: it is a rotation. So the dot product of two codes depends only on **how far apart** they are.

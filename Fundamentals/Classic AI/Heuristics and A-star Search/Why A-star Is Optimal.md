@@ -61,6 +61,10 @@ A reliable way to invent one is to **relax** the problem, removing a rule, and u
 
 If you have several admissible heuristics, take the largest of them for each state: it is still admissible.
 
+## Why the two errors differ
+
+Guessing too low only costs effort: a route looks better than it is, gets explored, and is found wanting. Guessing too high costs correctness: a good route looks bad, is never explored, and nothing later reveals the mistake.
+
 ## The source
 
 A* was published by Peter Hart, Nils Nilsson and Bertram Raphael in *A Formal Basis for the Heuristic Determination of Minimum Cost Paths* (1968), from the work on the Shakey robot at Stanford Research Institute.

@@ -23,6 +23,10 @@ In **machine learning** you write two other things instead:
 
 The examples now carry the knowledge. New kinds of spam are handled by adding examples and training again.
 
+## Who writes the behaviour
+
+With rules, your knowledge goes into the program line by line. With learning, it goes into the choice of examples. If every example of a "7" was written by one person, the model learns that person's handwriting, and no line of code will say so.
+
 ## What you give up
 
 | | Rules | Learning |

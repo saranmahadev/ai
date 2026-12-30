@@ -116,6 +116,10 @@ warehouse B  recall 100%  precision  10%  checked  71%  cost 0.64
 
 The overall cost has risen, and the split shows why. At warehouse B the system sends about seven parcels in ten for a hand check, and nine in ten of those are fine. An average over both sites would have hidden it.
 
+## Why the baselines came first
+
+"Cost 0.39 per parcel" means little alone. Against 0.93 for checking everything it is a large saving, and at warehouse B, with 0.64, a much smaller one. Every score needs something to stand beside.
+
 ## 6. Find the cause
 
 Look at what undamaged parcels score at each site:

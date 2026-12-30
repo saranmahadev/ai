@@ -37,6 +37,10 @@ print(uniform_cost("home", "office"))
 
 The winning route has three steps, although two-step routes exist. Note that the goal is accepted when it is **taken from** the frontier, not when first seen: the first route found to the office may not be the cheapest. This needs step costs that are never negative.
 
+## Why the first sight of the goal can mislead
+
+A direct expensive road may reveal the office early, while a cheaper route through two side streets is still half explored. Waiting until the office is the cheapest item on the frontier gives those routes their chance.
+
 ## Memory is usually what runs out
 
 Breadth-first search stores a whole ring of states. With 10 moves from each state, the ring 10 steps out holds ten billion. Depth-first stores only the current route but gives no shortest path.

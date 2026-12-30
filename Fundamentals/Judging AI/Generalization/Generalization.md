@@ -91,6 +91,10 @@ fallback: Noisy points around a diagonal boundary, with a nearest-neighbour mode
 
 **What you should notice:** high training accuracy alone means little. The number that matters is accuracy on unseen data, and it peaks when the model is complicated enough to catch the pattern but not so flexible that it copies the noise.
 
+## Why k = 1 is perfect on training data
+
+Each training point's nearest neighbour is itself, so it is always labelled as recorded, noise included. A new point gets the label of one possibly mislabelled neighbour. Voting among several lets the errors outweigh each other.
+
 ## Choosing without cheating
 
 To pick `k`, you need data the model did not learn from. But if you pick using the test set, its score is no longer honest. So keep three parts:

@@ -22,6 +22,10 @@ print(bits, len(bits), back)
 01001100111 11 abacad
 ```
 
+## A budget of short words
+
+Short codewords are scarce: using 0 for one symbol rules out every word starting with 0. Spend the short ones on frequent symbols, where each saved bit is saved often.
+
 ## The limit
 
 Codeword lengths l of a prefix code must satisfy Σ 2^(−l) ≤ 1 (**Kraft's inequality**). Under that constraint, the average length is smallest when l = −log₂ p, which averages to H.

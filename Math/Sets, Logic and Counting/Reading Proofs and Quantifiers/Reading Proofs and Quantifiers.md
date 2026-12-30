@@ -39,6 +39,10 @@ for each input, some setting: True
 one setting for all inputs:  False
 ```
 
+## Who chooses first
+
+In "for every input there is a setting", the challenger picks the input and you answer. In "there is a setting for every input", you must commit before seeing it.
+
 ## Two ways to argue
 
 **Direct.** The sum of two even numbers is even: they are 2m and 2n, so the sum is 2(m + n).

@@ -11,6 +11,10 @@ An expert system is a checklist written by specialists. Interview an expert on h
 
 The idea has a long history. MYCIN, a 1970s research system, used rules to recommend treatments for blood infections. In 1980, Digital Equipment Corporation put XCON into use, a rule-based system that configured computer orders, and it became the flagship of a wave of commercial expert systems.
 
+## Chaining backwards
+
+Diagnosis often runs from a suspected cause to the evidence for it. To test "replace the bulb", the engine looks for a rule concluding it, then asks only about that rule's conditions. MYCIN worked in this direction, which is why its questions seemed to the point.
+
 ## Why they hit a ceiling
 
 | Limit | What it means |

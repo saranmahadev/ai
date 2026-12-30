@@ -48,6 +48,10 @@ ln(0.001) =  -6.908
 
 log 1 is 0, numbers below 1 have negative logs, and zero or negative numbers have no real log.
 
+## Why multiplication becomes addition
+
+8 is three doublings and 4 is two, so 8 × 4 is five doublings, which is 32. Counting the doublings turns the product into a sum.
+
 ## Linear and log scales
 
 ```bench

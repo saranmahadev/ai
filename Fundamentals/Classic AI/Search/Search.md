@@ -72,6 +72,10 @@ depth-first   explored 20 cells, path of 17 steps
 
 `parent` does two jobs: it records which cells have been seen, so the search cannot loop, and it lets the path be traced backwards from the goal.
 
+## Why the queue gives the shortest path
+
+A queue serves states in the order they were found, so every state one step away is handled before any state two steps away. The first time the goal comes up, no shorter route can be left waiting.
+
 ## A larger example: a wall with a gap
 
 The bench grid is 16 cells wide and 10 tall. Start is on the left, the goal is on the right, and a wall between them has one gap near the bottom.

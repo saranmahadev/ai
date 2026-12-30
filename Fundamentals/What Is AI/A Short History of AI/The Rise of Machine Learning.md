@@ -16,6 +16,10 @@ Networks were still hard to train and data was modest, so other methods often di
 
 Just as important was a change of habit: shared datasets, a held-out test set and reported numbers, so that methods could be compared honestly. You saw the reason in [[Learning a Spam Filter in Python]].
 
+## What a held-out test changed
+
+Before shared tests, each team could show the examples its system handled well. With one dataset and a hidden test portion, a claim became a number anyone could check, and weak ideas were dropped sooner.
+
 ## Milestones
 
 * **1997:** IBM's **Deep Blue** defeated world chess champion Garry Kasparov in a match, using massive search and hand-tuned evaluation. It was a triumph of the older approach and specialised hardware.

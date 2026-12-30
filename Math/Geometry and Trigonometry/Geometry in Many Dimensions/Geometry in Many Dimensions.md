@@ -21,6 +21,10 @@ n=100  core 0.000027   ball inside its cube 1.87e-70
 
 The second column shows the largest ball that fits in a cube. In 100 dimensions it fills almost none of it: the space is in the corners.
 
+## One thin peel after another
+
+In each direction, only 90% of the space is away from the faces. Demand that in a hundred directions at once and the chance is 0.9 multiplied by itself a hundred times, almost nothing.
+
 ## Distances bunch together
 
 ```bench

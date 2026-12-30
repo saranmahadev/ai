@@ -36,6 +36,10 @@ short sport vs short law : distance   2.8  cosine 0.60
 
 By distance, the sports note is closer to the law note, because both are short. By angle, it matches the long sports report exactly. Cosine ignores length; use it when length is not the point.
 
+## Direction is topic, length is size
+
+A long report and a short note on sport use the same words in similar proportions, so their arrows point the same way. Only their lengths differ.
+
 ## Once lengths are 1, they agree
 
 Divide each list by its own length. Then, for two such unit vectors, distance² = 2 − 2 cos θ, so the nearest is always the one with the smallest angle. Many search systems normalise for this reason.

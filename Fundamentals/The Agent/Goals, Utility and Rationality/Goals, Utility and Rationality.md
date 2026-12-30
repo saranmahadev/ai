@@ -60,6 +60,10 @@ energy is precious:  back passage
 
 No route is best on its own. The options did not change; what the agent values did.
 
+## Reading the two winners
+
+When only time counts, the main corridor's 31 seconds wins despite its frequent hold-ups. Make energy precious and its 6 units rule it out, leaving the back passage. Writing the utility is therefore a design decision with consequences, not a detail.
+
 ## Explore the trade-off
 
 ```bench

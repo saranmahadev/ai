@@ -46,6 +46,10 @@ probability 0.001 given to the right answer -> loss 6.908
 
 Being confidently wrong is punished far more than being unsure. This is the heart of the cross-entropy loss that trains classifiers and language models. Averaging it over words and applying exp gives **perplexity**, a standard score for language models.
 
+## Reading the losses
+
+Giving the right answer 0.99 costs 0.010; giving it 0.001 costs 6.9, several hundred times more. A model trained on this learns to avoid being sure and wrong.
+
 ## Adding probabilities that are stored as logs
 
 Sometimes you need log(a + b) knowing only log a and log b. Converting back would underflow. Factor out the larger one first; this is the **log-sum-exp** trick.

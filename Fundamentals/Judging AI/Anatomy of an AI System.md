@@ -32,6 +32,10 @@ Some parts may be simple or missing. A thermostat has a rule but no data to lear
 
 Change any part and the system changes: a different goal (never hide anything from a boss), different data (new spam tactics), a different model, or a different measure.
 
+## Using the table to find a fault
+
+When a product disappoints, walk down the seven rows. Was the goal wrong, the data stale, the input misread, or the measure blind to the complaint? Often the model is the last thing that needs changing.
+
 ## Try it on a chatbot
 
 Write down your own seven answers before opening these.

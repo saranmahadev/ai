@@ -63,6 +63,10 @@ Two things here surprise people.
 * **Even with both calls, burglary is under 30%.** Burglaries are so rare that false alarms and other causes remain more likely. Ignoring how rare something is to begin with is called the **base-rate fallacy**.
 * **Learning of an earthquake lowers the chance of burglary.** The earthquake explains the alarm, so the other cause is no longer needed. This is **explaining away**.
 
+## Reading the four numbers
+
+John's call raises the chance of burglary sixteen-fold, from 0.001 to 0.016, because he sometimes calls with no alarm. Mary agreeing takes it to 0.284. Learning of a quake drops it to 0.003: the alarm is now accounted for.
+
 ## The cost
 
 Adding up all worlds doubles with each new variable. Exact methods exploit the network's structure to avoid most of the repeated work, and for large networks approximate methods sample random worlds instead. In general, exact inference is computationally hard.

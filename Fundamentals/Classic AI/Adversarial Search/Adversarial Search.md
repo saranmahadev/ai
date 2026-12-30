@@ -27,6 +27,10 @@ value of each move: [3, 2, 2]
 best move: 1 worth 3
 ```
 
+## Reading the tree
+
+The first move's replies are worth 3, 12 and 8, so the opponent picks 3. The second contains a tempting 14, but its worst reply is 2. Minimax ranks moves by what you can rely on, not by what you might get.
+
 ## A complete player for noughts and crosses
 
 The game is small enough to search to the end. A win for X scores 1, a win for O scores −1, a draw 0.

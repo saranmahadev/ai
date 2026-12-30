@@ -58,6 +58,10 @@ It assumes the test examples are independent and drawn from the same world the m
 * many related examples (20 photos of one patient are not 20 patients),
 * picking the best of many models on the same test set, which inflates the winner.
 
+## Reading the spread
+
+With 50 examples each answer is worth two points of accuracy, so a few lucky or unlucky cases swing the score widely. Report the interval beside the score and the reader can judge whether a difference means anything.
+
 ## Comparing two models
 
 Test both on the **same** examples and look at where they disagree. If A is right on 30 cases that B gets wrong, and B on 12 that A gets wrong, that 30 to 12 split is the evidence; the thousands they both get right tell you nothing about which is better.

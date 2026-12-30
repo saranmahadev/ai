@@ -38,6 +38,10 @@ title: How many components?
 fallback: Add components and watch the variance kept and the reconstruction.
 ```
 
+## Reading the shares
+
+Three components keep 97% of the variance and ten only 98%. The extra seven are mostly noise, which is how you know three factors built the data.
+
 ## Practice
 
 * **Scale first** when units differ, or the largest numbers win.

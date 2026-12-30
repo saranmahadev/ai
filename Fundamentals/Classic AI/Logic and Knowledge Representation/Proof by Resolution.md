@@ -32,6 +32,10 @@ Add the **opposite** of the goal (`¬slippery`) and look for a contradiction:
 
 So "slippery" must be true.
 
+## Why assume the opposite
+
+Deriving forwards may produce endless true statements that are not the one you want. Assuming the goal is false gives the search a target: any contradiction will do, and it shows that the assumption cannot hold.
+
 ## A prover in twenty lines
 
 ```python

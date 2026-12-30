@@ -29,6 +29,10 @@ k=10  numbers kept 1000  error vs noisy   3.47  vs truth   3.51
 
 Three large singular values stand out. Beyond k = 3 the error against the noisy data keeps falling while the error against the truth **rises**: the extra directions are fitting noise.
 
+## Why a few patterns are enough
+
+People's film ratings are not independent: tastes for action or romance explain many at once. Two or three such hidden tastes per person and per film can rebuild most of the table.
+
 ## Filling in the gaps
 
 A table of users by films has most cells empty, so the SVD cannot be applied directly. Instead, look for short vectors p for each user and q for each item with p · q close to the **known** ratings. Alternate: fix one side, and the other is a least-squares problem.

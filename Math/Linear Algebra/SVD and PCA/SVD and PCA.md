@@ -8,6 +8,10 @@ The **singular value decomposition** says that every matrix, of any shape, is a 
 
 There are perpendicular input directions (columns of V) that land on perpendicular output directions (columns of U), stretched by the **singular values** σ, listed from largest to smallest.
 
+## Three simple moves
+
+However complicated a matrix looks, it only turns, stretches along perpendicular axes, and turns again. All the unevenness is in the stretch, which is why the singular values say so much.
+
 ## Why it exists
 
 AᵀA is symmetric, so it has orthogonal eigenvectors vᵢ with eigenvalues λᵢ ≥ 0. Set σᵢ = √λᵢ and uᵢ = Avᵢ/σᵢ for non-zero σᵢ. Then uᵢ · uⱼ = vᵢᵀAᵀAvⱼ/(σᵢσⱼ) = 0 for i ≠ j, so the outputs are orthogonal too.

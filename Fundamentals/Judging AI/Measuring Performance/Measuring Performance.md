@@ -59,6 +59,10 @@ careful  accuracy 94.85%  recall  80%  precision 13.9%
 jumpy    accuracy 80.15%  recall  95%  precision 4.6%
 ```
 
+## Which mistake can you live with
+
+Before reading any score, write down what happens after a miss and after a false alarm. A missed tumour and an unneeded second scan are not the same size of harm, and that sentence decides whether recall or precision leads.
+
 ## Bench
 
 ```bench

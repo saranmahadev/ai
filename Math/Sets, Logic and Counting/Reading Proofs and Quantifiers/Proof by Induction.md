@@ -11,6 +11,10 @@ Claim: 1 + 2 + … + n = n(n + 1)/2.
 
 Both steps are needed. Without the base, you have a chain with no first domino.
 
+## What the step really promises
+
+The step never proves any single case on its own. It proves a link: if this one holds, so does the next. The base case supplies the first true one, and the links carry it onward.
+
 ## Testing is not proving, but test anyway
 
 A quick check catches a wrong formula before you try to prove it.

@@ -42,6 +42,10 @@ walks of length 3 from A to D: 1
 
 The diagonal of the square is each node's degree: the walks that go out and straight back. These are **walks**, which may revisit nodes.
 
+## Reading the square
+
+The entry for C with C is 3, its three neighbours, each giving one out-and-back walk. An entry off the diagonal counts the shared neighbours of two nodes.
+
 ## Passing messages
 
 Multiply the matrix by a list with one number per node, and each node collects the sum of its neighbours' numbers.

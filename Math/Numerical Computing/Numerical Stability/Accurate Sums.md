@@ -56,6 +56,10 @@ kahan        100000.00   error 0.00
 
 A running total soon dwarfs each new term, so each addition is rounded hard. **Pairwise** summation adds numbers of similar size; NumPy's `sum` uses it. **Kahan** summation carries the lost part forward.
 
+## Pennies into a fortune
+
+A balance kept to a few digits ignores a penny added to a million. Add the pennies together first and they survive.
+
 ## In AI
 
 Parallel hardware adds in an order that may differ between runs, so two identical training runs can drift apart. Models often compute in low precision but **accumulate** in float32.

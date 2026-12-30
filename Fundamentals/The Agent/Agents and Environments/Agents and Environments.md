@@ -30,6 +30,10 @@ Stuart Russell and Peter Norvig's textbook *Artificial Intelligence: A Modern Ap
 
 The **performance measure** is the part people skip. It is judged from outside, by what happens in the world, not by whether the agent thinks it did well. "Parcels delivered" alone would reward a robot that knocks people over to get there sooner, so the measure has to say that too.
 
+## Trying PEAS on something new
+
+For a greenhouse controller: performance is crop yield minus water and power used; the environment is the greenhouse and the weather; actuators are vents, pumps and lamps; sensors are temperature, humidity and light. Leave power out of the measure and the best agent runs every lamp all night.
+
 ## The agent function
 
 In principle, an agent's whole behaviour is one table: for every possible percept sequence, the action it takes. That mapping is the **agent function**. The **agent program** is the code that actually produces it.

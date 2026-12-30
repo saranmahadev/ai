@@ -10,6 +10,10 @@ The distance of x from the boundary w·x + b = 0 is |w·x + b|/‖w‖. Scale w 
 
 $$\min \tfrac12\|w\|^2 \quad\text{subject to}\quad y_i(w\cdot x_i + b) \ge 1$$
 
+## Why the widest street
+
+A line that only just separates the training points will misplace new ones that fall a little differently. A wide margin leaves room for that.
+
 ## Allowing violations
 
 Real classes overlap. The **soft margin** (Cortes and Vapnik, 1995) charges for each violation, with C setting the price:

@@ -13,6 +13,10 @@ A **graph** is a set of **nodes** joined by **edges**. Road maps, friendships, m
 
 Each edge touches two nodes, so the degrees add to twice the number of edges.
 
+## Model the question, not the picture
+
+The same network can be drawn many ways. What matters is who is joined to whom, and whether direction or strength is part of that.
+
 ## In code
 
 The usual form is an **adjacency list**, each node with its neighbours.
