@@ -10,7 +10,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] The Agent
 - [x] Data and Models
 - [x] Classic AI
-- [ ] Judging AI
+- [x] Judging AI
 
 ## Math
 

@@ -2,11 +2,9 @@
 
 **You need:** [[Training vs Inference]] and [[Measuring Performance]].
 
-## The question it answers
-
 A model gets everything right on its training data. Can you trust it? Not yet. What matters is what happens next time.
 
-## Intuition: the student who memorised the answers
+## The student who memorised the answers
 
 A student memorises last year's exam answers word for word and scores full marks on last year's paper. On this year's paper, with new questions, they struggle. A different student learned the *ideas*, and does well on both. Only the second student **generalised**.
 
@@ -16,6 +14,48 @@ To catch the difference you test on questions the model **has not seen**:
 * **Test set**: examples held back, used only to judge the finished model.
 
 If training accuracy is high and test accuracy is low, the model has overfit. If both are low, it has **underfit**: it is too simple to capture the pattern.
+
+## See it in code
+
+The model below labels a point by a majority vote of its `k` nearest training examples. The truth is "above the diagonal or not", with 12% of labels flipped as noise.
+
+```python
+import random
+from math import dist
+
+def make(n, rng):
+    data = []
+    for _ in range(n):
+        x, y = rng.random(), rng.random()
+        label = y > x
+        if rng.random() < 0.12:
+            label = not label
+        data.append(((x, y), label))
+    return data
+
+rng = random.Random(3)
+train, new = make(120, rng), make(1000, rng)
+
+def predict(point, k):
+    near = sorted(train, key=lambda example: dist(example[0], point))[:k]
+    return sum(label for _, label in near) * 2 > k
+
+def accuracy(data, k):
+    return sum(predict(point, k) == label for point, label in data) / len(data)
+
+for k in (1, 5, 15, 31, 119):
+    print(f"k={k:3}: training {accuracy(train, k):4.0%}   new {accuracy(new, k):4.0%}")
+```
+
+```output
+k=  1: training 100%   new  78%
+k=  5: training  88%   new  85%
+k= 15: training  85%   new  85%
+k= 31: training  81%   new  85%
+k=119: training  71%   new  74%
+```
+
+At `k = 1` the training score is perfect and the new-data score is not. At the other extreme, `k = 119` asks almost everyone and can barely follow the diagonal.
 
 ## A worked example: noisy points on a diagonal
 
@@ -50,6 +90,20 @@ fallback: Noisy points around a diagonal boundary, with a nearest-neighbour mode
 4. Cut the training examples to 20 and repeat. How does having less data change the story?
 
 **What you should notice:** high training accuracy alone means little. The number that matters is accuracy on unseen data, and it peaks when the model is complicated enough to catch the pattern but not so flexible that it copies the noise.
+
+## Choosing without cheating
+
+To pick `k`, you need data the model did not learn from. But if you pick using the test set, its score is no longer honest. So keep three parts:
+
+| Set | Used for | How often |
+| --- | --- | --- |
+| Training | fitting the model | constantly |
+| Validation | choosing settings such as `k` | many times |
+| Test | the final report | once |
+
+With little data, **cross-validation** reuses it: split into, say, five parts, train on four and check on the fifth, rotate, and average.
+
+A score measured on a finite test set is itself uncertain: see [[How Much to Trust a Test Score]].
 
 ## Where it appears in AI
 

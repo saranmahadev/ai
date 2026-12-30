@@ -2,11 +2,9 @@ To judge an AI system you have to **count its hits, misses and false alarms**, n
 
 **You need:** [[Types of Tasks]] and [[Training vs Inference]].
 
-## The question it answers
+"It is 99% accurate" sounds like a guarantee. It can hide a system that never does its job.
 
-"It is 99% accurate" sounds like a guarantee. What does it actually tell you, and what does it hide?
-
-## Intuition: four kinds of outcome
+## Four kinds of outcome
 
 Imagine a detector that flags cases as "real" or "not real". Each case ends in one of four ways:
 
@@ -32,14 +30,34 @@ They answer different questions, and the right one depends on what the mistakes 
 | Detector | Hits | Misses | False alarms | Accuracy | Recall | Precision |
 | --- | --- | --- | --- | --- | --- | --- |
 | **Lazy**: always says "no" | 0 | 100 | 0 | **99%** | 0% | n/a |
-| **Careful**: catches 80%, 5% false alarms | 80 | 20 | 495 | 94.9% | 80% | 13.9% |
-| **Jumpy**: catches 95%, 20% false alarms | 95 | 5 | 1,980 | 80.2% | 95% | 4.6% |
+| **Careful**: catches 80%, 5% false alarms | 80 | 20 | 495 | 94.85% | 80% | 13.9% |
+| **Jumpy**: catches 95%, 20% false alarms | 95 | 5 | 1,980 | 80.15% | 95% | 4.6% |
 
 By accuracy, the lazy detector wins and the careful one looks worse. But the lazy detector is useless, since it finds nothing, and the careful one finds four in five real cases.
 
 Notice the careful detector's **precision of 13.9%**: most of its alarms are false. That is the same effect as in [[Bayes Theorem]], where a good test on a rare condition still produces mostly false alarms. The rarer the real cases, the worse precision gets.
 
 If the real cases were common (50%), the same careful detector would have an accuracy of 87.5% and a precision of 94%, while the lazy detector would score 50%, and accuracy would be a fair guide again.
+
+## The same in code
+
+```python
+def measures(hits, misses, false_alarms, total=10_000):
+    correct = total - misses - false_alarms
+    precision = hits / (hits + false_alarms) if hits + false_alarms else None
+    return correct / total, hits / (hits + misses), precision
+
+for name, counts in {"lazy": (0, 100, 0), "careful": (80, 20, 495), "jumpy": (95, 5, 1980)}.items():
+    accuracy, recall, precision = measures(*counts)
+    shown = "n/a" if precision is None else f"{precision:.1%}"
+    print(f"{name:8} accuracy {accuracy:6.2%}  recall {recall:4.0%}  precision {shown}")
+```
+
+```output
+lazy     accuracy 99.00%  recall   0%  precision n/a
+careful  accuracy 94.85%  recall  80%  precision 13.9%
+jumpy    accuracy 80.15%  recall  95%  precision 4.6%
+```
 
 ## Bench
 
@@ -57,6 +75,10 @@ fallback: Ten thousand cases with an adjustable share of real ones. Three detect
 4. Choose the jumpy detector. In what situation would you still prefer it?
 
 **What you should notice:** accuracy rewards the majority. Whenever one outcome is rare, you must look at recall and precision as well, and decide which mistake costs more.
+
+## Going further
+
+Most detectors produce a score, and you choose where to draw the line. [[Thresholds, Costs and Trade-offs]] shows how.
 
 ## Where it appears in AI
 
