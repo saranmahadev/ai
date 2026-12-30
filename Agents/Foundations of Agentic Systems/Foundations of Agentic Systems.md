@@ -8,3 +8,4 @@ Topics in this section:
 * [[Open-Loop vs. Closed-Loop Behavior]]: whether an agent ever checks if its actions actually worked.
 * [[Anatomy of an Agent Architecture]]: the pieces every agent architecture has, named consistently, before this subject looks at each one separately.
 * [[Build an Agent from Scratch]]: the whole loop in about thirty lines, then with a real model.
+* [[Building an Agent with a Framework]]: the same loop with saved state, pausing and resuming supplied.
