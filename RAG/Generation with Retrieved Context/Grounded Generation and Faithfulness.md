@@ -2,6 +2,10 @@ An answer is **grounded** when its claims follow from the supplied passages. Ret
 
 **You need:** [[Citation and Source Attribution]].
 
+## Why retrieval is not enough
+
+The model still writes from two sources, the passages and its own memory, and does not mark which is which. It may smooth a gap with something plausible, merge two passages into a claim neither makes, or drop a condition ("for full-time staff") that changes the answer.
+
 ## Two different things
 
 | | True in the world | Not true |
@@ -42,6 +46,10 @@ for claim in ("Employees get 24 days of paid leave.", "Leave is accrued monthly 
 ```
 
 The last claim **contradicts** the source and still scores high: word overlap cannot see negation. Real checkers use an entailment model or a language model as judge.
+
+## Reading the check
+
+The first claim uses only words from the source: 1.00. The invented accrual rule shares half: 0.50. "Never get paid leave" reverses the meaning and scores 0.80. A threshold that accepts the first also accepts the third, so this method can only flag claims that bring in **new material**, never prove that a claim follows.
 
 ## Improve it
 

@@ -155,3 +155,6 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] RAG: Vector Search and Indexing
 - [x] RAG: Retrieval Strategies
 - [x] RAG: Advanced RAG Patterns
+- [x] RAG: Generation with Retrieved Context
+- [x] RAG: Evaluating RAG Systems
+- [x] RAG: RAG in Practice

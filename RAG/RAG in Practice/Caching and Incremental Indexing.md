@@ -2,6 +2,10 @@ Do not redo work: re-embed only what **changed**, and reuse answers where it is 
 
 **You need:** [[Production RAG Pipeline Architecture]] and [[Vector Databases and Index Management]].
 
+## How the comparison works
+
+A fingerprint (hash) of each document's text is stored with the index. The same text always gives the same fingerprint, and any edit gives a different one, so comparing fingerprints finds exactly what changed without re-embedding anything.
+
 ## Re-embed only changes
 
 ```python
@@ -21,6 +25,12 @@ add ['parental']  update ['leave']  delete ['old-policy']
 ```
 
 Forgetting **deletes** leaves withdrawn documents answering questions.
+
+## Reading the plan
+
+`parental` is new, `leave` changed from 24 to 26 days and `old-policy` is gone. Three small operations replace a full rebuild. Changes to your **chunking or embedding model** do require rebuilding, although the text is unchanged, so record their versions in the fingerprint or beside it.
+
+Every cache answers a question with something computed earlier. Before adding one, decide what would make that answer wrong, and make that event clear the entry.
 
 ## Caches
 

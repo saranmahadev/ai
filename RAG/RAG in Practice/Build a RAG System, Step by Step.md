@@ -116,6 +116,10 @@ Question: What is the daily meal limit when travelling?
 I could not find this in the handbook.
 ```
 
+## What the two outputs show
+
+For the meal question the prompt carries both passages, and the model must pick the right one: retrieving a second, wrong passage is normal, and the instruction to cite shows which was used. For the gym question no model call is made at all. Declining in code is cheaper and more dependable than asking a model to admit ignorance.
+
 ## Step 4: call a model
 
 ```python no-run

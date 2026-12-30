@@ -2,6 +2,10 @@ Writing test questions by hand is slow. A model can draft them **from your passa
 
 **You need:** [[End-to-End RAG Evaluation Frameworks]].
 
+## The idea
+
+For each passage, ask a model for questions it answers. The source passage is then the correct retrieval, known without labelling. The catch is that a question written **while looking at the passage** tends to reuse its words, which real users have not seen.
+
 ## Generate, then filter
 
 ```python
@@ -44,6 +48,10 @@ id: synthetic-testset-coverage
 title: Cover the corpus
 fallback: Change the number of generated questions and see which documents are tested.
 ```
+
+## Reading the verdicts
+
+Two drafts copy most of their words from the passage and would be found by any word matcher. "Can I spend my holiday time abroad?" shares none, so it is a real test, but check it too: it names holidays and travel abroad, and the leave passage may not answer it at all. Low overlap says a question is **hard to match**, not that its label is correct. A person has to confirm that.
 
 ## Also include
 

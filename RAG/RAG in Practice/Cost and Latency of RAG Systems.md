@@ -2,6 +2,10 @@ RAG adds search and a longer prompt to every question, and an indexing cost up f
 
 **You need:** [[Cost and Latency of LLM APIs]] and [[Production RAG Pipeline Architecture]].
 
+## Two kinds of cost
+
+**Indexing** is paid once per document version. **Answering** is paid on every question, so it dominates as soon as the system is used. Extra model calls (rewriting, re-ranking with a language model, checking the answer) multiply the per-question part.
+
 ## Add it up
 
 ```python
@@ -24,6 +28,10 @@ answer tokens        $   450.00
 ```
 
 The **model's tokens** dominate. Sending fewer, better passages saves more than optimising search.
+
+## Reading the bill
+
+Indexing 50 million tokens costs $1 and embedding 100,000 questions four cents. Sending five passages of 500 tokens with each question costs $840 and the answers $450. Halving the passages sent would save about $375; a free search engine would save nothing. Not included, and real: hosting the index, a re-ranker's compute, and the people who keep documents current.
 
 ## Levers
 

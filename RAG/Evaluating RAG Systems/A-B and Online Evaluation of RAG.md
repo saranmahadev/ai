@@ -2,6 +2,10 @@ Offline tests use yesterday's questions. An **A/B test** shows real users two ve
 
 **You need:** [[Hypothesis Testing and P-values]] and [[End-to-End RAG Evaluation Frameworks]].
 
+## Why test with users
+
+A test set holds the questions you thought of. Real users ask other things, phrase them badly and care about speed and trust as well as correctness. An A/B test assigns users **at random** to the old or new version, so differences in outcome can be put down to the change.
+
 ## Is the difference real?
 
 ```python
@@ -29,6 +33,10 @@ id: ab-test-significance
 title: How many users
 fallback: Change group size and success rates and watch the p-value.
 ```
+
+## Reading the p-values
+
+The p-value is how often chance alone would give a gap at least this large if the versions were equal. At 200 per group, a four-point gap arises by chance 37% of the time: no conclusion. At 2,000 it arises 0.5% of the time. "Not significant" does not mean "no difference"; the test may simply be too small. And a significant gain can be too small to be worth its cost.
 
 ## What to measure
 

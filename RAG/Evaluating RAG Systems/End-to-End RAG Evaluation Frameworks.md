@@ -2,6 +2,10 @@ A single score cannot say **what** to fix. Measure retrieval and generation **se
 
 **You need:** [[Retrieval Metrics: Precision, Recall, MRR and NDCG]] and [[Faithfulness and Answer Relevancy Metrics]].
 
+## The loop this enables
+
+Fix a set of questions with known sources and answers. Run it, read the failures, change **one thing**, run it again. Without this, improvements are judged by trying a few questions and remembering impressions, and a change that helps one case silently breaks others.
+
 ## Evaluate the handbook system
 
 ```python
@@ -54,6 +58,10 @@ retrieval 3/5, answers 3/5
 ```
 
 Read the failures, not only the totals: each points at a stage. The meal question fails because "meal" and "travelling" do not match "Meals" and "travel", and "holiday" shares no word with the leave passage. [[Dense Retrieval|Dense]] or [[Query Expansion and Rewriting|expanded]] search would address both. And the unanswerable question shows whether the system declines.
+
+## Reading the score
+
+3 of 5, and the two failures share a cause: words that do not match. The gym question counts as a success because the system declined, which is why unanswerable questions belong in the set. With five questions, one change of outcome moves the score by 20 points; use at least dozens, grouped by type, before drawing conclusions. And keep some questions aside that you never tune against.
 
 ## Tools
 

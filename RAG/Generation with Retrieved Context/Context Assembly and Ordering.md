@@ -4,6 +4,10 @@ Retrieval returns a list of passages. How you turn them into a prompt affects th
 
 ![Instructions first, then labelled passages with the strongest at the edges, then the question last.](_figures/prompt.svg)
 
+## Why assembly matters
+
+The model sees only the final string. Good retrieval can still be wasted if passages run together, lack their source, contradict the instructions or bury the key sentence in the middle of thousands of words.
+
 ## A prompt builder
 
 ```python
@@ -32,6 +36,10 @@ Answer from the sources only. Cite the id. If they do not say, answer 'not in th
 <source id="handbook#carry">Up to 5 unused days carry over to March.</source>
 Question: How much leave carries over?
 ```
+
+## Reading the prompt
+
+Four hits went in and two sources came out. The copy of the leave passage was dropped as a duplicate (same text), and the parental passage fell below the 0.5 minimum. With only two left, the stronger comes first. The score cut is the risky step: set it too high and the needed passage disappears without any error, so log what was dropped as well as what was sent.
 
 ## The points that matter
 

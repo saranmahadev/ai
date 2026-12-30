@@ -2,6 +2,10 @@ One question, followed through every stage, with each intermediate result printe
 
 **You need:** [[Dense Retrieval]], [[Re-Ranking Retrieved Results]], [[Context Assembly and Ordering]] and [[Grounded Generation and Faithfulness]].
 
+## Predict first
+
+The question is about meals while travelling. Which passages do you expect to be retrieved, which should come first after re-ranking, and what would make the final check fail? Then read the trace.
+
 ## The trace
 
 ```python
@@ -64,6 +68,12 @@ print("5. citation and numbers verified:", supported)
 4. answer: Meals are reimbursed up to 1500 rupees a day [expenses].
 5. citation and numbers verified: True
 ```
+
+## Reading the trace
+
+Retrieval placed the right passage **second**, behind leave. The re-ranker fixed the order, and both stayed in the context. The answer, written by hand in place of a model, cites `expenses`, and its number appears there. Each printed line is a checkpoint: when an answer is wrong, the first line that looks wrong is where to work.
+
+The verification is narrow. It would accept "meals are **not** reimbursed up to 1500 rupees [expenses]", and it assumes at least one citation exists. Making it stricter is a good exercise.
 
 ## What could have gone wrong at each step
 

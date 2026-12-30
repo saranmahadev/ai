@@ -4,6 +4,12 @@ In production, indexing runs in the background and answering runs on demand, wit
 
 ![Ingestion feeds the index; the query service searches it, re-ranks, calls the model and logs.](_figures/production.svg)
 
+## Two paths, two sets of demands
+
+**Ingestion** runs when documents change. It must be repeatable, handle broken files without stopping and remove what was deleted. It can be slow. The **query path** runs while someone waits, so it has a time budget, and every dependency in it can fail.
+
+Keeping them apart lets you rebuild an index without affecting users.
+
 ## Where time goes
 
 ```python
@@ -31,6 +37,10 @@ id: pipeline-latency-breakdown
 title: Find the slow stage
 fallback: Change each stage's time and see the total.
 ```
+
+## Reading the timings
+
+The total is 3.5 s, but the person sees words after 1 s if the answer is streamed, which changes how slow it feels. Search and embedding are 2% together: optimising them would be invisible. The query rewrite costs 300 ms before anything else can start, so ask whether it earns that in measured quality.
 
 ## What production adds
 

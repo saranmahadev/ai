@@ -2,6 +2,10 @@ Before judging answers, judge **retrieval**: did the right passages come back, a
 
 **You need:** [[Precision, Recall and F1]].
 
+## Why judge retrieval alone
+
+If the needed passage never reaches the model, no prompt or model change can fix the answer. Retrieval metrics are also cheap: once questions are labelled with their passages, they run in seconds with no model calls.
+
 ## Four numbers from one ranking
 
 ```python
@@ -43,6 +47,12 @@ id: retrieval-ranking-metrics
 title: Move the relevant results
 fallback: Change which positions are relevant and watch the metrics.
 ```
+
+## Reading the values
+
+Relevant passages sit at positions 2 and 4, and a third relevant one was never returned. At k = 1 everything is zero. By k = 5 two of five results are relevant (precision 0.40) and two of the three needed are present (recall 0.67). The first hit is at position 2, so the reciprocal rank is 1/2. NDCG gives each hit 1/log₂(position + 1) and divides by the best possible arrangement, so moving a relevant passage up raises it even when precision and recall do not change.
+
+Labels are the weak point. A passage nobody marked as relevant counts as a miss even if it answers the question, so review "failures" before trusting them.
 
 ## Practise
 

@@ -2,6 +2,10 @@ A citation lets a reader **check** an answer. It is only worth something if the 
 
 **You need:** [[Dense Retrieval]].
 
+## Two ways a citation misleads
+
+The source may **not exist**, or it may exist and **not support** the sentence. The second is worse, because it looks checked. Readers rarely open links, so an unverified citation adds trust without adding reliability.
+
 ## Verify citations in code
 
 ```python
@@ -33,6 +37,10 @@ id: citation-attribution
 title: Match claims to sources
 fallback: Adjust the support threshold and see which claims keep a citation.
 ```
+
+## Reading the three verdicts
+
+The first claim's number appears in the cited passage. The second cites the right topic with the wrong number: 5 days where the policy says 3. The third cites a document that was never supplied. These checks are cheap and catch real errors, but "you may **not** work remotely 3 days a week" would pass them. Judging meaning needs a model trained to check entailment, or a person on a sample.
 
 ## Design
 

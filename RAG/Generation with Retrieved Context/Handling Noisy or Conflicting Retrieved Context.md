@@ -2,6 +2,10 @@ Retrieved passages can be irrelevant, outdated or contradict each other. Decide 
 
 **You need:** [[Metadata Extraction and Enrichment]] and [[Metadata Filtering and Hybrid Indexes]].
 
+## Why the model should not decide
+
+Shown two figures, a model may pick the first, the last or the more familiar, or average them into a third that appears nowhere. Which source governs is a matter of **your organisation's rules**, so write the rule in code and pass the model a resolved set.
+
 ## Resolve with metadata
 
 ```python
@@ -23,6 +27,10 @@ authority, then date: 1500 a day from the policy circular
 ```
 
 "Newest wins" picks up a stray chat message. **Authority first** is usually right, and that ranking is a decision people must make.
+
+## Reading the two answers
+
+Sorting by date alone chooses the chat message with 2000. Ranking authority first chooses the circular with 1500, which also supersedes the older handbook. The result is only as good as the authority labels, and someone has to own them. Keep the losing passages in the log, so that a disputed answer can be explained.
 
 ## When rules cannot decide
 

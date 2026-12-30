@@ -4,6 +4,10 @@ When an answer is wrong, find **which stage** failed before changing anything.
 
 ![Was the fact in the documents? Was it retrieved? Was it in the prompt? Did the model use it?](_figures/diagnose.svg)
 
+## Why go stage by stage
+
+The symptom, a wrong answer, is the same whatever broke. Changing the model when the document was never indexed wastes days. Each question in the chain can be answered by **looking**: search the corpus, read the chunks, print what was retrieved, print the prompt.
+
 ## A diagnosis in code
 
 ```python
@@ -23,6 +27,10 @@ print(diagnose(True, True, True, True, False))
 retrieval: hybrid search, query rewriting, better embeddings
 generation: prompt, ordering, model
 ```
+
+## Reading the two cases
+
+In the first, the fact is in the corpus and chunked properly but was not retrieved, so work on search. In the second it reached the prompt and was ignored, so work on the prompt, ordering or model. Do this for twenty or thirty real failures and count the causes: the largest group is where to start, and it is often not the one people expected.
 
 ## Others that are easy to miss
 

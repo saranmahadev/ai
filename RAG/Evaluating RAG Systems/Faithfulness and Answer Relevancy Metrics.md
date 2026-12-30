@@ -4,6 +4,10 @@ Two questions about the **answer**: is it supported by the passages, and does it
 
 $$\text{faithfulness} = \frac{\text{claims supported by the passages}}{\text{claims made}}$$
 
+## Why two numbers
+
+One asks about the answer and its **evidence**, the other about the answer and the **question**. Neither asks whether it is true. A single blended score would hide which one failed, and the fixes differ: unfaithful answers point at generation, irrelevant ones often at retrieval or at a misread question.
+
 ## They fail independently
 
 ```python
@@ -23,6 +27,10 @@ faithfulness 0.0  relevant yes  | 30 days a year, and it never expires.  (asked:
 ```
 
 The second is perfectly faithful and useless; the third is on topic and invented.
+
+## Reading the three rows
+
+The laptop sentence is fully supported and answers a different question. The "30 days" answer addresses the question and neither of its claims is supported. Splitting answers into claims matters for mixed cases: "24 days, which never expires" has one supported and one unsupported claim, scoring 0.5, where a whole-answer judgement would have to call it one or the other.
 
 ## Who judges the claims
 

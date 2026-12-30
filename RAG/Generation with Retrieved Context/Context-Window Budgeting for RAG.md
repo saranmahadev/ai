@@ -2,6 +2,10 @@ The window is shared: instructions, history, passages and the **answer** all nee
 
 **You need:** [[Multi-Turn Conversation State and Memory]] and [[Cost and Latency of LLM APIs]].
 
+## Why budget in advance
+
+The window limit is hard: exceed it and the request fails or something is cut, often the end, which may be the question itself. Planning each part means your code decides what to drop, not chance.
+
 ## Count before you send
 
 ```python
@@ -19,6 +23,10 @@ history  12000: room for  4 chunks
 ```
 
 Long conversations quietly crowd out evidence. Summarise history before it does.
+
+## Reading the figures
+
+With no history there is room for 28 passages of 500 tokens. After 12,000 tokens of conversation there is room for 4, with the same question and the same documents, so the answer quality can fall simply because the chat got long. Count tokens with the model's own tokeniser; estimates from word counts are often off, especially for code and non-English text.
 
 ## More is not free
 
