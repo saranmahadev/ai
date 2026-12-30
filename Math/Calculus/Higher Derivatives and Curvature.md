@@ -1,98 +1,73 @@
-The **second derivative** is the derivative of the derivative: it says how the slope itself is changing. Positive means the curve bends upward like a bowl, negative means it bends downward like a hill. It tells you whether a flat spot is a minimum or a maximum.
+The **second derivative** is the derivative of the derivative: how fast the slope is changing. Positive means the curve cups upward, negative that it caps over. It tells minima from maxima and sets how big a step can safely be.
 
 **You need:** [[Derivatives]] and [[Derivative Rules]].
 
-## The question it answers
+## Position, velocity, acceleration
 
-"Is this flat spot the bottom of a valley, the top of a hill, or neither?" The first derivative finds the flat spots; the second decides what they are.
+f gives where you are, f′ how fast, f″ how fast that is changing.
 
-## Intuition: acceleration of the slope
+| f″ | Shape | A flat spot there is a |
+| --- | --- | --- |
+| positive | cup | minimum |
+| negative | cap | maximum |
+| zero | undecided | look further |
 
-If position is `s(t)`, velocity is `s′(t)` and acceleration is `s″(t)`: how fast the velocity changes. For a curve, the second derivative `f″(x)` measures **curvature**:
+Where f″ changes sign is an **inflection point**.
 
-```text
-f″(x) > 0     concave up   (bowl, slope increasing)
-f″(x) < 0     concave down (hill, slope decreasing)
-f″(x) = 0     no bend at that point (possibly a change of bend)
+## Convexity
+
+A function with f″ ≥ 0 everywhere is **convex**: the line between any two points of its graph never goes below it. A convex function has no false minima, which is why convex problems such as least squares are reliable.
+
+## Curvature sets the step size
+
+For f(x) = (c/2)x², a gradient step gives x ← x(1 − ηc).
+
+```python
+for rate in (0.05, 0.1, 0.19, 0.21):
+    x, curvature = 1.0, 10
+    for _ in range(50):
+        x -= rate * curvature * x
+    print(f"rate {rate:4}: x after 50 steps = {x:.3g}")
 ```
 
-## The second-derivative test
-
-At a point where `f′(x) = 0` (flat):
-
-```text
-f″ > 0   local minimum          f″ < 0   local maximum
-f″ = 0   inconclusive
+```output
+rate 0.05: x after 50 steps = 8.88e-16
+rate  0.1: x after 50 steps = 0
+rate 0.19: x after 50 steps = 0.00515
+rate 0.21: x after 50 steps = 117
 ```
 
-## A worked example
+Below 2/c it converges; above, it grows without limit. Sharp curvature forces small steps.
 
-Let `f(x) = x³ − 3x`.
+## Newton's method
 
-```text
-f′(x) = 3x² − 3 = 0    →   x = 1  or  x = −1
-f″(x) = 6x
-f″(1)  = 6  > 0   →   local minimum,   f(1)  = 1 − 3 = −2
-f″(−1) = −6 < 0   →   local maximum,   f(−1) = −1 + 3 = 2
+Fit a parabola at the current point and jump to its bottom: x ← x − f′(x)/f″(x).
+
+```python
+from math import exp
+x = 0.0                               # minimise e^x - 2x
+for step in range(5):
+    x -= (exp(x) - 2) / exp(x)
+    print(step + 1, f"{x:.10f}")
 ```
 
-Between those points the curve bends upward for `x > 0` (since `f″ = 6x > 0`) and downward for `x < 0`.
-
-For `f(x) = x²`: `f′ = 2x`, `f″ = 2`, always positive: a perfect bowl with one minimum at 0. Large curvature means a sharply curved bowl; small curvature means a wide, flat one. Optimisers care: high curvature means steps must be small (see [[Learning Rate]]).
-
-Higher derivatives (`f‴`, and so on) feed [[Taylor Approximation]].
-
-## Bench
-
-```bench
-id: curvature-bender
-title: Slope, curvature and flat spots
-fallback: Choose a function and slide an input; the bench shows the value, slope and curvature there, marks flat spots, and says whether a flat spot is a minimum or maximum.
+```output
+1 1.0000000000
+2 0.7357588823
+3 0.6940422999
+4 0.6931475811
+5 0.6931471806
 ```
 
-**Try this**
+The answer is ln 2 ≈ 0.6931471806, and the number of correct digits roughly doubles each time. With millions of variables, the second derivatives are too many to store, which is why training uses first derivatives.
 
-1. On x³ − 3x, slide to the flat spots and read the curvature's sign.
-2. Compare a narrow bowl (2x²) with a wide one (0.5x²).
-3. Slide where the curvature is zero.
-4. Try sin x and follow the curvature.
+## Practise
 
-**What you should notice:** a flat spot with positive curvature is the bottom of a valley, negative is the top of a hill, and bigger curvature means a tighter bend.
-
-## Where it appears in AI
-
-* **Loss surfaces:** curvature shows how sharp a minimum is (see [[Hessian]]).
-* **Learning rates** must be small where curvature is large.
-* **Second-order optimisers** use curvature to take smarter steps.
-
-## Common pitfalls
-
-* **Concluding "minimum" from `f′ = 0` alone.** It could be a maximum or saddle.
-* **Confusing `f″(x)` with `(f′(x))²`.**
-* **Ignoring that `f″ = 0` is inconclusive.**
-* **Thinking curvature is the slope.**
-
-## Quick check
-
-<details><summary>1. What is the second derivative of x⁴?</summary>
-12x².
-</details>
-
-<details><summary>2. If f′(2) = 0 and f″(2) = −3, what is at x = 2?</summary>
-A local maximum.
-</details>
-
-<details><summary>3. Is x² concave up or down?</summary>
-Up (f″ = 2 > 0).
+<details><summary>Is x⁴ at 0 a minimum, though f″(0) = 0?</summary>
+Yes. The second-derivative test is silent, but x⁴ is positive on both sides.
 </details>
 
 ## Key terms
 
-* **Second derivative:** the derivative of the derivative.
-* **Concave up / down:** curving like a bowl / a hill.
-* **Curvature:** how quickly the slope changes.
-* **Inflection point:** where the bend changes direction.
-
-## Related
-
-[[Derivatives]] · [[Taylor Approximation]] · [[Hessian]] · [[Minima, Maxima and Saddle Points]] · [[Learning Rate]]
+* **Convex:** cupped upward everywhere.
+* **Inflection point:** where curvature changes sign.

@@ -1,97 +1,58 @@
-A function is **continuous** at a point when you can draw it through that point without lifting your pen: the limit exists and equals the function's value. Jumps and holes break continuity, and corners break smoothness, which matters because derivatives only make sense where a function is smooth enough.
+A function is **continuous** at a point when the limit there exists and equals the function's value: no jump, no hole. A small change of input gives a small change of output. Gradient-based learning leans on this.
 
 **You need:** [[Limits]] and [[Functions]].
 
-## The question it answers
+## Three conditions
 
-"Does this function behave predictably near a point?" Optimisation methods rely on smoothness. A function with jumps offers no useful direction to follow.
+f(a) is defined, the limit at a exists, and the two are equal.
 
-## Intuition: no jumps, no holes, no corners
+| Failure | Example |
+| --- | --- |
+| jump | a step function at its threshold |
+| hole | (x² − 1)/(x − 1) at 1 |
+| blow-up | 1/x at 0 |
 
-* **Continuous:** the graph is one unbroken curve.
-* **Hole:** the limit exists but the value is missing or different (like `(x² − 4)/(x − 2)` at `x = 2`).
-* **Jump:** the left and right limits differ (like a step function).
-* **Corner:** continuous but with a sharp turn, so the slope changes suddenly (like `|x|` at 0). It has no derivative there.
+Polynomials, exponentials, sine and cosine are continuous everywhere, and so are sums, products and compositions of continuous functions.
 
-## Definition
+## Continuous is not the same as smooth
 
-`f` is continuous at `a` when three things hold:
+|x| and ReLU are continuous, but have a corner at 0, where no single slope exists. Every differentiable function is continuous, not the other way round.
 
-```text
-1. f(a) is defined
-2. lim (x → a) f(x) exists
-3. that limit equals f(a)
+## Why a model needs it
+
+Accuracy, as a function of a weight, is a staircase. It stays flat and then jumps, so its slope is zero or undefined and gives no direction. Training uses a smooth stand-in, a **loss**.
+
+```python
+from math import exp
+points = [(-2.0, 0), (-0.5, 0), (0.6, 1), (1.5, 1)]
+sigmoid = lambda z: 1 / (1 + exp(-z))
+
+for w in (0.5, 1.0, 1.01, 2.0):
+    right = sum((w * x > 0) == bool(y) for x, y in points)
+    loss = sum((sigmoid(w * x) - y) ** 2 for x, y in points)
+    print(f"w={w:4}  correct {right}/4   loss {loss:.4f}")
 ```
 
-Polynomials, `eˣ`, `sin` and `cos` are continuous everywhere; `1/x` is continuous everywhere except 0, where it is undefined.
-
-## A worked example
-
-Consider the rounding function `floor(x)` (round down). At `x = 2`:
-
-```text
-just below 2 (like 1.99):  floor = 1
-at and just above 2:       floor = 2
+```output
+w= 0.5  correct 4/4   loss 0.5480
+w= 1.0  correct 4/4   loss 0.3156
+w=1.01  correct 4/4   loss 0.3124
+w= 2.0  correct 4/4   loss 0.1285
 ```
 
-The left limit is 1 and the right limit is 2: a **jump**, so floor is not continuous at integers.
+The count of correct answers does not move. The loss does, and so it can say which way to go.
 
-Now ReLU, `max(0, x)`: at 0 the value is 0 and both sides approach 0, so ReLU is **continuous**. But its slope jumps from 0 (left) to 1 (right), a corner. Implementations pick a convention for the slope at exactly 0.
+## A theorem to lean on
 
-Sigmoid `1/(1 + e⁻ˣ)` is continuous and **smooth** everywhere: a gentle curve with a slope defined at every point.
+A continuous function that is negative at one end of an interval and positive at the other is zero somewhere between (the **intermediate value theorem**). Bisection relies on it.
 
-## Bench
+## Practise
 
-```bench
-id: continuity-breaker
-title: Smooth, hole, jump or corner?
-fallback: Choose a function type (smooth, hole, jump, corner); a slider moves through the special point and the bench reports the left limit, right limit and value there, and whether the function is continuous and differentiable.
-```
-
-**Try this**
-
-1. Go through each type and compare the left limit, right limit and value.
-2. Find the type with matching limits but a different value.
-3. Find the one with a corner: are the limits equal?
-4. Look at the slope on either side of the corner.
-
-**What you should notice:** continuity needs three things to agree, and a corner is continuous but has no single slope.
-
-## Where it appears in AI
-
-* **Smooth activations** (sigmoid, tanh, softplus) give clean gradients everywhere.
-* **ReLU** has a corner at 0 but works well in practice.
-* **Step functions and rounding** have zero or undefined gradients, which is why training uses smooth stand-ins.
-* **Quantisation** breaks smoothness, so tricks are needed to train through it.
-
-## Common pitfalls
-
-* **Assuming continuous means differentiable.** `|x|` is continuous but has a corner.
-* **Ignoring holes** that come from division by zero.
-* **Confusing a jump with a steep slope.**
-* **Forgetting that discrete data is not continuous.**
-
-## Quick check
-
-<details><summary>1. Is |x| continuous at 0? Differentiable at 0?</summary>
-Continuous yes; differentiable no (a corner).
-</details>
-
-<details><summary>2. Is floor(x) continuous at 2.5?</summary>
-Yes, it is flat near 2.5; the jumps are at whole numbers.
-</details>
-
-<details><summary>3. Where is 1/x not continuous?</summary>
-At x = 0, where it is undefined.
+<details><summary>Is a decision tree's prediction a continuous function of its input?</summary>
+No: it jumps as an input crosses a split.
 </details>
 
 ## Key terms
 
-* **Continuous:** no jump or hole at the point.
-* **Discontinuity:** a point where continuity fails.
-* **Smooth:** having derivatives of all needed orders.
-* **Corner:** a point of sudden slope change.
-
-## Related
-
-[[Limits]] · [[Derivatives]] · [[Functions AI Loves]] · [[Gradient Descent]]
+* **Continuous:** no jumps or holes.
+* **Differentiable:** having a slope; stronger than continuity.

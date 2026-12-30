@@ -1,101 +1,78 @@
-A **limit** is the value a function approaches as its input gets closer and closer to some point, even if the function never actually reaches (or is not even defined at) that point. Limits are what make the instantaneous rate of change well defined.
+The **limit** of f(x) as x approaches a is the value f gets close to, whether or not f is defined at a. It is how calculus talks about "as close as you like" without dividing by zero.
 
 **You need:** [[Functions]] and [[Rate of Change]].
 
-## The question it answers
+## Approach, do not arrive
 
-"What value is this heading toward?" The expression `(x² − 4)/(x − 2)` is undefined at `x = 2` (it gives 0/0), yet as `x` approaches 2 it clearly heads somewhere.
+(x² − 1)/(x − 1) is undefined at 1. Nearby it equals x + 1, so it approaches 2.
 
-## Intuition: sneak up on a point
-
-You cannot stand at the point, but you can approach from both sides and watch the outputs. If they close in on the same number, that number is the limit.
-
-```text
-lim (x → a) f(x) = L      "as x approaches a, f(x) approaches L"
+```python
+f = lambda x: (x * x - 1) / (x - 1)
+for x in (0.9, 0.99, 0.999, 1.001, 1.01):
+    print(x, round(f(x), 6))
 ```
 
-Take `f(x) = (x² − 4)/(x − 2)`:
-
-```text
-x = 1.9:    (3.61 − 4) / (−0.1)   = 3.9
-x = 1.99:   (3.9601 − 4) / (−0.01) = 3.99
-x = 2.01:   (4.0401 − 4) / 0.01    = 4.01
-x = 2.1:    (4.41 − 4) / 0.1       = 4.1
+```output
+0.9 1.9
+0.99 1.99
+0.999 1.999
+1.001 2.001
+1.01 2.01
 ```
 
-Both sides head to **4**, so the limit is 4, although `f(2)` itself does not exist. Algebra confirms it: for `x ≠ 2`, `(x² − 4)/(x − 2) = (x + 2)(x − 2)/(x − 2) = x + 2`, which tends to 4.
+## Making "close" precise
 
-## Notation and one-sided limits
+f(x) → L as x → a means: however small a margin ε you name around L, there is a distance δ such that every x within δ of a (other than a) gives f(x) within ε of L. A challenge and a reply.
 
-A limit exists only if the left-hand and right-hand limits agree. For a function that jumps (like a step), the two sides give different numbers and the limit does not exist. Limits can also describe behaviour at infinity: `lim (x → ∞) 1/x = 0`, since `1/x` shrinks toward 0 as `x` grows.
+## When there is no limit
 
-## Rules
+* The two sides disagree: a step from 0 to 1.
+* The values grow without bound: 1/x² near 0.
+* The values never settle: sin(1/x) near 0.
 
-Limits behave nicely with arithmetic: the limit of a sum is the sum of the limits, and similarly for products and quotients (as long as the bottom limit is not zero).
+## Limits the rest of the course uses
 
-## A worked example
+| Limit | Value |
+| --- | --- |
+| (eʰ − 1)/h as h → 0 | 1 |
+| sin h / h as h → 0 | 1 |
+| (1 + 1/n)ⁿ as n → ∞ | e |
 
-Find `lim (x → 0) sin(x)/x`. Try small values:
-
-```text
-x = 0.5:    sin 0.5 / 0.5  = 0.9589
-x = 0.1:    0.09983 / 0.1  = 0.9983
-x = 0.01:   0.0099998 / 0.01 = 0.99998
+```python
+from math import exp, sin
+for h in (0.1, 0.001, 0.00001):
+    print(h, round((exp(h) - 1) / h, 6), round(sin(h) / h, 9))
 ```
 
-The limit is **1**, a classic result: for tiny angles (in radians), `sin x ≈ x`.
-
-## Bench
-
-```bench
-id: limit-zoom
-title: Sneak up on a limit
-fallback: Choose a function with a hole or a tricky point; a slider moves x toward the point from the left or the right, and a table shows the outputs approaching the limit.
+```output
+0.1 1.051709 0.998334166
+0.001 1.0005 0.999999833
+1e-05 1.000005 1.0
 ```
 
-**Try this**
+## A computer cannot take a limit
 
-1. Approach x = 2 from the left, then the right, on the first function.
-2. Compare the table with f(2) (a hole).
-3. Switch to sin x / x at 0.
-4. Try the step function and see when the two sides disagree.
+Making h ever smaller eventually makes things worse, because the subtraction loses digits.
 
-**What you should notice:** outputs can settle on a value even where the function is undefined, and if the two sides disagree, there is no limit.
+```python
+for h in (1e-4, 1e-8, 1e-12, 1e-16):
+    print(f"h={h:.0e}  {(exp(h) - 1) / h:.6f}")
+```
 
-## Where it appears in AI
+```output
+h=1e-04  1.000050
+h=1e-08  1.000000
+h=1e-12  1.000089
+h=1e-16  0.000000
+```
 
-* **The derivative is a limit** (see [[Derivatives]]).
-* **Convergence:** an optimiser's iterates approach a limit.
-* **Asymptotic behaviour:** sigmoid tends to 1 and 0 at the extremes.
+## Practise
 
-## Common pitfalls
-
-* **Confusing the limit with the function's value** at the point.
-* **Checking only one side.**
-* **Substituting 0/0 and stopping.** Simplify first.
-* **Assuming every limit exists.**
-
-## Quick check
-
-<details><summary>1. What is lim (x → 3) of (x² − 9)/(x − 3)?</summary>
-x + 3 → 6.
-</details>
-
-<details><summary>2. What is lim (x → ∞) of 5/x?</summary>
-0.
-</details>
-
-<details><summary>3. When does a two-sided limit fail to exist?</summary>
-When the left and right limits differ.
+<details><summary>What is the limit of (x² − 9)/(x − 3) at 3?</summary>
+6.
 </details>
 
 ## Key terms
 
-* **Limit:** the value a function approaches.
-* **One-sided limit:** the value approached from just one side.
-* **Indeterminate form:** an expression like 0/0 that needs simplifying.
-* **Asymptote:** a value approached at infinity.
-
-## Related
-
-[[Rate of Change]] · [[Continuity]] · [[Derivatives]] · [[Integrals]]
+* **Limit:** the value approached.
+* **One-sided limit:** approaching from only above or below.

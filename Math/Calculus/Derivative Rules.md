@@ -1,100 +1,68 @@
-You do not compute a derivative from the limit every time. A short list of **rules** covers nearly every function you will meet: the power rule, the constant and sum rules, and the product and quotient rules.
+A handful of rules differentiate almost anything, so the limit need not be taken each time. Each comes straight from the definition, and seeing where they come from makes them hard to forget.
 
 **You need:** [[Derivatives]] and [[Exponents and Roots]].
 
-## The question it answers
+## Constants and sums
 
-"How do I find a derivative quickly?" Each rule is a shortcut that comes from the limit definition, so once you know them, you can differentiate by pattern.
+A constant does not change, so its derivative is 0. Differences add and scale, so (cf)′ = cf′ and (f + g)′ = f′ + g′.
 
-## The rules
+## Powers
 
-```text
-constant:          d/dx (c)        = 0
-power:             d/dx (xⁿ)       = n · xⁿ⁻¹
-constant multiple: d/dx (c · f)    = c · f′
-sum:               d/dx (f + g)    = f′ + g′
-product:           d/dx (f · g)    = f′ g + f g′
-quotient:          d/dx (f / g)    = (f′ g − f g′) / g²
+Expand (x + h)ⁿ. The first term is xⁿ, the next n xⁿ⁻¹h, and every other term has h² or more. Subtract xⁿ, divide by h, let h → 0:
+
+**(xⁿ)′ = n xⁿ⁻¹**
+
+The same formula holds for negative and fractional powers: √x has derivative 1/(2√x).
+
+## Products
+
+A rectangle with sides f and g has area fg. Grow x a little: the area gains a strip f·Δg, a strip g·Δf and a tiny corner Δf·Δg, which vanishes in the limit.
+
+**(fg)′ = f′g + fg′**
+
+## Quotients
+
+Write q = f/g, so f = qg. Then f′ = q′g + qg′, and solving gives **(f/g)′ = (f′g − fg′)/g²**.
+
+## Check any rule numerically
+
+```python
+def slope(f, x, h=1e-6):
+    return (f(x + h) - f(x - h)) / (2 * h)
+
+x = 2.0
+checks = {
+    "x^5":        (lambda t: t ** 5,              5 * x ** 4),
+    "sqrt(x)":    (lambda t: t ** 0.5,            0.5 / x ** 0.5),
+    "x^2 (x+1)":  (lambda t: t * t * (t + 1),     2 * x * (x + 1) + x * x),
+    "x/(x+1)":    (lambda t: t / (t + 1),         1 / (x + 1) ** 2),
+}
+for name, (f, rule) in checks.items():
+    print(f"{name:10} rule {rule:9.5f}  numeric {slope(f, x):9.5f}")
 ```
 
-The power rule works for any exponent, including negatives and fractions: `d/dx (1/x) = d/dx (x⁻¹) = −x⁻²` and `d/dx (√x) = ½ x^(−1/2)`.
-
-## Intuition for the product rule
-
-A rectangle has sides `f` and `g`, both growing. Its area `f·g` grows because `f` grows (adding a strip of size `f′ · g`) and because `g` grows (adding a strip of size `f · g′`). Add the two strips: `f′g + fg′`.
-
-## A worked example
-
-Differentiate `f(x) = 3x² + 2x + 1`:
-
-```text
-d/dx (3x²) = 3 · 2x = 6x       d/dx (2x) = 2       d/dx (1) = 0
-f′(x) = 6x + 2
+```output
+x^5        rule  80.00000  numeric  80.00000
+sqrt(x)    rule   0.35355  numeric   0.35355
+x^2 (x+1)  rule  16.00000  numeric  16.00000
+x/(x+1)    rule   0.11111  numeric   0.11111
 ```
 
-At `x = 1`, the slope is `6 + 2 = 8`.
+## Using them
 
-Product rule on `x² · sin x`:
+f(x) = 3x² + 4x − 7 has f′(x) = 6x + 4, zero at x = −2/3, the bottom of the parabola.
 
-```text
-f = x²,  g = sin x    f′ = 2x,  g′ = cos x
-derivative = 2x sin x + x² cos x
-at x = 1:  2 sin 1 + cos 1 = 1.6829 + 0.5403 = 2.2232
-```
+## Practise
 
-Check with a tiny step: `(f(1.001) − f(1)) / 0.001` gives about `2.2247`, close ✓.
-
-## Bench
-
-```bench
-id: rule-match
-title: Match each function to its derivative
-fallback: A sorting exercise: place functions such as x cubed, 5x, a constant, x squared plus x, and 1 over x under their derivatives, then check.
-```
-
-**Try this**
-
-1. Match the easiest ones first (the constant and the straight line).
-2. Apply the power rule to `x³`.
-3. Rewrite `1/x` as `x⁻¹` before differentiating.
-4. Check, and read the explanation for each.
-
-**What you should notice:** the power rule lowers the exponent by one and multiplies by the old exponent, and constants disappear.
-
-## Where it appears in AI
-
-* **Hand-derived gradients** for simple losses (`(y − ŷ)²`) use these rules.
-* **Automatic differentiation** applies them mechanically to every operation (see [[Automatic Differentiation]]).
-* **Checking code:** compare an analytic derivative with a numerical one.
-
-## Common pitfalls
-
-* **Forgetting the constant multiplier** in the power rule.
-* **Treating the product rule as `f′ · g′`.** It is not.
-* **Differentiating `1/x` as `1/1`.** Rewrite as `x⁻¹` first.
-* **Forgetting the chain rule** for nested functions (see [[Chain Rule]]).
-
-## Quick check
-
-<details><summary>1. What is d/dx of 4x³?</summary>
-12x².
+<details><summary>Differentiate (x² + 1)(x − 2).</summary>
+2x(x − 2) + (x² + 1) = 3x² − 4x + 1.
 </details>
 
-<details><summary>2. What is d/dx of 7?</summary>
-0.
-</details>
-
-<details><summary>3. What is d/dx of x · eˣ?</summary>
-eˣ + x eˣ (product rule).
+<details><summary>Differentiate 1/x.</summary>
+−1/x².
 </details>
 
 ## Key terms
 
-* **Power rule:** `d/dx xⁿ = n xⁿ⁻¹`.
-* **Product rule:** the derivative of a product.
-* **Quotient rule:** the derivative of a ratio.
-* **Linearity:** derivatives pass through sums and constant multiples.
-
-## Related
-
-[[Derivatives]] · [[Chain Rule]] · [[Derivatives of Exp, Log and Sigmoid]] · [[Automatic Differentiation]]
+* **Power rule:** (xⁿ)′ = n xⁿ⁻¹.
+* **Product rule:** (fg)′ = f′g + fg′.

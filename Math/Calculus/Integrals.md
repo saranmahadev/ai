@@ -1,97 +1,77 @@
-An **integral** adds up a quantity that changes continuously: the **area under a curve**. It is the reverse of differentiation, and it turns rates into totals: speed into distance, a probability density into a probability.
+An **integral** adds up infinitely many small pieces: the area under a curve, a distance from a speed, a probability from a density. It is the reverse of differentiation.
 
 **You need:** [[Derivatives]], [[Sums and Products]] and [[Areas, Volumes and Scaling]].
 
-## The question it answers
+## Slices
 
-"If I know how fast something is changing, how much has it accumulated?" A speed graph's area is the distance travelled, and a probability density's area is the chance of landing in a range.
-
-## Intuition: slice into thin bars
-
-Cut the region under a curve into thin rectangles and add up their areas. The thinner the bars, the better the total. The exact area is the limit as the bars become infinitely thin:
-
-```text
-∫ₐᵇ f(x) dx = lim (n → ∞) Σ f(xᵢ) · Δx        Δx = (b − a) / n
-```
-
-The integral sign is a stretched "S" for sum, and `dx` marks the width of the tiny bars.
-
-## The fundamental theorem
-
-Differentiation and integration undo each other. If `F′(x) = f(x)` ( `F` is an **antiderivative** of `f`), then:
-
-```text
-∫ₐᵇ f(x) dx = F(b) − F(a)
-```
-
-So you can find areas by reversing derivative rules: since `d/dx (x³/3) = x²`, an antiderivative of `x²` is `x³/3`.
-
-## A worked example
-
-The area under `f(x) = x²` from 0 to 2. Exact answer: `F(2) − F(0) = 8/3 − 0 = 2.667`.
-
-Approximate with 4 bars (each of width `0.5`):
-
-```text
-left ends  (0, 0.5, 1, 1.5):      (0 + 0.25 + 1 + 2.25) × 0.5   = 1.75    (underestimate)
-right ends (0.5, 1, 1.5, 2):      (0.25 + 1 + 2.25 + 4) × 0.5   = 3.75    (overestimate)
-midpoints  (0.25, 0.75, 1.25, 1.75): (0.0625 + 0.5625 + 1.5625 + 3.0625) × 0.5 = 2.625
-```
-
-The midpoint estimate `2.625` is already close to `2.667`, and more bars improve all three. Area below the axis counts as negative.
-
-## Bench
+Cut the region under f from a to b into n strips of width Δx, and add f(x)Δx. As n grows, the total approaches the integral.
 
 ```bench
 id: area-accumulator
-title: Add up thin bars under a curve
-fallback: Choose a function and a number of bars and a left, right or midpoint rule; the bench draws the bars, shows the approximate total, the exact area and the error.
+title: Add up the area
+fallback: Increase the number of rectangles under a curve and watch their total approach the true area.
 ```
 
 **Try this**
 
-1. Use 4 bars with left and right ends and compare with the exact value.
-2. Increase the number of bars and watch the error shrink.
-3. Switch to the midpoint rule.
-4. Try a function that goes below the axis.
+1. Start with 2 rectangles and double the number repeatedly.
+2. Compare the left, right and middle choices.
 
-**What you should notice:** more bars mean less error, and the exact integral is what the sums approach.
+```python
+f = lambda x: x * x
+def midpoint(f, a, b, n):
+    width = (b - a) / n
+    return sum(f(a + (i + 0.5) * width) for i in range(n)) * width
 
-## Where it appears in AI
+for n in (2, 8, 32, 128):
+    print(n, round(midpoint(f, 0, 3, n), 6))
+```
 
-* **Probability:** areas under density curves give probabilities (see [[Continuous Distributions]]).
-* **Expectations of continuous variables** are integrals (see [[Expectation]]).
-* **Total loss over a continuous range** and normalising constants.
-* **Monte Carlo methods** approximate integrals by random sampling.
+```output
+2 8.4375
+8 8.964844
+32 8.997803
+128 8.999863
+```
 
-## Common pitfalls
+## The fundamental theorem
 
-* **Forgetting that area below the axis is negative.**
-* **Confusing the integral with the antiderivative.** One is a number, one a function.
-* **Using too few bars** and trusting the estimate.
-* **Forgetting `dx`** (it tells you the variable and the bar width).
+Let F(x) be the area from a up to x. Nudging x by h adds a sliver of area about f(x)h, so **F′ = f**. Therefore
 
-## Quick check
+the integral of f from a to b = F(b) − F(a)
 
-<details><summary>1. What is ∫₀³ 2 dx?</summary>
-6 (a rectangle 3 wide and 2 tall).
-</details>
+for any F whose derivative is f. For x²: F = x³/3, so the area from 0 to 3 is 9.
 
-<details><summary>2. What is an antiderivative of 3x²?</summary>
-x³.
-</details>
+Area below the axis counts as negative.
 
-<details><summary>3. What is ∫₀¹ x dx?</summary>
-1/2 (a triangle with base 1 and height 1).
+## When there is no formula
+
+The bell curve e^(−x²) has no elementary antiderivative, so its areas are computed numerically. In many dimensions, grids become impossible and one samples at random instead (**Monte Carlo**).
+
+```python
+import random
+random.seed(0)
+samples = 100_000
+estimate = 3 * sum(f(random.uniform(0, 3)) for _ in range(samples)) / samples
+print(round(estimate, 3))
+```
+
+```output
+8.993
+```
+
+## In AI
+
+Probabilities of continuous quantities are areas, and an **expected value** is an integral. Training on a random batch is a Monte Carlo estimate of an expected gradient.
+
+## Practise
+
+<details><summary>Find the area under 2x from 1 to 4.</summary>
+x² gives 16 − 1 = 15.
 </details>
 
 ## Key terms
 
-* **Integral:** the area under a curve.
+* **Integral:** the accumulated total under a curve.
 * **Antiderivative:** a function whose derivative is the given one.
-* **Riemann sum:** a sum of thin bar areas.
-* **Fundamental theorem of calculus:** `∫ f = F(b) − F(a)`.
-
-## Related
-
-[[Derivatives]] · [[Sums and Products]] · [[Continuous Distributions]] · [[Expectation]] · [[Areas, Volumes and Scaling]]
+* **Monte Carlo:** estimating by random sampling.
