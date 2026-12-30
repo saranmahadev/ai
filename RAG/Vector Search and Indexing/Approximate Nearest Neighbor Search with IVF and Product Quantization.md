@@ -1,85 +1,83 @@
-Rather than navigating a graph one hop at a time, IVF (inverted file index) takes a different shortcut: group every vector into a cluster ahead of time, and at query time, only search inside the one or few clusters closest to the query — skipping every vector that was never a realistic candidate in the first place.
+**IVF** searches only the nearest clusters. **Product quantization** stores each vector in a few bytes.
 
-**You need:** [[Exact Nearest Neighbor Search]], [[Embedding Quantization for Retrieval]].
+**You need:** [[Exact Nearest Neighbor Search]] and [[Embedding Quantization for Retrieval]].
 
-## The question it answers
+## IVF: cluster, then look in a few
 
-"How can clustering avoid searching the whole collection, and what does compressing each cluster add on top of that?" **IVF** partitions a collection into clusters (via k-means or similar), each with a centroid. A query only needs to be compared against the vectors inside whichever cluster's centroid is closest to it — every other cluster is skipped entirely. **Product quantization** (PQ) compresses the vectors *within* each cluster, the same idea as [[Embedding Quantization for Retrieval|embedding quantization]] applied specifically to shrink what IVF has to scan through once it's narrowed down to a cluster.
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+centres = rng.normal(size=(200, 32))
+X = centres[rng.integers(200, size=20_000)] + 1.5 * rng.normal(size=(20_000, 32))
+Q = centres[rng.integers(200, size=100)] + 1.5 * rng.normal(size=(100, 32))
+X /= np.linalg.norm(X, axis=1, keepdims=True)
+Q /= np.linalg.norm(Q, axis=1, keepdims=True)
+truth = [set(np.argsort(-X @ q)[:10]) for q in Q]                   # exact top 10
 
-## Intuition
+centroids = X[rng.choice(len(X), 140, replace=False)]
+for _ in range(10):                                                   # k-means
+    assign = np.argmax(X @ centroids.T, 1)
+    for c in range(len(centroids)):
+        if (assign == c).any():
+            m = X[assign == c].mean(0)
+            centroids[c] = m / np.linalg.norm(m)
+assign = np.argmax(X @ centroids.T, 1)
 
-Looking for a book in a library organized into sections (fiction, history, science) means only browsing one section, not the whole building — IVF's clustering is exactly that sectioning, applied to vectors instead of books. Product quantization is then shrinking each book down to a thinner summary, so browsing that one section goes even faster.
-
-## Definition and notation
-
-```text
-cluster(vector)       = nearest centroid, by distance
-search(query)         = find query's nearest centroid, then search only vectors in that cluster
+print("nprobe  recall@10  vectors compared")
+for nprobe in (1, 2, 5, 10, 20):
+    recalls, compared = [], []
+    for q, t in zip(Q, truth):
+        near = np.argsort(-centroids @ q)[:nprobe]
+        ids = np.flatnonzero(np.isin(assign, near))
+        found = ids[np.argsort(-X[ids] @ q)[:10]]
+        recalls.append(len(t & set(found)) / 10)
+        compared.append(len(ids) + len(centroids))
+    print(f"{nprobe:6}  {np.mean(recalls):9.0%}  {np.mean(compared):10.0f}")
 ```
 
-## A worked example
-
-Eight vectors assigned to three clusters by nearest centroid, then a query searched against only its own cluster:
-
-```text
-cluster A (centroid [0.123, 0.133]): a1, a2, a3
-cluster B (centroid [0.823, 0.823]): b1, b2, b3
-cluster C (centroid [0.125, 0.81]):  c1, c2
-
-query [0.82, 0.84] → nearest centroid: cluster B
-→ search only b1, b2, b3 (3 of 8 vectors) instead of all 8
+```output
+nprobe  recall@10  vectors compared
+     1        34%         292
+     2        45%         433
+     5        60%         858
+    10        73%        1570
+    20        86%        3013
 ```
-
-The query only ever needs to be compared against the 3 vectors in cluster B — the 5 vectors in clusters A and C are skipped entirely, because their centroids are far enough from the query that nothing inside them could plausibly be the nearest neighbor.
-
-## Bench
 
 ```bench
 id: ivf-cluster-search
-title: Narrow the search to one neighborhood first
-fallback: Assign vectors to clusters and search only the query's nearest cluster instead of the whole collection.
+title: Probe more clusters
+fallback: Change the number of clusters searched and see recall and work.
 ```
 
-**Try this**
+## Product quantization
 
-1. Note which cluster the query falls into and how many vectors get searched.
-2. Slide the query toward a different region and watch both the assigned cluster and the searched count change.
-3. Imagine a query that falls almost exactly between two clusters — what risk does searching only one cluster introduce?
+Split each vector into pieces, and replace each piece with the number of its nearest of 256 learned patterns: one byte per piece.
 
-**What you should notice:** the number of vectors actually compared depends only on the size of the query's own cluster, not on the total collection size — the other clusters' sizes don't matter at all once they're ruled out.
+```python
+d, pieces = 768, 96
+print(f"original {d * 4} bytes, product-quantized {pieces} bytes: {d * 4 / pieces:.0f}× smaller")
+```
 
-## Where it appears in AI
+```output
+original 3072 bytes, product-quantized 96 bytes: 32× smaller
+```
 
-* **This reuses the same compression idea as [[Embedding Quantization for Retrieval]]**, applied to shrink the vectors inside each cluster rather than the whole collection uniformly.
-* **IVF offers a different speed/approximation trade-off than [[Approximate Nearest Neighbor Search with HNSW]]'s graph traversal** — both skip most of the collection, by different mechanisms (clustering vs. graph navigation).
-* **[[Vector Databases and Index Management]] typically supports IVF as a configurable index type**, often tunable by how many clusters to search (not just the single nearest one), trading more search time for better recall.
+Distances come from small lookup tables, so scanning is fast, but approximate: rescore the shortlist with full vectors. [Jégou and others (2011)](https://inria.hal.science/inria-00514462) introduced it; [FAISS](https://arxiv.org/abs/2401.08281) implements IVF, PQ and HNSW.
 
-## Common pitfalls
+```python no-run
+import faiss
+index = faiss.index_factory(768, "IVF4096,PQ96", faiss.METRIC_INNER_PRODUCT)
+index.train(sample); index.add(vectors); index.nprobe = 16
+scores, ids = index.search(queries, 10)
+```
 
-* **Searching only the single nearest cluster when a query falls near a cluster boundary.** A query sitting almost equidistant between two centroids risks having its true nearest neighbor in the *other* cluster — many real IVF systems search several nearby clusters, not just one, to reduce this risk.
-* **Assuming cluster sizes are always balanced.** A poorly chosen number of clusters, or naturally uneven data, can leave one cluster far larger than the others, undermining the speedup for queries that land there.
-* **Forgetting that cluster assignments need updating as new vectors are added.** A new document's embedding has to be assigned to a cluster at insert time — an index that never rebalances its clusters can drift out of sync with the data's actual distribution.
+## Practise
 
-## Quick check
-
-<details><summary>1. In the worked example, why are clusters A and C skipped entirely for this particular query?</summary>
-Their centroids are far from the query's position, so nothing inside them is a realistic candidate for the nearest neighbor — only cluster B's centroid is close enough to be worth searching.
-</details>
-
-<details><summary>2. What risk does searching only the single nearest cluster introduce?</summary>
-A query that falls near the boundary between two clusters might have its true nearest neighbor sitting just inside the *other* cluster, which would be missed entirely if only one cluster is searched.
-</details>
-
-<details><summary>3. What does product quantization add on top of IVF's clustering?</summary>
-It compresses the vectors within each cluster (the same idea as embedding quantization), so that once IVF has narrowed the search to one cluster, scanning through that cluster's vectors is also faster and uses less memory.
+<details><summary>Why can IVF miss a true neighbour?</summary>
+It may sit just across a cluster border, in a cluster that was not probed.
 </details>
 
 ## Key terms
 
-* **IVF (inverted file index):** an index that clusters vectors ahead of time and searches only the clusters nearest a query.
-* **Centroid:** the representative center point of a cluster, used to decide which cluster a query or vector belongs to.
-* **Product quantization:** compressing vectors within a cluster to speed up and shrink the memory of searching inside it.
-
-## Related
-
-[[Exact Nearest Neighbor Search]] · [[Embedding Quantization for Retrieval]] · [[Approximate Nearest Neighbor Search with HNSW]]
+* **nprobe:** the number of clusters searched.
