@@ -196,6 +196,6 @@ if (content) {
     anchor: (id, heading) => `#/${id}?at=${heading}`,
     read: readSet, progress: progressMap
   });
-  search = mountSearch({ content, onGo: (d) => { location.hash = `#/${d.id}`; } });
+  search = mountSearch({ content, onGo: (d) => { location.hash = `#/${d.id}${d.anchor ? `?at=${d.anchor}` : ""}`; } });
   route();
 }
