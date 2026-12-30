@@ -8,7 +8,7 @@ Fine-tuning changes the model's weights to do your task. It is one option among 
 | --- | --- |
 | clearer behaviour | a better prompt with examples |
 | facts that change or are private | retrieval ([[RAG]]) |
-| exact output shape | [[Structured Output and Tool-Calling APIs\|structured output]] |
+| exact output shape | [[Structured Output and Tool-Calling APIs]] |
 | a consistent style or narrow skill at volume | fine-tuning |
 | a cheaper, smaller model doing one job | fine-tuning |
 
