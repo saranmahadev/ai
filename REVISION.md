@@ -123,7 +123,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Reflection and Self-Improvement
 - [x] Agent Environments and Action Spaces
 - [x] Evaluating Agents
-- [ ] Agent Safety and Governance
+- [x] Agent Safety and Governance
 - [ ] Agents in Practice
 
 ## New courses
