@@ -175,8 +175,8 @@ for (const [id, t] of Object.entries(content.topics)) {
   lessonCount++;
 }
 
-// the old overview page moved into course 1: keep its address working
-writePage("ai", `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>The Big Picture — AI Base</title><meta http-equiv="refresh" content="0; url=/fundamentals/the-big-picture/"><link rel="canonical" href="${SITE_URL}/fundamentals/the-big-picture/"><a href="/fundamentals/the-big-picture/">The Big Picture</a></html>`);
+// the removed overview pages: keep their addresses working
+for (const path of ["ai", "fundamentals/the-big-picture"]) writePage(path, `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>What Is AI — AI Base</title><meta http-equiv="refresh" content="0; url=/fundamentals/what-is-ai/"><link rel="canonical" href="${SITE_URL}/fundamentals/what-is-ai/"><a href="/fundamentals/what-is-ai/">What Is AI</a></html>`);
 writePage("neural-networks/why-this-planet-looks-different-from-deep-learning", `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Learning Without Backpropagation — AI Base</title><meta http-equiv="refresh" content="0; url=/neural-networks/learning-without-backpropagation/"><link rel="canonical" href="${SITE_URL}/neural-networks/learning-without-backpropagation/"><a href="/neural-networks/learning-without-backpropagation/">Learning Without Backpropagation</a></html>`);
 
 writeFileSync(join(SITE, "sitemap.xml"),

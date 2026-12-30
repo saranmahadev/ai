@@ -75,6 +75,16 @@ try {
   await page.keyboard.press("Escape");
   check("Esc closes the search box and stays on the page", (await page.locator("#search[hidden]").count()) === 1 && (await hash()) === "#/math/logarithms");
 
+  // full text: words that appear in a lesson's body, not in its title or summary
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("pretends to be bad at arithmetic");
+  await page.waitForSelector("#search-results mark");
+  const hit = (await page.locator("#search-results [role=option] b").first().innerText()).trim();
+  check("search finds a phrase inside a lesson's text", hit === "What Counts as AI", hit);
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => location.hash.startsWith("#/fundamentals/what-counts-as-ai?at="));
+  check("a text result opens at its section", (await hash()).endsWith("?at=four-families-of-definition"), await hash());
+
   // cross-course prerequisite tag
   await page.goto(`${base}#/fundamentals/a-model-is-a-function`);
   await page.waitForSelector(".lesson .prose");
@@ -150,8 +160,8 @@ try {
   await shot("static-lesson");
 } catch (e) { check("site run", false, e.message.split("\n")[0]); }
 await page.goto(`${base}#/ai`);
-  await page.waitForFunction(() => location.hash === "#/fundamentals/the-big-picture");
-  check("the old overview link opens its new place", (await page.locator(".lesson-head h1").innerText()).includes("Big Picture"));
+  await page.waitForFunction(() => location.hash === "#/fundamentals/what-is-ai");
+  check("the old overview link opens its new place", (await page.locator(".lesson-head h1").innerText()).includes("What Is AI"));
   check("no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close(); server.close();
 process.exit(results.every(Boolean) ? 0 : 1);

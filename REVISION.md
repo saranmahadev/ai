@@ -1051,5 +1051,37 @@ It also needs at least two practice questions. Lessons that cannot fit this in o
 - [ ] AI, ML, DL and Generative AI
 - [ ] Narrow, General and Super AI
 - [ ] Learning a Spam Filter in Python
-- [ ] The Big Picture
 - [ ] The Turing Test and Its Critics
+
+## Content gaps
+
+Each item is ticked when its lessons are written, their code checked and the site built. Every new or
+deepened lesson meets the standard above (two or more practice questions, an original source).
+
+- [x] Agents: agent-to-agent protocols
+- [x] Agents: human approval flows
+- [x] Agents: long-running agents
+- [x] Agents: framework walkthrough
+- [x] Generative AI: personalising image models
+- [x] Generative AI: consistency and few-step models
+- [x] Generative AI: voice assistants and speech-to-speech
+- [ ] LLMs: deceptive behaviour and alignment faking
+- [ ] LLMs: scalable oversight
+- [ ] LLMs: interpretability of language models
+- [ ] LLMs: reinforcement-learning fine-tuning for reasoning
+- [ ] Transformers: a modern model's design, end to end, with real shapes
+- [ ] RAG: late chunking
+- [ ] RAG: learned sparse retrieval
+- [ ] RAG: hierarchical retrieval
+- [ ] RAG: a project on a real document set
+- [ ] New course: Reinforcement Learning (temporal difference, deep Q, actor-critic, PPO, model-based, offline)
+- [ ] Machine Learning: active learning
+- [ ] Machine Learning: survival analysis
+- [ ] Machine Learning: conformal prediction
+- [ ] AI Fundamentals: AI law and society
+- [ ] AI Fundamentals: neuro-symbolic AI
+- [ ] Neural Networks: evolutionary methods, and where each idea is used today
+- [ ] Deep Learning: PyTorch projects on real images and text
+- [ ] Math: a problem set per chapter
+- [ ] All courses: practice problems and one project on real data each
+- [ ] All courses: deepen the short lessons, with diagrams where they help

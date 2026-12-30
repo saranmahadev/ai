@@ -8,3 +8,5 @@ Topics in this section:
 * [[Inpainting and Outpainting]]: generating new pixels inside a masked region, or extending an image past its original border.
 * [[Image-to-Image Translation and Style Transfer]]: transforming an image into a different style or domain while keeping its structure.
 * [[Instruction-Based Image Editing]]: editing an image by describing the change in words, instead of painting a mask.
+* [[Personalizing Image Models]]: teaching a model one particular subject or style from a few pictures.
+* [[Consistency Models and Few-Step Generation]]: getting from noise to an image in one step or a few.

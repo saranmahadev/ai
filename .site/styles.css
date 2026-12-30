@@ -294,9 +294,11 @@ body[data-section="curriculum"] .nav-curriculum, body[data-section="glossary"] .
 #search-results li { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 12px 14px; border-radius: 8px; cursor: pointer; }
 #search-results li b { font: 400 20px/1.25 var(--serif); }
 #search-results li small { font-size: 13px; color: var(--cocoa); align-self: center; }
-#search-results li span { grid-column: 1 / -1; font-size: 14px; color: var(--cocoa); }
+#search-results li span { grid-column: 1 / -1; font-size: 14px; color: var(--cocoa); overflow-wrap: anywhere; }
+#search-results mark { background: none; color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px var(--orange); }
 #search-results li[aria-selected="true"] { background: var(--oat); }
 #search-results li.empty { display: block; cursor: default; color: var(--cocoa); }
+@media (max-width: 640px) { #search-results li { grid-template-columns: 1fr; } }
 .search-hint { padding: 12px 22px; border-top: 1px solid var(--crust); font-size: 13px; color: var(--cocoa); }
 body.searching { overflow: hidden; }
 
