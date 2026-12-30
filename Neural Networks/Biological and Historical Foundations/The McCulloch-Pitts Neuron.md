@@ -2,6 +2,10 @@ In 1943 McCulloch and Pitts described a neuron as a **logic unit**: add binary i
 
 **You need:** [[Hebbian Learning]] and [[The Perceptron]].
 
+## Why it mattered
+
+It showed that very simple units, wired suitably, can carry out logic. That made it reasonable to ask whether thinking could be computation, and whether such units might be built.
+
 ## The unit
 
 Inputs are 0 or 1. Excitatory inputs are counted; in the original model any active **inhibitory** input silences the unit. There is no learning: the wiring is designed by hand.
@@ -49,6 +53,10 @@ print([XOR(a, b) for a, b in product((0, 1), repeat=2)])
 ```
 
 Any truth table can be built this way, one unit per true row and an OR on top.
+
+## Why one unit cannot do XOR
+
+A single unit draws one dividing line: fire on this side, stay silent on the other. XOR needs the two opposite corners of a square to fire, and no single line puts exactly those on one side. Two units each cut off one corner, and a third combines them.
 
 ## What came next
 

@@ -4,6 +4,10 @@ A **Hopfield network** stores patterns in its connections. Start it from a damag
 
 ![Every unit connects to every other; the state moves until no unit wants to change.](_figures/hopfield.svg)
 
+## Memory by content
+
+A computer finds a file by its address. You can recall a song from three notes. A Hopfield network works the second way: the partial pattern itself is the query.
+
 ## The network
 
 N units, each +1 or −1, all connected symmetrically with no self-connections.
@@ -71,6 +75,10 @@ id: hopfield-settle
 title: Damage and recall
 fallback: Flip cells of a stored pattern and watch the network settle.
 ```
+
+## Reading the recall
+
+The damaged T has six wrong cells, about a quarter. Each unit takes a vote from all the others, weighted by how they went together in the stored patterns, and the majority of correct cells outvotes the wrong ones.
 
 ## Why it matters
 

@@ -2,6 +2,10 @@ A Hopfield network can hold only so many patterns. Past a limit, their traces in
 
 **You need:** [[Hopfield Networks]] and [[Energy Functions and Attractor Dynamics]].
 
+## Sharing the same wires
+
+All memories are written into the same weights. Each one adds a little disturbance to every other, much as many voices in one room do, and past a point none can be picked out.
+
 ## Where the noise comes from
 
 The input to a unit of a stored pattern is a **signal** (the pattern itself) plus **crosstalk** from the other patterns. Crosstalk grows like √(P/N) for P random patterns in N units; when it beats the signal, a unit flips.
@@ -45,6 +49,10 @@ fallback: Store more patterns and watch recall become unreliable.
 ```
 
 Analysis puts the limit near **0.138 N** random patterns for large networks ([Amit, Gutfreund and Sompolinsky, 1985](https://doi.org/10.1103/PhysRevLett.55.1530)).
+
+## Reading the collapse
+
+Up to 28 patterns in 200 units every cell is right. At 34 it is 93% and at 50 only 78%. The decline sets in near the theoretical 0.138 N, about 28 here, and each further pattern damages all the old ones as well as itself.
 
 ## Getting more
 

@@ -2,6 +2,10 @@ The same layer-by-layer recipe works with **autoencoders**, which are simpler th
 
 **You need:** [[Autoencoders]] and [[Deep Belief Networks]].
 
+## Learn to copy, then keep the summary
+
+An autoencoder forced through a narrower code must summarise its input. Keeping the summarising half, and summarising the summaries, gives a stack of increasingly compact descriptions, before any label is used.
+
 ## The recipe
 
 1. Train an autoencoder on the inputs; keep its encoder.

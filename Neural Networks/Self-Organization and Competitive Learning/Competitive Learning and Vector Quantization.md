@@ -2,6 +2,10 @@ Let units **compete** for each input and move only the winner. The units spread 
 
 **You need:** [[Self-Organizing Maps]].
 
+## Postboxes
+
+Imagine placing four postboxes in a town. Each time someone posts a letter, the nearest box shifts a little towards them. In time the boxes sit where people are.
+
 ## Winner takes all
 
 $$w_{\text{win}} \leftarrow w_{\text{win}} + \eta\,(x - w_{\text{win}})$$
@@ -44,6 +48,10 @@ for name, c in (("plain", False), ("with conscience", True)):
 plain            share of wins per unit [0.54 0.12 0.12 0.23]   average squared error 3.45
 with conscience  share of wins per unit [0.25 0.25 0.25 0.25]   average squared error 0.32
 ```
+
+## Reading the two rows
+
+Without help one unit wins 54% of the time and the average error is 3.45. With the handicap each wins a quarter and the error falls to 0.32, about a tenth. The codebook is only as good as its coverage of the data.
 
 ## Compression
 

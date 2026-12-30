@@ -13,6 +13,10 @@ A network learns by changing its connections. Backpropagation computes each chan
 | spike timing | who fired first | [[Spike-Timing-Dependent Plasticity]] |
 | error at the output only | local input and output error | [[Extreme Learning Machines]], [[Reservoir Computing and Liquid State Machines]] |
 
+## The question to ask of any rule
+
+What must a single connection know in order to change? The less it needs, the easier the rule is to build in hardware or to imagine in a brain, and usually the weaker it is as a learner.
+
 ## Why look for alternatives
 
 Backpropagation needs a backward pass carrying precise errors through the same weights, and stored activations. It is hard to see how a brain would do that, and it costs memory in hardware. It also remains, by a wide margin, the most effective method for deep networks.
@@ -43,6 +47,10 @@ Hebbian:    [ 0.13 -0.05]  squared error 0.1497
 ```
 
 Knowing the error finds the answer. Correlation alone gets the signs but not the sizes, because it cannot tell what the other connection is already contributing.
+
+## Reading the two rules
+
+The delta rule reaches exactly (1, −1) with no error. The Hebbian rule stops at (0.13, −0.05): right signs, wrong sizes. An error signal tells each weight what is **still** missing; a correlation does not.
 
 ## Also studied
 

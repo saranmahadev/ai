@@ -4,6 +4,10 @@ Train one RBM on the data, then another on its hidden activities, and so on. The
 
 ![Layers are trained one at a time, each on the output of the one below, and then the whole stack is fine-tuned.](_figures/greedy.svg)
 
+## One layer at a time
+
+Training all layers at once from random weights was failing. Training a single layer is easy. So build the network from the bottom, each new layer learning to describe what the one below produces.
+
 ## Greedy layer-wise pretraining
 
 [Hinton, Osindero and Teh (2006)](https://doi.org/10.1162/neco.2006.18.7.1527) showed that this made deep networks trainable when training from random weights often failed. Strictly, a deep belief network is a generative model whose top two layers form an RBM; in practice the weights were often used to initialise an ordinary classifier.
@@ -87,6 +91,10 @@ for n in (100, 1200):
 ```
 
 With these four **sigmoid** layers and these settings, the random start does not learn at all, while pretrained weights give backpropagation somewhere useful to begin. Pretraining here uses all 1,200 images, without their labels.
+
+## Reading the two rows
+
+With random starting weights the four sigmoid layers score about chance, 0.09 to 0.16, even with 1,200 labels: the gradient barely reaches the early layers. Pretrained, the same network reaches 0.90 with 100 labels. The architecture was never the obstacle; the starting point was.
 
 ## Why it faded
 

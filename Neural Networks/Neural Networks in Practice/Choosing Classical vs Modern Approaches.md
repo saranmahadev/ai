@@ -13,6 +13,14 @@ Most problems are best served by modern methods. A few conditions still favour t
 | explore unlabelled data visually | self-organizing map, or t-SNE and UMAP |
 | images, speech, language with plenty of data | modern deep networks |
 
+## How to use the guide
+
+The left column names a **constraint**, not a kind of data: time to retrain, power, hardware, or the need to explore. If none of these binds you, start with a modern method and do not look back.
+
+## What the comparison below shows
+
+Random features reach 0.982 in 0.03 seconds and a trained network 0.983 in 0.90: the same accuracy, thirty times faster. That is a result about this small problem. On images or language the gap in accuracy would be large and would decide the matter.
+
 ## Test, do not assume
 
 Compare against the plain alternative on your data, including training time:

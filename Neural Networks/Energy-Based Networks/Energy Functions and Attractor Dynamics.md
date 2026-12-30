@@ -2,6 +2,10 @@ A Hopfield network always stops. The reason is a single number, the **energy**, 
 
 **You need:** [[Hopfield Networks]].
 
+## Marbles in a landscape
+
+Think of every possible state as a place on a hilly surface whose height is the energy. Updating a unit is a step downhill. Stored patterns are meant to be the bottoms of valleys, and recall is rolling into the nearest one.
+
 ## The energy
 
 $$E(s) = -\tfrac12 \sum_{i,j} w_{ij}\, s_i s_j$$
@@ -83,6 +87,10 @@ is it one of the letters? False
 ```
 
 Such **spurious states** are valleys the learning rule dug by accident.
+
+## Reading the energies
+
+The list falls at every change, from −0.64 to −11.04, and never rises. The mixture pattern is stable yet is none of the letters: a valley that was never intended. So a network that has settled has not necessarily remembered anything.
 
 ## Conditions matter
 

@@ -2,6 +2,10 @@ Give a Hopfield network a sharper energy function and continuous states, and it 
 
 **You need:** [[Content-Addressable Memory and Capacity]] and [[Encoder-Decoder Architectures with Attention|Attention]].
 
+## From a vote to a lookup
+
+The classical network blends all memories into one weight matrix. The modern one keeps each memory separate, compares the query with every one, and returns a weighted average that leans strongly towards the best match.
+
 ## The update
 
 With stored patterns as the columns of X and a query ξ:
@@ -55,6 +59,10 @@ id: modern-hopfield
 title: From blur to recall
 fallback: Change the inverse temperature and watch retrieval move from an average to a single memory.
 ```
+
+## Reading the β values
+
+With 40 memories the classical network recalls none exactly: it is far over capacity. The softmax version at β = 0.01 also gets none, because its weights are nearly equal and the answer is the average of everything. At 0.1 it recalls 98% and at 1.0 all. β controls how decisively it commits to one memory.
 
 ## What the link does and does not say
 

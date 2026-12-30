@@ -14,6 +14,10 @@ title: Strengthen together
 fallback: Change the activity on both sides of a connection and watch its weight grow.
 ```
 
+## The idea in one line
+
+"Neurons that fire together wire together" is a popular summary, not Hebb's own wording. It captures why the rule needs no teacher: the evidence for strengthening is present at the synapse.
+
 ## Its flaw: nothing stops it
 
 Larger w gives larger y, which gives larger Δw:
@@ -62,6 +66,10 @@ first principal component: [0.88 0.48]
 ```
 
 The weight vector settles at length 1, pointing along the direction in which the inputs vary most: a single neuron with a local rule performs [[Principal Component Analysis|PCA]]'s first step.
+
+## Reading the two runs
+
+The plain rule's weights grow from 5 to half a million: success feeds success without limit. Oja's extra term shrinks each weight in proportion to the output squared, which balances the growth at length 1, and the direction it finds, [0.88, 0.48], matches PCA.
 
 ## Where it leads
 

@@ -2,6 +2,10 @@
 
 **You need:** [[Hebbian Learning]] and [[Rate and Temporal Coding]].
 
+## A hint of cause
+
+If an input fired just **before** the output, it may have helped cause it, and is rewarded. If it fired just after, it cannot have, and is weakened. Timing stands in for a teacher.
+
 ## The window
 
 $$\Delta w = \begin{cases} A_+ e^{-\Delta t/\tau} & \Delta t > 0 \\ -A_- e^{\Delta t/\tau} & \Delta t < 0 \end{cases}$$
@@ -13,6 +17,10 @@ id: stdp-window
 title: Before or after
 fallback: Change the delay between two spikes and see whether the connection strengthens or weakens.
 ```
+
+## Reading the averages
+
+The ten inputs that fire together before the output end at weight 1.00, the ceiling; the ninety random ones at 0.43. The neuron has picked out the repeated pattern without any label, simply because those spikes reliably came first.
 
 ## What it learns
 

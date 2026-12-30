@@ -7,6 +7,10 @@
 * **Event-driven:** no spike, no work.
 * **Memory beside computation:** weights are stored by each neuron, avoiding the costly traffic between a processor and separate memory.
 
+## Why memory placement matters
+
+In ordinary chips, fetching a weight from memory can cost far more energy than multiplying by it. Keeping each weight next to the unit that uses it removes much of that traffic.
+
 ## When is event-driven cheaper?
 
 A dense layer does every multiplication every step. An event-driven one does only those triggered by spikes, each costing more overhead. The figures are illustrative:
@@ -27,6 +31,10 @@ for activity in (0.001, 0.01, 0.1, 0.5):
 ```
 
 The advantage exists only when activity is **sparse**. With busy inputs and many time steps it disappears.
+
+## Reading the ratios
+
+Here each spike-driven operation is counted as costing 20 times a dense one in overhead. At 0.1% activity the event-driven design does 0.02 times the work, at 10% twice as much, at 50% ten times as much. Without sparsity the cleverness is a loss.
 
 ## Examples
 

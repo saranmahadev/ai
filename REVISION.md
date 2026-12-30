@@ -196,3 +196,10 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Deep Learning: Efficiency and Deployment
 - [x] Deep Learning: Training at Scale
 - [x] Deep Learning: Deep Learning in Practice
+- [x] Neural Networks: Alternative Architectures
+- [x] Neural Networks: Biological and Historical Foundations
+- [x] Neural Networks: Energy-Based Networks
+- [x] Neural Networks: Layer-Wise and Unsupervised Pretraining
+- [x] Neural Networks: Neural Networks in Practice
+- [x] Neural Networks: Self-Organization and Competitive Learning
+- [x] Neural Networks: Spiking and Neuromorphic Computing

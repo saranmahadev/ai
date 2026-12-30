@@ -2,6 +2,10 @@ One small task, solved with stored memories from this course and with trained ne
 
 **You need:** [[Hopfield Networks]] and [[Modern Hopfield Networks and Attention]].
 
+## Why this task
+
+Completing a half-hidden input is exactly what associative memories were designed for, and something an ordinary classifier was never asked to do. It lets the two traditions be compared on equal data.
+
 ## The task
 
 Memory: 200 training images. Test: images with the bottom half blanked.

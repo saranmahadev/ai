@@ -4,6 +4,10 @@ A **restricted** Boltzmann machine has one layer of visible units and one of hid
 
 ![Visible units below and hidden units above; connections run only between the two layers.](_figures/rbm.svg)
 
+## Two groups that only talk across
+
+With no links inside a layer, nothing in the hidden layer depends on anything else there once the visible layer is known. So every hidden unit can be sampled at once, then every visible unit.
+
 ## Why the restriction helps
 
 Given the visible layer, the hidden units are independent of each other, and the reverse:

@@ -2,6 +2,10 @@ Training an RBM needs the correlations the **model** would produce on its own, w
 
 **You need:** [[Restricted Boltzmann Machines]].
 
+## What the two samples do
+
+The data sample says "make patterns like this more likely". The model sample says "make patterns like your own current fantasies less likely". Learning stops when the two look alike. CD takes the fantasy from just beside the data.
+
 ## The shortcut
 
 | | Negative sample from |
@@ -11,6 +15,10 @@ Training an RBM needs the correlations the **model** would produce on its own, w
 | persistent CD | a chain that keeps running between updates |
 
 CD-1 is not the true gradient of anything exact, but it points in a useful direction and is cheap ([Hinton, 2002](https://doi.org/10.1162/089976602760128018); [Tieleman, 2008](https://doi.org/10.1145/1390156.1390290) for the persistent version).
+
+## Where the shortcut can fail
+
+A short walk from the data never visits regions far from all data. If the model wrongly gives such regions high probability, CD does not notice. The persistent chain keeps wandering and has a chance to find them.
 
 ## Compare on a model small enough to solve
 

@@ -4,6 +4,10 @@ A **self-organizing map** arranges units on a grid so that neighbouring units re
 
 ![The unit closest to an input wins; it and its grid neighbours move towards the input.](_figures/som.svg)
 
+## Why the neighbours move too
+
+If only the winner moved, the units would cluster the data but their positions on the grid would mean nothing. Dragging neighbours along makes units that are close on the grid learn similar things, so the grid becomes a map.
+
 ## The rule
 
 For each input: find the unit whose weight vector is closest (the **winner**), then move the winner **and its grid neighbours** towards the input, by less the farther they are on the grid. Shrink the step and the neighbourhood over time.
@@ -58,6 +62,10 @@ for r in range(side):
 ```
 
 Labels were used only to **print** the map. Equal digits form connected regions, and digits that look alike sit near each other.
+
+## Reading the map
+
+The sixes occupy the top left corner, the fives the bottom, the zeros the left side, and the 4s sit between. Nobody told the map about digits. Where the regions are muddled, such as the scattered 8s, the images themselves overlap with several others.
 
 ## Uses and limits
 

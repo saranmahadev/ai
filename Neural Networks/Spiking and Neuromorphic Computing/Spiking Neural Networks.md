@@ -2,6 +2,10 @@ In a **spiking** network, neurons stay silent until their voltage crosses a thre
 
 **You need:** [[The Biological Neuron]].
 
+## What is different
+
+An ordinary unit receives numbers and outputs a number at once. A spiking unit lives in time: it remembers recent input as a voltage that fades, and its only message is that it has just fired.
+
 ## Leaky integrate-and-fire
 
 $$\tau \frac{dv}{dt} = -(v - v_{\text{rest}}) + R\,I(t)$$
@@ -41,6 +45,10 @@ two spikes 8 ms apart:  []
 ```
 
 The leak makes the neuron sensitive to timing: inputs count together only if they arrive close enough.
+
+## Reading the four cases
+
+Two spikes together fire the neuron at step 10. Three milliseconds apart it still fires, later, at 13. Eight apart, the first has leaked away before the second arrives, and nothing happens. So this single unit computes "did these arrive at about the same time?".
 
 ## Training them
 

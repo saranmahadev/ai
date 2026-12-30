@@ -4,6 +4,10 @@ Take a recurrent network with **random, fixed** connections and train only a lin
 
 ![An input drives a fixed random recurrent network; only the connections to the output are trained.](_figures/reservoir.svg)
 
+## The pond picture
+
+Throw stones into a pond. The ripples at any moment carry traces of the last few stones, mixed together. You do not control the water; you only learn how to read the ripples.
+
 ## Echo state networks
 
 $$h_t = \tanh(W h_{t-1} + W_{\text{in}} x_t), \qquad y_t = w \cdot h_t$$
@@ -54,6 +58,10 @@ id: reservoir-xor
 title: A random reservoir
 fallback: Change the reservoir's strength and see how well the readout recovers a delayed combination.
 ```
+
+## Why the scaling of W matters
+
+If the recurrent weights are too large, ripples grow and drown the input in the network's own noise. If too small, they die at once and nothing is remembered. Useful reservoirs sit where past inputs fade gradually.
 
 ## Liquid state machines
 

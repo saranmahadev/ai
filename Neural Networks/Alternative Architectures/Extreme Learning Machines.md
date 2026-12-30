@@ -2,6 +2,10 @@ Give a one-hidden-layer network **random** hidden weights, leave them, and solve
 
 **You need:** [[Radial Basis Function Networks]].
 
+## Why random features can work
+
+A random hidden layer spreads the data into many new coordinates. With enough of them, classes that were tangled in the original space become separable by a straight boundary, and finding the best straight boundary is a solved problem.
+
 ## On digits
 
 ```python
@@ -28,6 +32,10 @@ for hidden in (50, 200, 1000):
 ```
 
 Enough random features, plus a linear model, go a long way on small problems.
+
+## Reading the three sizes
+
+Going from 50 to 200 units lifts accuracy from 0.873 to 0.963, and five times more again only to 0.985. Width buys less and less, because many random features duplicate one another. A trained layer gets there with fewer units, at the cost of iterative training.
 
 ## Perspective
 

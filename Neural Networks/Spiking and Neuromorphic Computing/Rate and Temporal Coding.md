@@ -2,6 +2,10 @@ A spike is always the same size, so a number has to be carried by **how many** s
 
 **You need:** [[Spiking Neural Networks]].
 
+## Two ways to say a number
+
+You can tap quickly or slowly, or you can tap once and let the moment carry the meaning. The first is robust but slow to read; the second quick but sensitive to jitter.
+
 ## Two codes
 
 * **Rate code:** a larger value gives more spikes in a time window.

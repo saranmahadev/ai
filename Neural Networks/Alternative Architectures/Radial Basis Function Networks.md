@@ -2,6 +2,10 @@ An **RBF network** has hidden units that respond to **distance**: each lights up
 
 **You need:** [[The Artificial Neuron and Activation Functions]] and [[Norms and Distance]].
 
+## Local experts
+
+Each unit answers one question: how close is this input to my centre? Far away it is silent. So the network behaves like a committee of local experts, and the output blends those that recognise the input.
+
 ## The units
 
 $$\phi_j(x) = e^{-\lVert x - c_j\rVert^2 / (2\sigma^2)}, \qquad y = \sum_j w_j\,\phi_j(x)$$
@@ -37,6 +41,10 @@ id: rbf-xor
 title: Move the centres
 fallback: Move two centres and change their width and watch XOR become separable.
 ```
+
+## Reading the XOR table
+
+The points (0,1) and (1,0) are equally far from both centres, so they get identical coordinates, 0.37 and 0.37, while (0,0) and (1,1) sit near one centre each. In these coordinates the classes are separated by a line, which was impossible in the original square.
 
 ## The width matters
 

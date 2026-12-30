@@ -2,6 +2,10 @@ Make a Hopfield network's units **random**, and add **hidden** units. It stops b
 
 **You need:** [[Energy Functions and Attractor Dynamics]] and [[Content-Addressable Memory and Capacity]].
 
+## Why add randomness
+
+A Hopfield network can only go downhill, so it stops in the first valley it meets. Allowing occasional uphill steps lets the state leave a shallow valley, and the long-run share of time in each state becomes a probability.
+
 ## Random updates
 
 A unit turns on with probability
@@ -35,6 +39,10 @@ state     000 001 010 011 100 101 110 111
 exact     0.11 0.11 0.07 0.11 0.07 0.03 0.31 0.19
 sampled   0.11 0.11 0.07 0.11 0.07 0.02 0.32 0.19
 ```
+
+## Reading the two rows
+
+The sampled frequencies match the exact probabilities to within 0.01. That agreement is the point: running the simple local rule **is** sampling from the distribution. The catch is how long it takes on large networks.
 
 ## Temperature and annealing
 

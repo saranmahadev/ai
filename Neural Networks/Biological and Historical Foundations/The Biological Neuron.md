@@ -15,6 +15,10 @@ A neuron is a cell that collects small electrical signals, adds them up over tim
 
 A human brain has roughly 86 billion neurons ([Azevedo and others, 2009](https://doi.org/10.1002/cne.21974)), many with thousands of synapses.
 
+## A leaky bucket
+
+Picture a bucket with a hole. Each incoming signal pours in a little water, and the hole drains it. Only if water arrives fast enough does the level reach the rim, and then the bucket tips and starts again.
+
 ## The spike
 
 The membrane rests near −70 mV. Inputs push it up or down, and it **leaks** back towards rest. If it passes a threshold (around −55 mV), an **action potential** fires: a brief pulse of the same size every time. Hodgkin and Huxley (1952) worked out the ion flows behind it.
@@ -48,6 +52,10 @@ input 5.0: 138 spikes per second
 ```
 
 Below a certain input nothing ever happens; above it the rate climbs. A [[The Artificial Neuron and Activation Functions|ReLU]] is a crude cartoon of this curve: zero, then rising.
+
+## Reading the firing rates
+
+At inputs 1.0 and 1.4 the neuron never fires: the leak drains charge as fast as it arrives. At 1.6 it fires 18 times a second and by 5.0, 138. The threshold, then rise, is the behaviour that a ReLU imitates with a single formula and no time.
 
 ## What the cartoon leaves out
 
