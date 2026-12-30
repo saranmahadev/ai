@@ -58,6 +58,14 @@ export function applyPrefs(p = loadPrefs()) {
 }
 
 export function mountReader({ page, topic, content, reduce, onRead }) {
+  for (const pre of page.querySelectorAll(".prose pre.python")) {
+    const code = pre.querySelector("code");
+    const button = h("button", { type: "button", class: "copy-code", onClick: async () => {
+      try { await navigator.clipboard.writeText(code.textContent); button.textContent = "Copied"; } catch { button.textContent = "Press Ctrl+C"; }
+      setTimeout(() => (button.textContent = "Copy"), 1600);
+    } }, "Copy");
+    pre.append(button);
+  }
   const prose = page.querySelector(".prose");
   if (!prose) return () => {};
   const heads = [...prose.querySelectorAll("h2,h3")].filter((x) => x.id);
@@ -136,7 +144,7 @@ export function mountReader({ page, topic, content, reduce, onRead }) {
     const gl = (topic.glossary || []).map((g) => ({ ...g, key: g.term.replace(/\s*\([^)]*\)/g, "").trim() })).filter((g) => g.key.length >= 4 && !/ or /.test(g.key));
     if (!gl.length) return;
     const stopAt = prose.querySelector("#key-terms");
-    const skip = "a, h1, h2, h3, code, pre, details, abbr, .bench, .needs, table, blockquote.callout";
+    const skip = "a, h1, h2, h3, code, pre, details, abbr, .bench, .needs, table, blockquote.callout, math, .math, .figure";
     const walk = document.createTreeWalker(prose, NodeFilter.SHOW_TEXT);
     const nodes = [];
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {

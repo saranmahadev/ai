@@ -1,7 +1,7 @@
 // App-shell precache + runtime caching for visited content, so a previously-read lesson still works
 // offline. A bench's own module is lazy-loaded and not precached; a lesson read offline shows its text and
 // the bench's fallback sentence. Bump CACHE_VERSION when the app shell's own files change.
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const SHELL_CACHE = `ai-base-shell-${CACHE_VERSION}`;
 const CONTENT_CACHE = `ai-base-content-${CACHE_VERSION}`;
 
