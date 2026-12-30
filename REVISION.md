@@ -83,8 +83,8 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Conditioning and Guidance
 - [x] Image Generation and Editing
 - [x] Audio and Speech Generation
-- [ ] Video, 3D and Code Generation
-- [ ] Multimodal Generation
+- [x] Video, 3D and Code Generation
+- [x] Multimodal Generation
 - [ ] Evaluating Generative Models
 - [ ] Risks and Responsible Generation
 - [ ] Generative AI in Practice
