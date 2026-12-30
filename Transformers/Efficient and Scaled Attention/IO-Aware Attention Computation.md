@@ -2,6 +2,10 @@ On a GPU, moving numbers in and out of memory can cost more than computing with 
 
 **You need:** [[Linear Attention Approximations]] and [[Sparse and Local (Windowed) Attention]].
 
+## Why memory is the problem
+
+A processor can multiply far faster than it can fetch from its main memory. Building an n × n table, writing it out and reading it back twice spends most of the time moving data.
+
 ## The online softmax
 
 A softmax can be built block by block, keeping only the largest score so far, a running sum and a running output:
@@ -36,6 +40,10 @@ id: online-softmax
 title: Block by block
 fallback: Step through blocks and watch the running maximum and sum converge to the exact softmax.
 ```
+
+## How the running sum works
+
+As each block of scores arrives, keep the largest score so far. If a new block raises it, the previous sum is rescaled by the difference before the new terms are added. At the end the result equals the ordinary softmax, although no row was ever held in full.
 
 ## Why it is faster
 

@@ -2,6 +2,10 @@ A model's size and cost follow from a few shapes. Counting them by hand lets you
 
 **You need:** [[Assembling One Transformer Block]], [[Weight Tying]] and [[The Feed-Forward Sublayer]].
 
+## Where the numbers come from
+
+Each layer has four 768 × 768 attention matrices (about 2.36 million), two feed-forward matrices of 768 × 3,072 (about 4.72 million), plus biases and normalisation. That gives 7.09 million per layer, two thirds of it in the feed-forward part.
+
 ## BERT-base, completely
 
 Width 768, 12 layers, 12 heads, feed-forward 3,072, vocabulary 30,522, 512 positions:
@@ -57,6 +61,10 @@ print(f"at 1e15 operations per second (one petaflop): {gpt3 / 1e15 / 86400 / 365
 GPT-3's scale: about 3.2e+23 operations
 at 1e15 operations per second (one petaflop): 10 years
 ```
+
+## Reading the estimates
+
+2 × 175 billion operations per token, 6 × for training, times the number of training tokens, gives about 3.2e+23: ten years on one petaflop machine, or days on thousands of accelerators. These counts ignore how fully hardware is used, which in practice is well below its peak.
 
 ## Memory
 

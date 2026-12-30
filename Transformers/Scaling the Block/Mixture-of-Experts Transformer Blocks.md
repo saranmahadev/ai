@@ -4,6 +4,10 @@ Replace the single feed-forward layer with **several**, and use only a few for e
 
 ![A router sends each token to two of four expert feed-forward layers and combines their outputs.](_figures/moe.svg)
 
+## Why use experts
+
+Making every token pass through a bigger layer costs compute in proportion. Choosing a few layers out of many adds capacity, more stored patterns, without adding compute per token.
+
 ## Routing, in code
 
 ```python
@@ -41,6 +45,10 @@ id: moe-router
 title: Send tokens to experts
 fallback: Change which experts are chosen and watch how the load is shared.
 ```
+
+## Reading the load
+
+Eight experts and 1,000 tokens with two choices each would give 250 apiece; the run ranges from 209 to 302. A token sent to a busy device waits, so the busiest expert sets the pace. The balancing term nudges the router, at some cost to letting it choose freely.
 
 ## Costs
 

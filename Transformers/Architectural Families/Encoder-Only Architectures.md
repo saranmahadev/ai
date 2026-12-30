@@ -2,6 +2,10 @@ An **encoder** lets every token attend to every other, in both directions. It re
 
 **You need:** [[Attention Masks: Padding and Causal Masking]] and [[Assembling One Transformer Block]].
 
+## Why both directions help
+
+"The bank of the river" and "the bank raised rates" are only told apart by what follows "bank". An encoder's vector for that word can use the whole sentence, which suits tasks where all the text is available at once.
+
 ## The training objective
 
 With no causal mask, predicting the next token would be trivial: the answer is visible. So hide some tokens and ask for them back (**masked language modelling**):
@@ -25,6 +29,10 @@ target: the · · · · · · it · ·
 ```
 
 The model may use words on **both** sides of each gap. BERT masks 15% of tokens ([Devlin and others, 2018](https://arxiv.org/abs/1810.04805)).
+
+## Reading the masked example
+
+The model must fill both gaps from context: the words after the first gap help as much as those before it. Only masked positions are scored, so each sentence gives a few training signals, while a causal model gets one at every position.
 
 ## Using the vectors
 

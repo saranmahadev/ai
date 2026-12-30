@@ -8,6 +8,10 @@ Ask what goes in and what must come out. That usually settles the family.
 | continue text, chat, write code | decoder-only |
 | turn one sequence into another (speech to text) | encoder-decoder, or decoder-only with the input as a prompt |
 
+## The question behind the table
+
+Is all the input available before any output is needed, and must the model write text or only judge it? Judging favours an encoder, writing a decoder.
+
 ## A cost difference
 
 ```python
@@ -24,6 +28,10 @@ attention pairs, decoder-only:    605,550
 ```
 
 The encoder looks both ways, which costs twice as much on the source, but gives every source token the full context. Counting pairs is only part of cost; tooling, available pretrained models and data usually matter more.
+
+## Reading the pair counts
+
+The encoder-decoder computes about 1.8 times as many pairs here, mostly because the encoder compares every source token with every other in both directions. Unless you are building from scratch, what pretrained models exist for your language and task will usually decide.
 
 ## In practice
 

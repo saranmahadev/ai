@@ -2,6 +2,10 @@ Attention is quadratic because of the softmax over a full table. Replace it with
 
 **You need:** [[Sparse and Local (Windowed) Attention]] and [[Matrix Multiplication]].
 
+## Why order matters
+
+Matrix multiplication can be bracketed either way with the same result, at very different cost. Multiplying keys by values first gives a small d × d summary of the whole sequence that each query then reads.
+
 ## The reordering
 
 $$\underbrace{(\phi(Q)\,\phi(K)^\top)}_{n \times n}\,V \;=\; \phi(Q)\,\underbrace{(\phi(K)^\top V)}_{d \times d}$$
@@ -27,6 +31,10 @@ numbers in the middle matrix: 4,000,000 versus 1,024
 ```
 
 The two orders are exactly equal. The **approximation** is that this is no longer softmax attention: it cannot concentrate as sharply.
+
+## Why softmax blocks the trick
+
+The softmax is applied to the n × n table itself, so the table must exist. Without it, attention is a plain product and can be reordered, but it loses the ability to put almost all its weight on one token, which is often what a model needs to fetch a specific fact.
 
 ## Related work
 

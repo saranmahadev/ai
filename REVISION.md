@@ -179,3 +179,6 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Transformers: Embeddings and Masking
 - [x] Transformers: The Transformer Block
 - [x] Transformers: Positional Information Beyond Sinusoids
+- [x] Transformers: Architectural Families
+- [x] Transformers: Efficient and Scaled Attention
+- [x] Transformers: Scaling the Block

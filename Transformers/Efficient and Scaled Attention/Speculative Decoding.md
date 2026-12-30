@@ -2,6 +2,10 @@ Generating is limited by one large model step per token. **Speculative decoding*
 
 **You need:** [[KV-Caching for Autoregressive Inference]].
 
+## The idea
+
+The large model can score several positions in one pass, but normally it cannot know the later tokens until it has chosen the earlier ones. A draft supplies guesses, and verification turns right guesses into free tokens.
+
 ## The acceptance rule
 
 Let q be the draft model's distribution and p the large model's. The draft proposes x:
@@ -33,6 +37,10 @@ wanted:    [0.5  0.3  0.15 0.05]
 obtained:  [0.499 0.3   0.152 0.049]
 accepted 0.651 of drafts; theory 0.650
 ```
+
+## Why the output is unchanged
+
+Where the draft proposes a token too often (q > p), it is accepted only a fraction p/q of the time. The shortfall for tokens it proposes too rarely is made up exactly by the fallback sampling. The measured frequencies match p to within sampling noise, and the acceptance rate, 0.651, matches the theory, which is one minus half the total difference between p and q.
 
 ## The speed-up
 

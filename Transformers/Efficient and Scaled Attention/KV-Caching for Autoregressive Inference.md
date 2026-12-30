@@ -2,6 +2,10 @@ During generation, earlier tokens' **keys and values never change**. Store them,
 
 **You need:** [[Decoder-Only Architectures]] and [[Multi-Query and Grouped-Query Attention]].
 
+## What can be reused
+
+To produce token 50, attention needs the new token's query and the keys and values of all earlier tokens. Those were computed at earlier steps, and causality guarantees that later tokens cannot change them.
+
 ## With and without
 
 ```python
@@ -48,6 +52,10 @@ print(f"{size / 1024:.0f} KiB per token; 4,096 tokens: {size * 4096 / 1e9:.1f} G
 ```
 
 Cache memory, not arithmetic, often limits how many users one GPU can serve.
+
+## Reading the counts
+
+Without the cache, step n recomputes n projections, so 50 steps cost 1 + 2 + … + 50 = 1,275. With it, each step adds one: 50. The results are identical. The price is 512 KiB held for every token, 2.1 GB for a 4,096-token conversation.
 
 ## Two phases
 

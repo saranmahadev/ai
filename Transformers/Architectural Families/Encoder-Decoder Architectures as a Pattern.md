@@ -4,6 +4,10 @@ Use two stacks: an **encoder** reads the source freely, and a **decoder** writes
 
 ![Queries come from the decoder; keys and values come from the encoder's output.](_figures/cross.svg)
 
+## Two different kinds of looking
+
+The decoder looks **back** at what it has written, causally, and **across** at the source, freely. The first keeps the output fluent; the second keeps it faithful to the input.
+
 ## Cross-attention
 
 Queries come from the decoder, keys and values from the encoder:
@@ -32,6 +36,10 @@ id: cross-attention-demo
 title: Looking across
 fallback: Choose an output token and see which source tokens it attends to.
 ```
+
+## Reading the shape
+
+Three output tokens and five source tokens give a 3 × 5 table: each row says where one output token looked. In translation these weights often, though not reliably, line up words with their translations.
 
 ## Where it is used
 

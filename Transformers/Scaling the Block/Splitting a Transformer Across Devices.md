@@ -8,6 +8,10 @@ A large model does not fit on one GPU. The work can be cut **by matrix**, **by l
 | pipeline | some of the layers | activations between stages |
 | tensor | a slice of each matrix | every layer |
 
+## Choosing the cut
+
+The question for each method is what must be sent between devices and how often. Sending rarely is cheap; sending at every layer needs the devices to be tightly connected, which is why tensor parallelism is usually kept within one machine and pipelines and data parallelism span machines.
+
 ## Tensor parallelism is exact
 
 Split the first matrix of the feed-forward layer by columns and the second by rows:
@@ -30,6 +34,10 @@ weights per device: 8,192 of 32,768
 ```
 
 The only communication is one sum at the end, since the ReLU acts on each hidden unit separately ([Megatron-LM](https://arxiv.org/abs/1909.08053)). Attention splits by heads in the same way.
+
+## Why the split works
+
+Splitting W1 by columns gives each device a separate set of hidden units. ReLU treats every unit on its own, so no device needs another's values until the outputs are added at the end. A non-linearity that mixed units, such as a softmax over the hidden layer, would force communication in the middle.
 
 ## Pipelines
 

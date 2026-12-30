@@ -2,6 +2,10 @@ A server runs many requests together, because a GPU is wasted on one. How the ba
 
 **You need:** [[KV-Caching for Autoregressive Inference]].
 
+## Why requests are batched at all
+
+Reading the model's weights from memory costs the same whether one request or fifty use them. Running many together shares that cost.
+
 ## Static and continuous batching
 
 Answers differ in length. A **static** batch waits for its longest member. **Continuous** batching replaces a finished request immediately.
@@ -31,6 +35,10 @@ tokens to produce: 22,574
 static batching:     7,159 steps, 39% of slots busy
 continuous batching: 2,887 steps, 98% of slots busy
 ```
+
+## Reading the two runs
+
+Static batching waits for the longest answer in each batch, so finished slots sit idle: 39% busy and 7,159 steps. Refilling slots as they free gives 98% and 2,887 steps, the same tokens in less than half the steps. The gain comes from scheduling alone; the model is unchanged.
 
 ## What serving engines add
 

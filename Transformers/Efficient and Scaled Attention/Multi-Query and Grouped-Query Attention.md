@@ -26,6 +26,14 @@ multi-query   0.17 GB of cache for 4,096 tokens
 
 That is the shape of a 70-billion-parameter model (80 layers, 64 query heads).
 
+## Why share keys and values, not queries
+
+The cache holds only keys and values, and its size, and the time to read it, grow with the number of key heads. Queries are not stored, so keeping many of them costs nothing in the cache.
+
+## Reading the cache sizes
+
+From 64 key heads to 8 the cache falls eight times, from 10.74 to 1.34 GB; with one it is 0.17 GB. Grouped-query is the usual compromise: most of the memory saving of multi-query, with quality close to full multi-head.
+
 ## In code
 
 Each key–value head is repeated for its group of query heads:

@@ -2,6 +2,10 @@ Let each token look only at a **window** of nearby tokens. Cost then grows in pr
 
 **You need:** [[Attention Masks: Padding and Causal Masking]] and [[Why Attention Replaced Recurrence]].
 
+## The assumption
+
+Most of what a token needs is nearby: the previous words, the current sentence. A window bets on that and drops direct links to distant text.
+
 ## Count the pairs
 
 ```python
@@ -20,6 +24,10 @@ for n in (1_000, 10_000, 100_000):
  10,000 tokens: full     50,005,000   window 512:   4,989,184
 100,000 tokens: full  5,000,050,000   window 512:  51,069,184
 ```
+
+## Reading both tables
+
+At 1,000 tokens a 512 window saves little, since the window covers most of the text. At 100,000 it cuts five billion pairs to 51 million, about a hundredfold. Reach grows with depth, but information relayed through many layers can be diluted, which is why models mix in some full-attention layers or global tokens.
 
 ## Information still travels
 

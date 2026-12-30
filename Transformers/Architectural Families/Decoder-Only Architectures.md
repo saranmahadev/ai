@@ -20,6 +20,10 @@ the cat sat on the     → mat
 
 Every position is a training example, and no labels are needed. Compare the encoder: it learns from the few masked positions, using both sides; the decoder learns from all positions, using the left side only.
 
+## Why the loss and the use match
+
+The model is trained to do exactly what it will do when used: continue text from what is on the left. Nothing needs to change between training and generating, unlike an encoder, which was never asked to produce a sentence word by word.
+
 ## Generating
 
 Predict, pick a token, append it, repeat:
@@ -29,6 +33,10 @@ id: decoder-generate
 title: One token at a time
 fallback: Step through generation and watch each new token join the input.
 ```
+
+## Reading the training pairs
+
+One five-word sentence gives five training examples, from "the → cat" to "the cat sat on the → mat". The same sentence is computed once, with the causal mask keeping each prediction honest.
 
 ## Why this family took over language
 
