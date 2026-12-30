@@ -1,99 +1,85 @@
-A straight line cannot separate every problem, but a straight line in a *richer* space can. The **kernel trick** lets a method such as a support vector machine work as if every point had been lifted into a huge, even infinite, feature space, while only ever computing a similarity between pairs of points.
+A straight boundary in a richer feature space can be curved in the original one. A **kernel** gives the dot products of that richer space without ever building it.
 
-**You need:** [[Support Vector Machines]], [[Feature Engineering]] and [[Dot Product]].
+**You need:** [[Support Vector Machines]], [[The SVM Dual]], [[Feature Engineering]] and [[Dot Product]].
 
-## The question it answers
-
-"How do I draw a curved boundary with a method that only draws straight lines?" By changing the space, not the method: add the right features and the curve becomes straight.
-
-## Intuition: lift, then cut
-
-Points on a line: class 0 in the middle, class 1 on both sides. No single cut on that line separates them. Add a second feature `x²` and the points rise onto a parabola: middle points stay low, outer points climb high, and one horizontal cut separates the classes. A straight line in the lifted space is a curved boundary in the original.
-
-## Definitions
-
-```text
-feature map       φ(x) = (x, x²)            a lift into a new space
-kernel            k(a, b) = φ(a) · φ(b)     similarity of two points in the lifted space
-linear kernel     k(a, b) = a · b
-polynomial kernel k(a, b) = (a · b + 1)^d
-RBF kernel        k(a, b) = exp(−γ · ‖a − b‖²)    1 for identical points, → 0 far apart
-```
-
-SVMs and other methods only ever need dot products between points. Replace each dot product with `k(a, b)` and you get the lifted model without computing φ, which for the RBF kernel would need infinitely many features. The RBF parameter `γ` sets how local the similarity is: large `γ` means only very near points count, giving a wiggly boundary; small `γ` gives a smooth one.
-
-## A worked example
-
-Four points on a line: class 1 at `x = −1.8` and `x = 1.8`, class 0 at `x = −0.5` and `x = 0.5`. The best single cut on `x` gets three of four right (75%).
-
-```text
-x      x²      class
-−1.8   3.24    1
-−0.5   0.25    0
- 0.5   0.25    0
- 1.8   3.24    1        cut at x² = 1  →  all four correct
-```
-
-RBF similarities with `γ = 1`:
-
-```text
-k(0, 0) = e⁰  = 1.000       k(0, 1) = e⁻¹ = 0.368       k(0, 2) = e⁻⁴ = 0.018
-```
-
-Similarity is 1 for the same point, drops to about a third at distance 1, and is nearly zero at distance 2: it is a soft neighbourhood. On the bench's 36 points, the best single cut in `x` reaches 75%, while a cut on `x²` at height 1 to 1.4 reaches 100%; a badly placed cut at 2.0 drops to 92%.
-
-## Bench
+## Lifting
 
 ```bench
 id: kernel-lift
 title: Lift the data one dimension up
-fallback: Points from two classes lie on a line so no cut separates them; a switch adds the feature x squared, lifting them onto a parabola where a slider-controlled horizontal cut can separate the classes.
+fallback: Add the feature x squared to points on a line and separate them with a single cut.
 ```
 
-**Try this**
+## The trick
 
-1. Note the best possible cut in the original one-dimensional x.
-2. Turn on **add the feature x²**.
-3. Slide the cut height until accuracy is 100%.
-4. Push the cut too high or too low.
+Take two features and all products of degree two: φ(x) = (x₁², √2x₁x₂, x₂²). Then
 
-**What you should notice:** nothing about the points changed, only the space they live in, and a flat cut in the new space is two cuts in the old one.
+$$\varphi(x)\cdot\varphi(z) = (x\cdot z)^2$$
 
-## Where it appears in AI
+```python
+import numpy as np
+phi = lambda v: np.array([v[0] ** 2, np.sqrt(2) * v[0] * v[1], v[1] ** 2])
+x, z = np.array([1.0, 2.0]), np.array([3.0, -1.0])
+print(round(float(phi(x) @ phi(z)), 6), float((x @ z) ** 2))
+```
 
-* **Kernel SVMs** were the state of the art for many tasks before deep learning.
-* **Gaussian processes and kernel ridge regression** use the same idea.
-* **Neural networks** learn their lift instead of fixing a kernel.
-* **Attention scores** are similarities between vectors, a cousin of kernels.
+```output
+1.0 1.0
+```
 
-## Common pitfalls
+One side builds the features; the other squares a number. With 1,000 inputs and degree 2 the features number about half a million, the kernel still one dot product.
 
-* **Choosing γ too large,** which memorises the training data.
-* **Kernel methods on huge datasets,** since they compare every pair of points.
-* **Skipping feature scaling,** which distorts every distance-based kernel.
-* **Believing the kernel removes the need to choose a model:** it is a choice of geometry.
+## Common kernels
 
-## Quick check
+| Kernel | k(x, z) |
+| --- | --- |
+| linear | x·z |
+| polynomial | (x·z + c)ᵈ |
+| RBF (Gaussian) | exp(−γ‖x − z‖²) |
 
-<details><summary>1. What does the kernel k(a, b) compute?</summary>
-The dot product of a and b in the lifted feature space, that is a similarity.
-</details>
+The RBF kernel's feature space is infinite-dimensional. A function is a valid kernel when its matrix of pairwise values is positive semi-definite.
 
-<details><summary>2. What does a very large γ do in the RBF kernel?</summary>
-Only very close points count as similar, giving a wiggly boundary that may overfit.
-</details>
+## Kernel ridge on a ring
 
-<details><summary>3. Why is the kernel trick useful?</summary>
-It gives the power of a huge feature space without ever computing the features.
+Any method written with dot products can be kernelised. Ridge regression becomes α = (K + λI)⁻¹y.
+
+```python
+rng = np.random.default_rng(0)
+def ring(n, flip=0.0):
+    y = rng.choice([-1.0, 1.0], n)
+    r = np.where(y < 0, rng.uniform(0, 0.6, n), rng.uniform(0.9, 1.4, n))
+    a = rng.uniform(0, 2 * np.pi, n)
+    y = np.where(rng.random(n) < flip, -y, y)              # some labels are wrong
+    return np.c_[r * np.cos(a), r * np.sin(a)], y
+(X, y), (T, t) = ring(200, flip=0.15), ring(2000)
+
+linear = lambda A, B: A @ B.T + 1
+def rbf(g):
+    return lambda A, B: np.exp(-g * ((A[:, None] - B[None]) ** 2).sum(axis=2))
+for name, k, lam in (("linear", linear, 1), ("RBF gamma 1", rbf(1), 1), ("RBF gamma 500", rbf(500), 0.001)):
+    alpha = np.linalg.solve(k(X, X) + lam * np.eye(200), y)
+    print(f"{name:14} agrees with training labels {np.mean(np.sign(k(X, X) @ alpha) == y):.2f}   test {np.mean(np.sign(k(T, X) @ alpha) == t):.2f}")
+```
+
+```output
+linear         agrees with training labels 0.41   test 0.34
+RBF gamma 1    agrees with training labels 0.89   test 1.00
+RBF gamma 500  agrees with training labels 1.00   test 0.87
+```
+
+A huge γ with little penalty makes each point similar mainly to itself. It reproduces every training label, the wrong ones included, and does worse on new points.
+
+## Cost
+
+The matrix is n × n, and solving it costs n³. That limits kernel methods to moderate datasets.
+
+## Practise
+
+<details><summary>What does a large γ do to an RBF model?</summary>
+It makes it very local and prone to overfitting.
 </details>
 
 ## Key terms
 
-* **Feature map:** a function lifting inputs into a new space.
-* **Kernel:** a similarity function equal to a dot product in some feature space.
-* **RBF kernel:** the similarity exp(−γ‖a − b‖²).
-* **Kernel trick:** using k(a, b) in place of explicit features.
-
-## Related
-
-[[Support Vector Machines]] · [[Feature Engineering]] · [[Dot Product]] · [[Cosine Similarity]] · [[Attention as Dot Products]]
+* **Kernel trick:** computing feature-space dot products directly.
+* **Gram matrix:** all pairwise kernel values.

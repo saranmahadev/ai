@@ -32,7 +32,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] The Learning Problem
 - [x] Data and Features
 - [x] Linear Models
-- [ ] Instance and Probability Methods
+- [x] Instance and Probability Methods
 - [ ] Trees and Ensembles
 - [ ] Evaluation
 - [ ] Unsupervised Learning
