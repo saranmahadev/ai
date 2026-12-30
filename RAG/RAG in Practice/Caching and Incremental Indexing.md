@@ -47,6 +47,32 @@ title: What caching saves
 fallback: Change the hit rate and query volume and see the cost saved.
 ```
 
+## The cache that leaks
+
+```python
+answers = {}
+allowed = {"asha": {"all", "hr"}, "ravi": {"all"}}
+secret = "Band 3 salaries start at 12 lakh."                    # visible to HR only
+
+def ask(user, question, key):
+    if key not in answers:
+        answers[key] = secret if "hr" in allowed[user] else "I could not find that."
+    return answers[key]
+
+q = "What is the band 3 salary?"
+print("keyed by question:     asha:", ask("asha", q, q), "| ravi:", ask("ravi", q, q))
+answers.clear()
+print("keyed by access groups: asha:", ask("asha", q, (q, frozenset(allowed["asha"]))),
+      "| ravi:", ask("ravi", q, (q, frozenset(allowed["ravi"]))))
+```
+
+```output
+keyed by question:     asha: Band 3 salaries start at 12 lakh. | ravi: Band 3 salaries start at 12 lakh.
+keyed by access groups: asha: Band 3 salaries start at 12 lakh. | ravi: I could not find that.
+```
+
+Retrieval enforced permissions correctly the first time; the cache then handed the result to someone else. The key must include everything that can change the answer: the question, what the user may see, and the version of the index and prompt. A wider key means fewer hits, which is the price.
+
 ## Practise
 
 <details><summary>Why is a shared answer cache risky?</summary>

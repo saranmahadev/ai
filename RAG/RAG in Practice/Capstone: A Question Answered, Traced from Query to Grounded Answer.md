@@ -75,6 +75,28 @@ Retrieval placed the right passage **second**, behind leave. The re-ranker fixed
 
 The verification is narrow. It would accept "meals are **not** reimbursed up to 1500 rupees [expenses]", and it assumes at least one citation exists. Making it stricter is a good exercise.
 
+Fooling the check takes no effort:
+
+```python
+def check(answer):
+    cited = re.findall(r"\[(\w+)\]", answer)
+    numbers = re.findall(r"\d+", answer)
+    return all(c in hits for c in cited) and all(n in docs[cited[0]] for n in numbers)
+
+for claim in ("Meals are reimbursed up to 1500 rupees a day [expenses].",
+              "Meals are not reimbursed; you must pay 1500 rupees a day yourself [expenses].",
+              "Meals are reimbursed up to 30 rupees a day [expenses]."):
+    print(check(claim), "|", claim)
+```
+
+```output
+True | Meals are reimbursed up to 1500 rupees a day [expenses].
+True | Meals are not reimbursed; you must pay 1500 rupees a day yourself [expenses].
+True | Meals are reimbursed up to 30 rupees a day [expenses].
+```
+
+All three pass, and two are false. The second reverses the meaning with the right number; the third borrows the "30" from "within 30 days". Matching strings shows that the pieces came from the source, not that the sentence says what the source says. That needs a judgement about meaning ([[Grounded Generation and Faithfulness]]).
+
 ## What could have gone wrong at each step
 
 1. Retrieval misses the passage: check recall on a test set.
