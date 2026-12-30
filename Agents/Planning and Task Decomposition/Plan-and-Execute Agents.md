@@ -6,6 +6,38 @@ Write the **whole plan first**, then carry it out, instead of deciding one step 
 
 A reactive agent, in the style often called **ReAct** (reason, then act), alternates thinking and acting, so each decision uses everything seen so far. A plan-and-execute agent separates the two: a capable model writes the steps, and cheaper code or models carry them out, returning to the planner only when needed. Plans often refer to earlier results by name ("search for the winner found in step 1"), so that the executor can fill them in without another planning call.
 
+## A plan with references
+
+The plan is data: a list of steps, where "#1" means "the result of step 1". No model call is needed between steps.
+
+```python
+tools = {"winner": lambda year: {2022: "Argentina"}.get(year, "not found"),
+         "capital": lambda country: {"Argentina": "Buenos Aires"}.get(country, "not found")}
+
+def execute(plan):
+    results = []
+    for number, (tool, arg) in enumerate(plan, 1):
+        if isinstance(arg, str) and arg.startswith("#"):
+            arg = results[int(arg[1:]) - 1]                  # fill in an earlier result
+        results.append(tools[tool](arg))
+        print(f"  step {number}: {tool}({arg!r}) -> {results[-1]}")
+
+for year in (2022, 2021):
+    print(f"plan for {year}:")
+    execute([("winner", year), ("capital", "#1")])
+```
+
+```output
+plan for 2022:
+  step 1: winner(2022) -> Argentina
+  step 2: capital('Argentina') -> Buenos Aires
+plan for 2021:
+  step 1: winner(2021) -> not found
+  step 2: capital('not found') -> not found
+```
+
+The second run shows the blind spot. There was no tournament in 2021, the first step returned "not found", and the executor passed that straight into the next step. A reactive agent would have read the result and changed course. A planned one must be told to stop: check each result before it is used, and return to the planner when the check fails ([[Re-Planning on Failure]]).
+
 ## Two styles, counted
 
 A **reactive** agent calls the expensive model at every step. A **plan-and-execute** agent calls it to plan, then uses cheap execution:

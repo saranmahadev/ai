@@ -36,11 +36,42 @@ Every step trains a different thinned network, all sharing weights; the full net
 
 Each row drops different entries and doubles the survivors, since p = 0.5. Any single sample is badly wrong, and the average of 100,000 returns the original values. That is what lets the full network be used unchanged at test time.
 
+## The noise the next layer sees
+
+The next layer receives a weighted sum of the survivors. Its average is right, but any single value is not.
+
+```python
+def with_noise(p, trials=100_000):
+    w = np.array([0.5, 1.0, -2.0, 0.5])                  # weights of the next layer
+    kept = (rng.random((trials, 4)) >= p) / (1 - p)
+    out = (h * kept) @ w
+    return out.mean(), out.std()
+
+print("without dropout:", float(h @ np.array([0.5, 1.0, -2.0, 0.5])))
+for p in (0.1, 0.5, 0.9):
+    mean, spread = with_noise(p)
+    print(f"p = {p}: average output {mean:+.2f}, spread {spread:.2f}")
+```
+
+```output
+without dropout: 1.0
+p = 0.1: average output +1.00, spread 0.88
+p = 0.5: average output +1.01, spread 2.64
+p = 0.9: average output +1.01, spread 7.94
+```
+
+The average stays at the undisturbed value, while the spread grows quickly with p. At p = 0.9 the signal is buried in noise, and a network trained like this learns slowly or not at all. Choosing p is choosing how much noise to train through.
+
 ## Where and how much
 
 Typically 0.1 to 0.5 after hidden layers; less, or none, with a lot of data. Never on the output. Training loss is noisier and slower to fall.
 
 In PyTorch, `nn.Dropout(0.2)` is active in `model.train()` and off in `model.eval()`. Forgetting `eval()` is a very common bug: predictions come out random.
+
+## When it does not help
+
+* **The model already underfits.** Dropout makes fitting harder, so training error that is too high gets worse.
+* **Beside batch normalisation.** The random zeros change the statistics that batch normalisation records in training, and they differ at test time. Try each alone before combining them ([[Batch Normalization]]).
 
 ## Uses beyond regularising
 

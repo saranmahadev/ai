@@ -55,6 +55,42 @@ SGD's step is limited by the steep direction, so the flat one crawls. Momentum b
 
 After the same 100 steps, SGD is at 0.34, momentum at 0.020 and Adam at 0.0089. Adam ran with a different rate, so this compares reasonable settings, not identical ones. On real networks the ranking varies by task, which is why it is worth tuning the rate for whichever you use.
 
+## The first two Adam steps
+
+```python
+g = np.array([1000.0, 1.0])              # the first gradient: one direction 1,000 times steeper
+m, v = np.zeros(2), np.zeros(2)
+for t in (1, 2):
+    m = 0.9 * m + 0.1 * g
+    v = 0.999 * v + 0.001 * g * g
+    m_hat, v_hat = m / (1 - 0.9 ** t), v / (1 - 0.999 ** t)
+    print(f"step {t}: m {np.round(m, 2)}  corrected {np.round(m_hat, 2)}  update {np.round(0.05 * m_hat / (np.sqrt(v_hat) + 1e-8), 4)}")
+```
+
+```output
+step 1: m [100.    0.1]  corrected [1000.    1.]  update [0.05 0.05]
+step 2: m [190.     0.19]  corrected [1000.    1.]  update [0.05 0.05]
+```
+
+Without the correction the first momentum value would be only a tenth of the gradient, because the running average starts at zero. Dividing by 1 − 0.9ᵗ removes that start-up bias. After dividing by √v̂, the steep and flat directions move by the **same** amount, 0.05. That is the whole trick: the size of the step comes from the learning rate, and the gradient mostly supplies the direction.
+
+## The price of that trick
+
+```python
+for size in (100.0, 1.0, 0.001):
+    g = np.array([size])
+    update = 0.05 * g / (np.sqrt(g * g) + 1e-8)          # the first Adam step, after correction
+    print(f"gradient {size:>7}: SGD step {0.05 * size:<8.5g} Adam step {update[0]:.4f}")
+```
+
+```output
+gradient   100.0: SGD step 5        Adam step 0.0500
+gradient     1.0: SGD step 0.05     Adam step 0.0500
+gradient   0.001: SGD step 5e-05    Adam step 0.0500
+```
+
+A gradient of 0.001 may be pure noise, yet Adam's first step for it is as large as for a gradient of 100. Over later steps noisy directions average out in m, but near a minimum Adam can keep jittering, which is one reason the learning rate is usually decayed ([[Learning Rate Schedules and Warmup]]). The constant ε matters here too: it is what stops a gradient of nearly zero from being blown up to a full step.
+
 ## AdamW
 
 Adding an L2 penalty to the gradient lets Adam's rescaling weaken the penalty for weights with large gradients. **AdamW** shrinks weights separately, outside the rescaling (Loshchilov and Hutter, [2017](https://arxiv.org/abs/1711.05101)):

@@ -48,6 +48,28 @@ The run above kept the hotel step and swapped only the flight: a **local repair*
 
 The cap of two re-plans stops an agent from trying every flight for ever. When it gives up, it should say what it did achieve and what it needs from the person.
 
+## Checking what depended on the failed step
+
+```python
+arrival = {"flight AI-101": 14, "flight AI-205": 23}        # arrival hour
+checkin_closes = 22
+
+def check(flight):
+    hour = arrival[flight]
+    ok = hour < checkin_closes
+    print(f"{flight}: lands {hour}:00, hotel check-in closes {checkin_closes}:00 ->", "plan holds" if ok else "arrange late check-in or change hotel")
+
+for flight in arrival:
+    check(flight)
+```
+
+```output
+flight AI-101: lands 14:00, hotel check-in closes 22:00 -> plan holds
+flight AI-205: lands 23:00, hotel check-in closes 22:00 -> arrange late check-in or change hotel
+```
+
+Every action in the repaired run succeeded, and the trip would still have gone wrong at the hotel door. Recording **why** each step was in the plan, here "the room must be reachable after landing", is what lets the agent see which other steps a change puts in doubt.
+
 ## Kinds of failure
 
 | Failure | Response |
