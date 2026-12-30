@@ -2,6 +2,10 @@ A tool returning something is not the same as the task being done. **Check** bef
 
 **You need:** [[Prompt Chaining]].
 
+## Why a result can mislead
+
+A model tends to treat whatever comes back as true. But services return stale data, partial lists, empty results for a misspelt query and error pages marked as success. If the agent builds on a bad result, every later step inherits the mistake, and the final answer gives no hint where it went wrong.
+
 ## Check shape and sense
 
 ```python
@@ -42,6 +46,10 @@ read back: MISSING
 ```
 
 Results are also **untrusted input**: text in them may try to instruct the agent ([[Security and Data Leakage in RAG]]).
+
+## How much to check
+
+Match the effort to the harm. A shape and range check costs nothing and belongs on every result. Reading back after a write costs one call and is worth it for anything that matters. Asking a second source, or a person, is for actions that are expensive or permanent. A range check also has limits: 31 °C passes even if it is yesterday's reading, or for the wrong city. Where it matters, have the tool return **what it answered about** (city, time) and compare that with what was asked.
 
 ## Practise
 

@@ -2,6 +2,10 @@ Calls that do **not depend** on each other can run at once. Calls that do must w
 
 **You need:** [[Parallelization: Sectioning and Voting]].
 
+## Where the time goes
+
+Most tool calls spend their time waiting: for a network, a database, another service. Waiting can overlap. Three calls of 0.1 s take about 0.3 s one after another and about 0.1 s together, the time of the slowest. It also saves model calls, because the model can request several tools in one turn and read all the results in the next.
+
 ## Measure it
 
 ```python
@@ -35,6 +39,10 @@ sequential takes about 3 times as long: True
 * A check must happen **before** an action.
 
 Reads are usually safe in parallel. Be careful with writes: if one of three fails, what state is left?
+
+## Deciding safely
+
+Draw the dependencies, as in [[Goal Decomposition into Subtasks]]: anything with no arrow between them may run together. When writes must run in parallel, make sure they touch different things, or that the system detects the clash (a version number checked at write time). Plan for partial failure: with three bookings made at once and one refused, the agent needs a way to cancel or to finish the other two sensibly.
 
 ## Practise
 

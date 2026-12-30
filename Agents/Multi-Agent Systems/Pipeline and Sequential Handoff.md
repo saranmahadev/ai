@@ -2,6 +2,10 @@ Agents in a line: researcher, then writer, then reviewer. Each takes over from t
 
 **You need:** [[Supervisor-Orchestrator Patterns|Supervisor/Orchestrator Patterns]].
 
+## When a line makes sense
+
+Stages that happen in a fixed order, each needing a different skill or tool: gather, draft, check. Each stage is simple to test alone, and the hand-off is a natural point to validate work.
+
 ## Information is lost at each handoff
 
 ```python
@@ -30,6 +34,12 @@ fallback: Change how often each stage fails and whether a check catches it.
 ```
 
 A pipeline is really a workflow ([[Prompt Chaining]]) whose steps happen to be agents. If the order is fixed, you may not need agents at all.
+
+## Reading the loss
+
+Four facts enter; after two summaries one is left. The reviewer cannot check the budget or the tone because it never received them. Nobody did anything obviously wrong: each agent kept what seemed relevant to its own job.
+
+Two remedies. Keep a **shared record** that every stage reads and appends to, rather than passing only the latest text. And let each stage **send work back** ("the budget is missing"), which turns a one-way line into a loop that can repair itself, with a limit on rounds.
 
 ## Practise
 

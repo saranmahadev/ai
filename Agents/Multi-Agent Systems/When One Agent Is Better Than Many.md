@@ -2,6 +2,10 @@ More agents mean more calls, more handoffs and more ways to lose information. Us
 
 **You need:** [[Coordination Failures and Deadlock]].
 
+## Where the gains come from
+
+Multiple agents help mainly by giving a task **more context and more work**: several clean windows reading in parallel. That is valuable when the answer lies across many sources, and it is paid for in tokens. It hurts when the steps are tightly coupled, because each agent decides without knowing what the others assumed.
+
 ## What has been measured
 
 | Source | Finding |
@@ -34,6 +38,10 @@ one agent: extra tokens are not worth it
 ```
 
 (The 0.85 threshold is illustrative.) Reading many independent sources splits well. Editing one codebase, where every change affects the others, usually does not.
+
+## Reading the advice
+
+The function is a checklist written as code, not a law. Its order is deliberate: first ask whether there is a problem to solve at all (a strong single agent), then whether splitting destroys needed context, then whether there is anything to split, then whether the result is worth the tokens. Only after all four is it worth building the alternative and measuring both on the same tasks.
 
 ## Practise
 

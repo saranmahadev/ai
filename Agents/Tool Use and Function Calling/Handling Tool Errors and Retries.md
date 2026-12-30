@@ -2,6 +2,10 @@ Tools fail: timeouts, bad arguments, limits. What the agent does next decides wh
 
 **You need:** [[Re-Planning on Failure]].
 
+## Two kinds of failure
+
+A **transient** failure, such as a timeout, a rate limit or a brief outage, may not happen again. If each try succeeds with probability p independently, the chance that n tries all fail is (1 − p)ⁿ: at p = 0.7, four tries succeed 99.19% of the time. A **permanent** failure, such as a malformed argument or a missing permission, has p = 0 for that call, and no number of retries changes it. Classify the error before deciding.
+
 ## Retry only what can succeed
 
 ```python
@@ -29,6 +33,12 @@ give up at once: bad request
 ```
 
 Add random **jitter** so many agents do not retry together.
+
+## Reading the run
+
+The waits double: 1 s, 2 s, then 4 s. A struggling service gets more room each time instead of a burst of repeats. The second call stops at once, because "bad request" will not improve. The independence assumed above often fails in practice (during an outage every try fails together), so cap both the number of attempts and the total time.
+
+For an agent there is a third option besides retrying and giving up: **change the call**. A clear error message lets the model correct an argument or pick another tool, which a plain retry never does.
 
 ## Retrying can repeat an action
 

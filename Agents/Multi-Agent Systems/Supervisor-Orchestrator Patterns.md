@@ -4,6 +4,10 @@ One **supervisor** agent holds the goal, hands subtasks to specialist agents and
 
 ![A supervisor delegates to three agents and receives their reports.](_figures/supervisor.svg)
 
+## Why have a supervisor
+
+One agent working on a large task fills its context with every detail of every part. A supervisor keeps only the goal and short reports, while each worker starts with a clean context for one job. Workers can run in parallel and hold different tools.
+
 ## What is passed matters
 
 A worker sees only what it is given:
@@ -33,6 +37,12 @@ fallback: Change the number of agents and compare a supervisor with everyone tal
 ```
 
 The supervisor is also a **bottleneck** and a single point of failure.
+
+## What a good brief contains
+
+The task, why it matters to the whole, the constraints, what to return and in what form, and when to stop. The first call above had only a task, and its worker had to guess dates and budget: two workers guessing differently would produce results that cannot be combined.
+
+Communication also explains the shape. With everyone talking to everyone, n agents have n(n − 1)/2 channels (45 for ten); with a supervisor there are n. The price is that everything passes through one agent, which can drop a detail or become the slowest step.
 
 ## Practise
 

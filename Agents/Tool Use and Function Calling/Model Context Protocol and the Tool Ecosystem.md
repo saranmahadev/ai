@@ -4,6 +4,10 @@ The **Model Context Protocol** (MCP) is an open standard for connecting AI appli
 
 ![An application talks to several MCP servers, each wrapping a system.](_figures/mcp.svg)
 
+## The problem it solves
+
+Without a standard, connecting 4 applications to 5 systems means up to 20 separate integrations. With one, each application implements the client once and each system one server: 9 pieces. The same server then works in any compatible application.
+
 ## The pieces
 
 | Piece | Is |
@@ -50,6 +54,10 @@ print(json.dumps(server(call)))
 ```
 
 Use an [official SDK](https://modelcontextprotocol.io/docs/sdk) for a real server.
+
+## Reading the exchange
+
+The client first asks what exists (`tools/list`) and receives names, descriptions and input schemas. Those go to the model. When the model picks `add`, the client sends `tools/call` with the arguments and returns the content to the model. Two kinds of failure are reported differently: a protocol error (unknown method or tool) comes back as `error`, while a tool that ran and failed returns a result with `isError` set, so the model can read what went wrong and react.
 
 ## What changed in 2026
 

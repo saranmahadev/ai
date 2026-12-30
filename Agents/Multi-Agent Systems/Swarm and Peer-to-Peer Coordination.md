@@ -2,6 +2,10 @@ No boss: agents coordinate through messages or a shared board, each picking up w
 
 **You need:** [[Supervisor-Orchestrator Patterns|Supervisor/Orchestrator Patterns]].
 
+## How order emerges without a boss
+
+Each agent follows local rules: look at the board, claim something it can do, do it, post the result, possibly add new tasks. No one holds the whole plan. Adding agents needs no change to the others.
+
 ## A shared task board
 
 Two agents must not take the same job:
@@ -32,6 +36,12 @@ fallback: Remove agents and see whether work still gets done.
 ```
 
 It survives the loss of any one agent, but it is hard to know who is responsible, when the whole is **finished**, and why something happened. Set global limits on time and cost.
+
+## Reading the claims
+
+Agent B's first claim is refused because A already holds `t1`, so B takes `t2`. The `if` and the assignment must happen as **one** operation: with real concurrency two agents can both see an empty slot and both take it. Databases and queues provide this; a shared text file does not.
+
+Decide in advance who declares the job complete. "Board empty" is not enough if an agent is still working and may post new tasks.
 
 ## Practise
 

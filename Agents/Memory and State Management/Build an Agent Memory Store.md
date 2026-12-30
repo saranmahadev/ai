@@ -2,6 +2,13 @@ A small memory that writes, updates, searches, expires and saves to disk.
 
 **You need:** [[Memory Retrieval as Agent-Time RAG]] and [[Memory Compression and Forgetting]].
 
+## Design choices
+
+* **A key per fact**, so that new information replaces old.
+* **Pinned** entries, returned whatever the query, for facts that must never be missed.
+* **A time to live**, for facts that are only true for a while.
+* **Saved on every write**, so a crash loses nothing.
+
 ## The store
 
 ```python
@@ -40,6 +47,12 @@ print(Memory(path).search("dinner in Mysuru", today=120))
 ```
 
 The allergy is **always** returned, the city was **updated**, and the trip **expired**.
+
+## Reading the two searches
+
+On day 95 the answer contains the allergy (pinned), the current city (the old one was overwritten) and the trip, still within its seven days. By day 120 the trip has expired and drops out by itself.
+
+Now the weaknesses. Matching whole words means "food" finds nothing about peanuts. Ties are broken by date, so an unrelated recent note can be returned just because there is room. And rewriting the whole file on each write does not scale and is unsafe with two writers. Those are the reasons real systems use embeddings, a relevance threshold and a database.
 
 ## Extend it
 

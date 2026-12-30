@@ -140,3 +140,6 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Agents: Foundations of Agentic Systems
 - [x] Agents: Workflow Patterns Before Autonomy
 - [x] Agents: Planning and Task Decomposition
+- [x] Agents: Tool Use and Function Calling
+- [x] Agents: Memory and State Management
+- [x] Agents: Multi-Agent Systems

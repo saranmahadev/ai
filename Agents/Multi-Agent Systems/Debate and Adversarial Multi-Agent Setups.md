@@ -2,6 +2,10 @@ Several agents answer, **read each other's answers** and revise, or one argues a
 
 **You need:** [[Supervisor-Orchestrator Patterns|Supervisor/Orchestrator Patterns]].
 
+## Why it might help
+
+A second solver may take another route and expose a slip; a critic told to find faults looks for what the author overlooked. Reading a competing argument is new information within the context, which is more than rereading your own.
+
 ## What the research says
 
 [Du and others (2023)](https://arxiv.org/abs/2305.14325) report that model instances debating over several rounds improved maths and factual answers. It costs agents × rounds calls:
@@ -24,6 +28,12 @@ id: debate-adversarial-check
 title: Argue and revise
 fallback: Step through rounds in which agents challenge each other's answers.
 ```
+
+## Setting one up
+
+Let each agent answer **independently first**, or the first answer anchors the rest. Then share answers and ask for specific errors, not general opinions. Stop after a fixed number of rounds, and decide the result by a stated rule (majority, a judge, or a test).
+
+An **adversarial** version assigns sides: one builds, one attacks, as in reviewing code for security faults. It is useful when a miss is costly. The attacker will usually find *something*, so someone must judge whether it matters.
 
 ## Ways it fails
 

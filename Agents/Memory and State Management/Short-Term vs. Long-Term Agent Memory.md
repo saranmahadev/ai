@@ -11,6 +11,12 @@ A model remembers nothing between calls. **Short-term** memory is what you keep 
 | limit | the window | storage |
 | risk | gets crowded | gets stale or wrong |
 
+## Why there are two
+
+The model's parameters do not change as you talk to it. Whatever it appears to remember is text that your program sent again with the latest call. So memory is a design decision made in code: what to resend, what to store and what to fetch.
+
+Resending everything works until the conversation outgrows the window, and costs more at every turn before that.
+
 ## The window forgets
 
 ```python
@@ -37,6 +43,10 @@ id: short-term-vs-long-term-memory
 title: What stays in view
 fallback: Change the window size and see which facts are still visible.
 ```
+
+## What to write down
+
+With room for three turns, the diet is gone by the time the table is booked, and nothing signals the loss: the agent books confidently. Good candidates for long-term storage are **stable facts and preferences** (diet, language), **commitments** (booked for Friday) and **lessons** (which command works here). Poor ones are passing remarks, anything secret such as passwords, and guesses the user never confirmed. Let users see, correct and delete what is kept.
 
 ## Practise
 
