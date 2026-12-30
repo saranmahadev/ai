@@ -1,89 +1,114 @@
-[[Hyperparameter Tuning]] already covered searching over settings like regularization strength for classic models. Deep networks raise the stakes: more hyperparameters (learning rate, batch size, warmup length, architecture choices, and more), and each trial can cost hours or days to train — making naive exhaustive search often simply too expensive to run at all.
+Each trial of a network is expensive, so tuning is about spending a budget well: search the settings that matter, stop bad trials early.
 
 **You need:** [[Hyperparameter Tuning]] and [[Learning Rate Schedules and Warmup]].
 
-## The question it answers
+## What to tune first
 
-"Grid search over every combination of hyperparameters is already expensive for small models — how is it supposed to work when a single trial takes a day to train?" Mostly, it doesn't, at that scale — which is why cheaper search strategies, and especially ones that **stop bad trials early**, are the practical default for tuning deep networks.
+Learning rate, by far. Then batch size and schedule, weight decay, model size, other regularisation. Sample rates on a **logarithmic** scale.
 
-## Intuition: cutting your losses early, not training every candidate to the finish line
+## Random search and successive halving
 
-Training every candidate configuration all the way to completion before comparing them wastes enormous compute on configurations that were obviously going to lose, long before they finished. **Successive halving** fixes this: start many candidates, train them all for a short while, throw out the worse half based on that partial result, and give the survivors more training — repeating until only the best few remain, each having earned their way to more compute by outperforming at every checkpoint along the way.
+Give many settings a little training, keep the best half, double their budget, repeat ([Hyperband, 2016](https://arxiv.org/abs/1603.06560)).
 
-## Definitions
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+digits = load_digits()
+X, y = digits.data / 16.0, digits.target
+rng = np.random.default_rng(0)
+order = rng.permutation(len(y))
+tr, te = order[:1200], order[1200:]
 
-```text
-naive search:        train every candidate configuration to completion, then compare
-successive halving:   train all candidates for a short budget; keep the top half;
-                       give survivors more budget; repeat until few candidates remain
+class Net:
+    """A small ReLU network trained with Adam. `linear` lists hidden layers that skip the ReLU."""
+    def __init__(self, sizes, seed=0, linear=()):
+        r = np.random.default_rng(seed)
+        self.W = [r.normal(0, np.sqrt(2 / a), (a, b)) for a, b in zip(sizes, sizes[1:])]
+        self.B = [np.zeros(b) for b in sizes[1:]]
+        self.linear, self.state, self.t = set(linear) | {len(self.W) - 1}, {}, 0
+
+    def forward(self, x):
+        self.hs = [x]
+        for i, (W, B) in enumerate(zip(self.W, self.B)):
+            z = self.hs[-1] @ W + B
+            self.hs.append(z if i in self.linear else np.maximum(z, 0))
+        return self.hs[-1]
+
+    def step(self, d, lr=0.003, frozen=0):               # d is the loss gradient at the output
+        self.t += 1
+        for i in range(len(self.W) - 1, -1, -1):
+            grads = (self.hs[i].T @ d, d.sum(0))
+            if i:
+                d = d @ self.W[i].T
+                if i - 1 not in self.linear:
+                    d = d * (self.hs[i] > 0)
+            if i < frozen:
+                continue
+            for j, (p, g) in enumerate(zip((self.W[i], self.B[i]), grads)):
+                m, v = self.state.get((i, j), (0, 0))
+                m, v = 0.9 * m + 0.1 * g, 0.999 * v + 0.001 * g * g
+                self.state[i, j] = (m, v)
+                p -= lr * (m / (1 - 0.9 ** self.t)) / (np.sqrt(v / (1 - 0.999 ** self.t)) + 1e-8)
+
+def softmax(z):
+    e = np.exp(z - z.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
+
+def fit_classifier(net, x, t, steps, lr=0.003, frozen=0):
+    for _ in range(steps):
+        rows = rng.integers(0, len(t), 32)
+        p = softmax(net.forward(x[rows]))
+        p[np.arange(32), t[rows]] -= 1
+        net.step(p / 32, lr, frozen)
+
+train, val = tr[:900], tr[900:]
+pick = np.random.default_rng(1)
+configs = [(10 ** pick.uniform(-4.5, -0.5), int(pick.choice([8, 16, 32, 64]))) for _ in range(16)]
+
+def build(config):
+    return Net([64, config[1], 10], seed=1)
+
+def score(model):
+    return np.mean(model.forward(X[val]).argmax(1) == y[val])
+
+alive, spent, budget = [(c, build(c)) for c in configs], 0, 100
+while len(alive) > 1:
+    for config, model in alive:
+        fit_classifier(model, X[train], y[train], budget, lr=config[0])
+        spent += budget
+    alive.sort(key=lambda a: -score(a[1]))
+    print(f"{len(alive):2} settings trained {budget:3} more steps; best so far {score(alive[0][1]):.3f}")
+    alive, budget = alive[: len(alive) // 2], budget * 2
+
+(rate, width), model = alive[0]
+print(f"winner: learning rate {rate:.4f}, width {width}, test {np.mean(model.forward(X[te]).argmax(1) == y[te]):.3f}")
+print(f"training steps used: {spent:,}   (all 16 for the full length: {16 * 1500:,})")
 ```
 
-## A worked example
-
-8 candidate configurations, each potentially trained for up to 100 epochs. Comparing naive search (train every candidate the full 100 epochs) against successive halving:
-
-```text
-naive:                8 candidates × 100 epochs           = 800 epoch-units
-
-successive halving:
-  round 1:  8 candidates × 25 epochs                      = 200 epoch-units
-  round 2:  keep top 4, each trains 25 more (total 50)    = 100 epoch-units
-  round 3:  keep top 2, each trains 50 more (total 100)   = 100 epoch-units
-  total:                                                     400 epoch-units
-
-savings:  (800 − 400) / 800 = 50%
+```output
+16 settings trained 100 more steps; best so far 0.937
+ 8 settings trained 200 more steps; best so far 0.967
+ 4 settings trained 400 more steps; best so far 0.977
+ 2 settings trained 800 more steps; best so far 0.977
+winner: learning rate 0.0021, width 64, test 0.975
+training steps used: 6,400   (all 16 for the full length: 24,000)
 ```
 
-Successive halving reaches the same final training depth (100 epochs) for the eventual best candidates, while spending half the total compute — because it stops investing further training time in the 6 configurations that were already looking worse after just 25 epochs.
+The risk: a setting that starts slowly is dropped before it shows its worth.
 
-## Bench
+## Good practice
 
-```bench
-id: successive-halving
-title: Stopping weak candidates early
-fallback: A number of candidates and a halving schedule. See the total compute budget used by successive halving compared to training every candidate to completion.
-```
+* Keep a test set out of the loop entirely.
+* Compare finalists over several **seeds**.
+* Log every trial, including failures.
+* Larger models often reuse settings found on smaller ones; verify before relying on them.
 
-**Try this**
+## Practise
 
-1. Increase the starting number of candidates and watch the naive cost grow linearly while halving's cost grows more slowly.
-2. Change how aggressively the pool is halved (keep a smaller or larger fraction each round) and see the effect on total cost.
-3. Think about the risk: what happens to a genuinely good configuration that happens to look weak early on, purely by chance?
-
-**What you should notice:** the compute savings from early stopping are substantial, but they come with a real risk — a configuration that would have turned out well but looked unpromising in its first short budget gets eliminated before it had the chance to prove itself.
-
-## Where it appears in AI
-
-* **Hyperband**, a well-known practical algorithm, runs several successive-halving schedules with different aggressiveness settings in parallel, to hedge against exactly the early-elimination risk above.
-* **Random search over grid search** remains a sensible default even without early stopping, since for most hyperparameter spaces, a few dimensions matter far more than others, and random sampling tends to explore the important ones more efficiently than an exhaustive grid.
-* **Population-based training**, a related but distinct strategy not covered in depth here, lets surviving candidates also inherit and mutate each other's hyperparameters mid-training, rather than keeping each candidate's settings fixed throughout.
-
-## Common pitfalls
-
-* **Setting the first-round budget too short.** If early performance is too noisy to be informative, successive halving can eliminate genuinely good configurations purely due to that early noise.
-* **Assuming hyperparameter tuning for deep networks is the same problem as for classic models, just bigger.** The per-trial cost changes which search strategies are even feasible to run at all.
-* **Forgetting that successive halving's savings depend on early performance being predictive of final performance.** For some tasks or metrics, that assumption holds poorly, and the savings come at a real cost in search quality.
-
-## Quick check
-
-<details><summary>1. What makes exhaustive grid search often infeasible for deep network hyperparameters?</summary>
-Each trial can take hours or days to train, so evaluating every combination in a large grid becomes prohibitively expensive, unlike cheaper classical models.
-</details>
-
-<details><summary>2. How does successive halving save compute compared to training every candidate fully?</summary>
-It trains all candidates only briefly at first, eliminates the weaker half based on that partial result, and only gives further training budget to survivors — spending little compute on candidates that were already looking worse.
-</details>
-
-<details><summary>3. What is the main risk of successive halving?</summary>
-A configuration that would have performed well with more training, but looked unpromising within the short first-round budget, can be eliminated before it has a chance to prove itself.
+<details><summary>Why is grid search wasteful?</summary>
+It spends trials on many values of settings that do not matter.
 </details>
 
 ## Key terms
 
-* **Successive halving:** a search strategy that eliminates the weaker half of candidates at each checkpoint, giving only survivors further training budget.
-* **Hyperband:** a practical algorithm running several successive-halving schedules in parallel to hedge against early elimination risk.
-* **Epoch-units:** a simple measure of total training compute used, summed across every candidate and training round.
-
-## Related
-
-[[Hyperparameter Tuning]] · [[Learning Rate Schedules and Warmup]] · [[Debugging a Training Run]] · [[Scaling Laws and Model Capacity]]
+* **Successive halving:** dropping the worse half and giving survivors more budget.

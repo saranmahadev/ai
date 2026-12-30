@@ -52,7 +52,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Generative Deep Learning
 - [x] Graphs, Structure and Beyond Grids
 - [x] Efficiency and Deployment
-- [ ] Training at Scale
+- [x] Training at Scale
 - [ ] Deep Learning in Practice
 
 ## Neural Networks
