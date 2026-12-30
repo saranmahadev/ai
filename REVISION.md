@@ -104,7 +104,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 
 - [x] Why Retrieval and Grounding
 - [x] Document Processing and Chunking
-- [ ] Embeddings for Retrieval
+- [x] Embeddings for Retrieval
 - [ ] Vector Search and Indexing
 - [ ] Retrieval Strategies
 - [ ] Advanced RAG Patterns

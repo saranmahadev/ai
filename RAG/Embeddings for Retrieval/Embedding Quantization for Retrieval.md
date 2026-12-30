@@ -1,86 +1,51 @@
-A million documents, each with a 768-dimensional embedding stored as 32-bit floats, is already several gigabytes before any text itself is stored. Quantization shrinks every number in every vector down to a much smaller representation — trading a small amount of precision for a large, direct cut in memory.
+A million 1,024-number vectors in 32-bit take 4 GB. Storing fewer bits per number saves memory and speeds search, at some loss of accuracy.
 
 **You need:** [[Bi-Encoders and Dense Embeddings]].
 
-## The question it answers
+## Measure the loss
 
-"How much can an embedding be shrunk before it stops being useful for retrieval?" Quantization rounds each float32 value in a vector down to a much coarser representation — commonly int8, one byte instead of four — scaled so the rounding error stays small relative to the vector's own range. The question is whether that rounding changes which documents a query would retrieve, not just how much space the vectors take up.
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+centres = rng.normal(size=(100, 256))
+X = centres[rng.integers(100, size=20_000)] + rng.normal(size=(20_000, 256))
+Q = X[:200] + rng.normal(0, 0.5, (200, 256))
+norm = lambda M: M / np.linalg.norm(M, axis=1, keepdims=True)
+X, Q = norm(X), norm(Q)
+truth = np.argsort(-Q @ X.T, 1)[:, :10]
 
-## Intuition
+scale = np.abs(X).max() / 127
+int8 = np.round(X / scale).astype(np.int8)
+bits = np.sign(X)
 
-Rounding a set of prices to the nearest dollar instead of keeping every cent barely changes which item is cheapest when prices differ by many dollars — it only risks confusion between items priced within a few cents of each other. Quantizing an embedding is the same trade: coarser numbers, with very little risk of changing the *ranking* unless two candidates were already nearly tied.
+def recall(candidates):
+    return np.mean([len(set(a) & set(b)) / 10 for a, b in zip(truth, candidates)])
 
-## Definition and notation
+def rescored(shortlist_size):
+    short = np.argsort(-Q @ bits.T, 1)[:, :shortlist_size]
+    return [s[np.argsort(-X[s] @ q)[:10]] for s, q in zip(short, Q)]
 
-```text
-scale = max(|vector|) / 127
-quantized[i]   = round(vector[i] / scale)        -- an integer from −127 to 127
-dequantized[i] = quantized[i] × scale            -- back to a float, at reduced precision
+print(f"float32   {X.shape[1] * 4:5} bytes  recall 100%")
+print(f"int8      {X.shape[1]:5} bytes  recall {recall(np.argsort(-Q @ int8.astype(np.float32).T, 1)[:, :10]):.0%}")
+print(f"binary    {X.shape[1] // 8:5} bytes  recall {recall(np.argsort(-Q @ bits.T, 1)[:, :10]):.0%}")
+print(f"binary, then rescore 100 with full vectors  recall {recall(rescored(100)):.0%}")
 ```
 
-Four bytes per dimension (float32) become one byte per dimension (int8): a 4× reduction in memory for the vectors themselves.
-
-## A worked example
-
-One embedding, quantized to int8 and converted back to check the precision lost:
-
-```text
-original:      [0.9500, 0.0500]
-quantized:     [127, 7]            (integers, one byte each)
-dequantized:   [0.9500, 0.0524]
-similarity between original and dequantized: 0.999997
+```output
+float32    1024 bytes  recall 100%
+int8        256 bytes  recall 98%
+binary       32 bytes  recall 43%
+binary, then rescore 100 with full vectors  recall 97%
 ```
 
-Quantizing and reconstructing this vector changes its cosine similarity to itself by only about 0.0003% — nearly indistinguishable. Checking the same three-document ranking from earlier topics confirms it: the ranking order (refund timeline, returns policy, shipping times) comes out identical whether the document vectors are stored at full float32 precision or quantized to int8.
+The pattern that works: **search cheaply, rescore the shortlist precisely**. Results depend on the model; some are trained to survive it, and to be **truncated** ([Matryoshka embeddings](https://arxiv.org/abs/2205.13147)).
 
-## Bench
+## Practise
 
-```bench
-id: embedding-quantization
-title: Four bytes per number, or one
-fallback: Quantize an embedding to int8 and compare its similarity and ranking against the original float32 version.
-```
-
-**Try this**
-
-1. Compare the float32 and int8 rankings — they come out in the same order.
-2. Check the memory figure for each precision level.
-3. Imagine a collection of 10 million documents — what does a 4× memory reduction actually mean at that scale?
-
-**What you should notice:** the ranking the query cares about survives quantization intact in this example, while the memory footprint drops to a quarter — a trade that's nearly free when the vectors being compared aren't extremely close to each other to begin with.
-
-## Where it appears in AI
-
-* **Multi-vector retrieval ([[Multi-Vector and Late-Interaction Retrieval]]) stores many more vectors per document**, which is exactly where quantization's memory savings matter most.
-* **[[Vector Databases and Index Management]] often applies quantization as one of its built-in storage options**, alongside the index structure itself.
-* **[[Approximate Nearest Neighbor Search with IVF and Product Quantization]] takes this idea further**, using quantization not just to save memory but as part of the search algorithm itself.
-
-## Common pitfalls
-
-* **Assuming quantization is always this safe.** The worked example's three documents aren't nearly tied — quantization is far more likely to change a ranking when two candidates' true similarities are extremely close to begin with.
-* **Quantizing without checking the actual retrieval quality impact on real queries.** A similarity-preservation check on one vector, as in the worked example, is reassuring but not a guarantee across an entire collection and query distribution.
-* **Confusing quantization with dimensionality reduction.** Quantization keeps every dimension but represents each one more coarsely; it doesn't reduce how many numbers make up the vector.
-
-## Quick check
-
-<details><summary>1. In the worked example, why does quantizing to int8 barely change the vector's similarity to its own original version?</summary>
-The quantization scale is chosen relative to the vector's own maximum absolute value, so the rounding error introduced at each dimension is small relative to the vector's overall magnitude — the reconstructed vector stays very close to the original.
-</details>
-
-<details><summary>2. When would quantization be more likely to change a retrieval ranking?</summary>
-When two or more candidates' true similarities to the query are extremely close — quantization's small rounding errors are more likely to flip the order of near-ties than they are to change a ranking where the gaps are already large.
-</details>
-
-<details><summary>3. Does quantization reduce how many dimensions a vector has?</summary>
-No — it keeps the same number of dimensions but stores each one with less precision (fewer bits), which is different from dimensionality reduction, which drops dimensions entirely.
+<details><summary>If full vectors are kept for rescoring, what has been saved?</summary>
+Working memory and search time: full vectors can live on disk and only 100 are read.
 </details>
 
 ## Key terms
 
-* **Quantization:** representing each value in a vector with fewer bits, trading precision for reduced memory.
-* **int8:** an 8-bit (1-byte) integer representation, commonly used as a quantization target for embeddings originally stored as 32-bit floats.
-* **Scale factor:** the value used to convert between a quantized integer and its original floating-point range.
-
-## Related
-
-[[Bi-Encoders and Dense Embeddings]] · [[Multi-Vector and Late-Interaction Retrieval]] · [[Vector Databases and Index Management]]
+* **Rescoring:** recomputing exact scores for a shortlist.
