@@ -1,88 +1,59 @@
-With a curated corpus in hand, there's still a question of what, exactly, a model is being trained to *do* with it. For almost every modern LLM, the answer is strikingly simple: predict the next token, over and over, across trillions of examples.
+Pretraining has one objective: at every position, predict the **next** token from the earlier ones.
 
-**You need:** [[Pretraining Corpora and Data Curation]], [[Softmax and Cross-Entropy in Practice]].
+**You need:** [[Pretraining Corpora and Data Curation]] and [[Softmax and Cross-Entropy in Practice]].
 
-## The question it answers
+$$\mathcal{L} = -\frac1T \sum_{t=1}^{T} \log p_\theta(x_{t+1} \mid x_1, \dots, x_t)$$
 
-"What is a language model actually optimizing during pretraining?" **Causal language modeling** trains a model to predict each token in a sequence from only the tokens before it — never the tokens after, which is exactly what the [[Attention Masks: Padding and Causal Masking|causal mask]] enforces architecturally. The loss, averaged over every position in every training sequence, is simply the negative log-probability the model assigned to the token that actually came next — this is **teacher forcing**: the model is always shown the *true* preceding tokens, never its own previous guesses, while learning.
+## The loss on one sentence
 
-## Intuition
-
-Imagine being handed a sentence one word at a time, and before seeing each new word, you have to guess it. After you guess, you're told the real word (not your guess) and move on to guessing the next one. Across millions of sentences, getting better at this one game — "guess the very next word, given everything true that came before" — is the entire training signal; nothing more exotic is going on beneath the surface of a pretrained LLM.
-
-## Definition and notation
-
-```text
-for a sequence of tokens t₁, ..., t_n:
-  loss = -(1/n) · Σᵢ log P(tᵢ | t₁, ..., tᵢ₋₁)
-
-teacher forcing: the model's input at every position is always the TRUE
-  prefix t₁...tᵢ₋₁, regardless of what the model itself would have predicted
+```python
+import numpy as np
+tokens = ["the", "cat", "sat", "down"]
+# the model's probability for the CORRECT next token at each position (illustrative)
+p = {"the → cat": 0.02, "the cat → sat": 0.30, "the cat sat → down": 0.55}
+for context, prob in p.items():
+    print(f"{context:20} p = {prob:.2f}   loss {-np.log(prob):.2f}")
+loss = -np.mean(np.log(list(p.values())))
+print(f"average loss {loss:.2f}, perplexity {np.exp(loss):.1f}")
 ```
 
-## A worked example
-
-A toy 4-token sequence, scored position by position against the model's predicted probability for the actual next token:
-
-```text
-"the":  P(true) = 0.657   loss = 0.420
-"cat":  P(true) = 0.622   loss = 0.475
-"sat":  P(true) = 0.780   loss = 0.248
-"down": P(true) = 0.250   loss = 1.386
-
-mean loss across the sequence: 0.6324
+```output
+the → cat            p = 0.02   loss 3.91
+the cat → sat        p = 0.30   loss 1.20
+the cat sat → down   p = 0.55   loss 0.60
+average loss 1.90, perplexity 6.7
 ```
 
-The model was most confident (and paid the smallest loss) on "sat," and least confident on "down" (where its probability of 0.25 matches pure chance among four options) — the mean loss of 0.6324 is simply the average of these four per-position penalties, and is exactly what gradient descent is minimizing during pretraining.
+Surprising words cost more. An untrained model with vocabulary V starts near ln V:
 
-## Bench
+```python
+print(f"ln(50,000) = {np.log(50000):.1f}")
+```
+
+```output
+ln(50,000) = 10.8
+```
 
 ```bench
 id: clm-loss-teacher-forcing
-title: Scoring the token that actually comes next
-fallback: Step through a sequence and watch the loss computed at each position, under teacher forcing.
+title: Predict each next token
+fallback: Step along a sentence and see the loss at each position.
 ```
 
-**Try this**
+## Teacher forcing
 
-1. Step through all four positions and watch the loss at each one.
-2. Compare the position with the highest assigned probability against the one with the lowest.
-3. Check that the running mean matches the overall average once all positions are shown.
+During training the model is given the **true** previous tokens, even where it would have predicted something else. So all positions can be computed at once, in parallel. When generating, it must feed on its own output, where an early mistake carries forward.
 
-**What you should notice:** every position's loss depends only on how much probability the model assigned to the one token that actually happened — not on how plausible any of the *other* tokens the model considered might have been.
+## No labels needed
 
-## Where it appears in AI
+The text supplies the answers, which is why training can use trillions of tokens. This is **self-supervised** learning.
 
-* **This single objective, scaled up, is responsible for essentially every capability a pretrained LLM has** before any instruction tuning or alignment — grammar, facts, reasoning patterns, and style are all learned purely as side effects of getting better at next-token prediction.
-* **Teacher forcing is why training and generation look different**: during training, every position sees the true prefix; during generation (as in [[Greedy and Beam Search Decoding]]), a model has only its own previous outputs to condition on, which is where compounding errors can creep in.
-* **[[Causal Language Modeling as a Pretraining Objective|the same objective]] underlies both encoder-decoder and decoder-only models' pretraining**, though decoder-only models apply it to the entire sequence rather than splitting it into separately-handled source and target halves.
+## Practise
 
-## Common pitfalls
-
-* **Assuming the loss cares about the full probability distribution.** It only looks at the probability assigned to the single token that actually came next — a model that was "close" (assigning decent probability to a near-synonym) but didn't put enough probability on the exact true token still pays a real loss.
-* **Confusing teacher forcing with how generation actually works.** Training always conditions on the ground truth; generation has no ground truth to condition on beyond what the model itself already produced.
-* **Thinking causal language modeling is a special, LLM-specific invention.** It's the direct continuation of the same cross-entropy loss used throughout earlier subjects — the only LLM-specific part is doing it at a vastly larger scale.
-
-## Quick check
-
-<details><summary>1. What is a model's loss based on at each position, under causal language modeling?</summary>
-The negative log-probability the model assigned to the single token that actually came next, given everything true that preceded it.
-</details>
-
-<details><summary>2. In the worked example, why did "down" incur the highest loss?</summary>
-The model's assigned probability to "down" being the true next token was only 0.25 — barely above chance among the four options — so its negative log-probability (loss) was correspondingly the largest.
-</details>
-
-<details><summary>3. What's the key difference between how a sequence is processed during training (teacher forcing) versus during generation?</summary>
-During training, the model always conditions on the true preceding tokens regardless of what it itself would have predicted; during generation, there's no ground truth, so the model conditions on its own previously generated tokens.
+<details><summary>Why does a falling loss not guarantee a helpful assistant?</summary>
+It measures predicting text, including unhelpful text, not doing what a user wants.
 </details>
 
 ## Key terms
 
-* **Causal language modeling:** training a model to predict each token from only the tokens before it.
-* **Teacher forcing:** training on the true preceding tokens rather than the model's own previous predictions.
-* **Cross-entropy loss:** the negative log-probability assigned to the correct outcome, averaged across positions.
-
-## Related
-
-[[Pretraining Corpora and Data Curation]] · [[Softmax and Cross-Entropy in Practice]] · [[Decoder-Only Architectures]]
+* **Teacher forcing:** training with the true history as input.

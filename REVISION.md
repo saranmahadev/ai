@@ -91,7 +91,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 
 ## LLMs
 
-- [ ] Pretraining Data and Objectives
+- [x] Pretraining Data and Objectives
 - [ ] Scaling, Capacity and Emergence
 - [ ] Instruction Tuning and Alignment
 - [ ] Reasoning
