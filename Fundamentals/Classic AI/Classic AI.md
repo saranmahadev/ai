@@ -10,3 +10,4 @@ Read the topics in order:
 * [[Reasoning Under Uncertainty]]: what to believe when the facts are only probable.
 * [[Planning]]: finding a sequence of actions that reaches a goal.
 * [[Expert Systems and Their Limits]]: the rule-based boom, and why it ran out of road.
+* [[Neuro-Symbolic AI]]: joining learned perception with rules.

@@ -10,3 +10,4 @@ Topics in this section:
 * [[Distilling Reasoning into Smaller Models]]: training a small model to reason well by learning from a larger one's reasoning traces.
 * [[Tool-Augmented Reasoning (ReAct-Style)]]: interleaving reasoning steps with calls to an external tool.
 * [[Test-Time Compute Scaling]]: spending more computation at answer time, instead of only at training time, to get a better answer.
+* [[Reinforcement Fine-Tuning for Reasoning]]: designing graders, and what goes wrong with them.

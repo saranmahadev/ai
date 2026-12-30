@@ -10,3 +10,4 @@ Topics in this section:
 * [[Cross-Validation]]: rotating the validation fold.
 * [[Hyperparameter Tuning]]: choosing settings within a budget.
 * [[Comparing Models Honestly]]: telling a real difference from luck.
+* [[Conformal Prediction]]: sets of answers with a guaranteed hit rate.

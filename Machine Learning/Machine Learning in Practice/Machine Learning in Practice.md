@@ -8,3 +8,4 @@ Topics in this section:
 * [[Deployment and Monitoring]]: watching a model after it ships.
 * [[Time-Series Forecasting]]: predicting what comes next.
 * [[Capstone Classifier End to End]]: every lesson in one small project.
+* [[Active Learning]]: letting the model choose what to label.

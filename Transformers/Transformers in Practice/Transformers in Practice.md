@@ -4,3 +4,4 @@ Topics in this section:
 
 * [[Inference Serving Trade-offs]]: batching, latency and throughput when serving a transformer to real traffic.
 * [[Capstone: Assembling a Tiny Transformer from the Ground Up]]: one small project, tracing every piece this subject covered through a single forward pass.
+* [[A Modern Transformer, End to End]]: how a current model is built, with its size worked out.
