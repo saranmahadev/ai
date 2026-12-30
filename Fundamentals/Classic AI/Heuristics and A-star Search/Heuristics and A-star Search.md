@@ -2,11 +2,7 @@ A **heuristic** is an informed guess about how far you still are from the goal. 
 
 **You need:** [[Search]].
 
-## The question it answers
-
-Breadth-first search finds the shortest path but explores everywhere. Can a machine use what it knows about the goal to search smarter?
-
-## Intuition: a compass that is never too optimistic
+## A compass that is never too optimistic
 
 Walking through a city to a landmark, you glance at it and prefer streets that lead in its direction. That glance is a heuristic. On a grid, a good one is the **Manhattan distance**: the number of steps you would need if there were no walls at all, `|Δrow| + |Δcolumn|`.
 
@@ -19,6 +15,51 @@ Three searches use the guess differently, and each one scores a state by a value
 | **A\*** | steps so far plus the guess (`g + h`) | leans towards the goal while staying honest about cost |
 
 A* is **optimal** when the heuristic is **admissible**, meaning it never claims the goal is farther than it really is. The Manhattan distance on a grid with unit steps qualifies, because walls can only make the trip longer.
+
+## A* in code
+
+```python
+import heapq
+
+MAZE = ["........#.",
+        "..#.......",
+        "........#.",
+        ".S....##G.",
+        "##.......#",
+        "..#..#....",
+        "##..#....."]
+ROWS, COLS = len(MAZE), len(MAZE[0])
+find = lambda ch: next((r, row.index(ch)) for r, row in enumerate(MAZE) if ch in row)
+start, goal = find("S"), find("G")
+manhattan = lambda cell: abs(cell[0] - goal[0]) + abs(cell[1] - goal[1])
+
+def best_first(score):
+    frontier, best, explored = [(score(0, start), 0, start)], {start: 0}, 0
+    while frontier:
+        _, g, cell = heapq.heappop(frontier)
+        explored += 1
+        if cell == goal:
+            return explored, g
+        r, c = cell
+        for n in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):
+            if 0 <= n[0] < ROWS and 0 <= n[1] < COLS and MAZE[n[0]][n[1]] != "#" and g + 1 < best.get(n, 10**9):
+                best[n] = g + 1
+                heapq.heappush(frontier, (score(g + 1, n), g + 1, n))
+
+for name, score in [("uniform (g)", lambda g, n: g),
+                    ("greedy (h)", lambda g, n: manhattan(n)),
+                    ("A* (g + h)", lambda g, n: g + manhattan(n))]:
+    explored, cost = best_first(score)
+    print(f"{name:12} explored {explored:2}, path cost {cost}")
+```
+
+```output
+uniform (g)  explored 45, path cost 9
+greedy (h)   explored 14, path cost 13
+A* (g + h)   explored 21, path cost 9
+```
+
+The three algorithms are one function with three different scoring rules. Greedy looks at the fewest cells and pays for it with a path of 13 steps instead of 9.
 
 ## A worked example: three searches on scattered rocks
 
@@ -48,6 +89,10 @@ fallback: A grid with rocks. A table compares breadth-first search, A* and greed
 4. Draw a wall right across the middle with one far-away gap. What does the guess do to help, or to mislead, greedy?
 
 **What you should notice:** A* explores a narrow beam towards the goal. Greedy explores even less but can lose the shortest path. BFS explores everything nearby.
+
+## Why it can be trusted
+
+[[Why A-star Is Optimal]] proves that an admissible guess never costs you the shortest path, and shows how to invent good heuristics.
 
 ## Where it appears in AI
 

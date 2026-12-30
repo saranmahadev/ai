@@ -2,11 +2,7 @@ An **expert system** captures the knowledge of human specialists as a set of if-
 
 **You need:** [[Logic and Knowledge Representation]] and [[Rules vs Learning]].
 
-## The question it answers
-
-If rules work so well in narrow domains, why did the rule-writing approach to AI stall?
-
-## Intuition: a very thorough checklist
+## A very thorough checklist
 
 An expert system is a checklist written by specialists. Interview an expert on how they diagnose a fault, turn the answers into rules, and let a machine apply them tirelessly and consistently. It has two main parts:
 
@@ -29,7 +25,7 @@ By the late 1980s these costs, together with cuts in funding, contributed to the
 
 ## A worked example: a lamp troubleshooter
 
-The bench has four rules for a lamp that will not work:
+Take four rules for a lamp that will not work:
 
 1. If the lamp is dead **and** the plug is out, plug it in.
 2. If the lamp is dead **and** the bulb looks broken, replace the bulb.
@@ -44,22 +40,30 @@ Try three situations:
 
 Fixing either problem needs a person to write a new rule or set a priority.
 
-## Bench
+## The same in code
 
-```bench
-id: lamp-troubleshooter
-title: A lamp troubleshooter built from rules
-fallback: A rule-based lamp troubleshooter. You tick what you observe, and it fires every matching rule. It falls silent on unfamiliar situations, gives conflicting advice when rules clash, and lets you teach it new rules.
+```python
+rules = [
+    ({"lamp is dead", "plug is out"}, "plug it in"),
+    ({"lamp is dead", "bulb looks broken"}, "replace the bulb"),
+    ({"lamp is dead", "switch is loose"}, "replace the switch"),
+    ({"cord is frayed"}, "unplug it and replace the cord"),
+]
+
+for case in [{"lamp is dead", "plug is out"},
+             {"flickers when the washer starts"},
+             {"lamp is dead", "plug is out", "cord is frayed"}]:
+    advice = [action for conditions, action in rules if conditions <= case]
+    print(sorted(case), "->", advice or "no rule applies")
 ```
 
-**Try this**
+```output
+['lamp is dead', 'plug is out'] -> ['plug it in']
+['flickers when the washer starts'] -> no rule applies
+['cord is frayed', 'lamp is dead', 'plug is out'] -> ['plug it in', 'unplug it and replace the cord']
+```
 
-1. Tick "The lamp does not light" and "The plug is not in the socket". Read the advice.
-2. Untick those and tick "It flickers when the washing machine starts". What happens?
-3. Tick dead, plug out and frayed cord together. What does the system say?
-4. Teach it a rule for the flicker case, then test it again. Then think about how many such rules a real product would need.
-
-**What you should notice:** the system is helpful inside its rules and useless outside them. Each gap needs a human to fill it.
+The third case prints two pieces of advice that contradict each other, and nothing in the program knows it. Add your own rule for the flicker, and then ask how many rules a real product would need.
 
 ## Where they went
 

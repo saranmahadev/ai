@@ -44,6 +44,8 @@ try {
     return reg.active ? reg.active.state : null;
   });
   check("service worker reaches the active state", swState === "activated", String(swState));
+  // the worker saves the lesson a moment after taking control: going offline before that would be a race
+  await page.waitForFunction(() => caches.match("/content/math/logarithms.json").then(Boolean), null, { timeout: 10000 });
   await shot(page, "pwa-online");
   check("no console errors while online", errors.length === 0, errors.slice(0, 3).join(" | "));
 

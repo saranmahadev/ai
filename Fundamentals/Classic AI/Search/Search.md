@@ -2,11 +2,7 @@
 
 **You need:** [[State and Representation]] and [[Kinds of Environments]].
 
-## The question it answers
-
-How does a machine find a route through a maze, a solution to a puzzle, or a move in a game, when nobody has told it the answer?
-
-## Intuition: a maze and a ball of string
+## A maze and a ball of string
 
 Imagine standing at a maze entrance. You can try every option methodically and keep track of where you have been. That is search. To describe a search problem you need four things:
 
@@ -28,7 +24,55 @@ Both strategies keep a list of states waiting to be explored, called the **front
 | Shortest path? | **Yes**, when every step costs the same | **No**, it takes the first path it stumbles on |
 | Memory | large: the frontier can be wide | small: only the current route is kept |
 
-## A worked example: a wall with a gap
+## Both in one function
+
+The only difference between the two is which end of the frontier you take from.
+
+```python
+from collections import deque
+
+MAZE = ["S.....#.",
+        "........",
+        "....#...",
+        "#...#...",
+        "#...#..G"]
+
+def neighbours(cell):
+    r, c = cell
+    for nr, nc in ((r - 1, c), (r, c + 1), (r + 1, c), (r, c - 1)):
+        if 0 <= nr < len(MAZE) and 0 <= nc < len(MAZE[0]) and MAZE[nr][nc] != "#":
+            yield nr, nc
+
+def search(breadth_first):
+    start, goal = (0, 0), (4, 7)
+    frontier, parent, explored = deque([start]), {start: None}, 0
+    while frontier:
+        cell = frontier.popleft() if breadth_first else frontier.pop()
+        explored += 1
+        if cell == goal:
+            path = []
+            while parent[cell] is not None:
+                path.append(cell)
+                cell = parent[cell]
+            return explored, len(path)
+        for n in neighbours(cell):
+            if n not in parent:
+                parent[n] = cell
+                frontier.append(n)
+
+for name, flag in (("breadth-first", True), ("depth-first", False)):
+    explored, steps = search(flag)
+    print(f"{name:13} explored {explored:2} cells, path of {steps} steps")
+```
+
+```output
+breadth-first explored 34 cells, path of 11 steps
+depth-first   explored 20 cells, path of 17 steps
+```
+
+`parent` does two jobs: it records which cells have been seen, so the search cannot loop, and it lets the path be traced backwards from the goal.
+
+## A larger example: a wall with a gap
 
 The bench grid is 16 cells wide and 10 tall. Start is on the left, the goal is on the right, and a wall between them has one gap near the bottom.
 
@@ -59,6 +103,10 @@ fallback: A grid maze with a start and a goal. Breadth-first or depth-first sear
 ## The real problem: too many possibilities
 
 Grids are friendly. Real problems explode. If each state has *b* possible actions and the solution is *d* steps away, the number of possibilities grows like *bᵈ*. Chess has around 35 legal moves in a typical position, so looking just 10 moves ahead means about 35¹⁰, which is roughly 2.8 quadrillion positions. Systematic search alone cannot cope, which is why the next topic is about searching more cleverly.
+
+## When steps have different costs
+
+A motorway kilometre and a muddy-track kilometre are not the same. [[Uniform-Cost and Iterative Deepening]] handles unequal costs, and shows how to get breadth-first's guarantee with depth-first's small memory.
 
 ## Where it appears in AI
 

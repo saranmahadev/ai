@@ -2,11 +2,7 @@ Classic AI stored what it knew as **facts** and **rules**, and used **inference*
 
 **You need:** [[State and Representation]].
 
-## The question it answers
-
-If a machine is told a few things about the world, how can it work out things it was never told?
-
-## Intuition: reasoning by chaining
+## Reasoning by chaining
 
 Suppose you know two things: "Asha is Bala's parent" and "Bala is Dev's parent". You can conclude "Asha is Dev's grandparent" without anyone saying so. You applied a **rule**: *if X is Y's parent and Y is Z's parent, then X is Z's grandparent.*
 
@@ -36,7 +32,7 @@ Knowledge graphs still power many search and question-answering systems. The gro
 
 ## A worked example: a family
 
-Start with four facts: `parent(Asha, Bala)`, `parent(Asha, Chitra)`, `parent(Bala, Dev)`, `parent(Chitra, Esha)`. Switch on all four rules on the bench and run inference until nothing new appears:
+Start with four facts: `parent(Asha, Bala)`, `parent(Asha, Chitra)`, `parent(Bala, Dev)`, `parent(Chitra, Esha)`. Apply four rules until nothing new appears:
 
 | Round | New facts | How |
 | --- | --- | --- |
@@ -47,22 +43,59 @@ Start with four facts: `parent(Asha, Bala)`, `parent(Asha, Chitra)`, `parent(Bal
 
 Four given facts produced ten derived ones. The last two needed an earlier round to finish first, which is what "chaining" means.
 
-## Bench
+## Forward chaining in code
 
-```bench
-id: rule-engine
-title: Facts, rules and inference
-fallback: Four facts about parents and four switchable rules. Running inference derives new facts such as grandparent, sibling and ancestor, and each one lists the facts it follows from. You can add new facts.
+A rule is a list of patterns that must all match, and a conclusion. Words beginning with `?` are variables.
+
+```python
+facts = {("parent", "Asha", "Bala"), ("parent", "Asha", "Chitra"),
+         ("parent", "Bala", "Dev"), ("parent", "Chitra", "Esha")}
+
+rules = [
+    ([("parent", "?x", "?y"), ("parent", "?y", "?z")], ("grandparent", "?x", "?z")),
+    ([("parent", "?p", "?x"), ("parent", "?p", "?y")], ("sibling", "?x", "?y")),
+    ([("parent", "?x", "?y")], ("ancestor", "?x", "?y")),
+    ([("parent", "?x", "?y"), ("ancestor", "?y", "?z")], ("ancestor", "?x", "?z")),
+]
+
+def match(patterns, known, binding):
+    if not patterns:
+        yield binding
+        return
+    for fact in known:
+        b = dict(binding)
+        if all(b.setdefault(p, f) == f if p.startswith("?") else p == f
+               for p, f in zip(patterns[0], fact)):
+            yield from match(patterns[1:], known, b)
+
+round_number = 0
+while True:
+    new = set()
+    for conditions, conclusion in rules:
+        for b in match(conditions, facts, {}):
+            fact = tuple(b.get(term, term) for term in conclusion)
+            if fact not in facts and not (fact[0] == "sibling" and fact[1] == fact[2]):
+                new.add(fact)
+    if not new:
+        break
+    round_number += 1
+    facts |= new
+    print(f"round {round_number}: {len(new)} new facts")
+
+print(sorted(f[1:] for f in facts if f[0] == "grandparent"))
 ```
 
-**Try this**
+```output
+round 1: 8 new facts
+round 2: 2 new facts
+[('Asha', 'Dev'), ('Asha', 'Esha')]
+```
 
-1. With only the grandparent rule on, run one round. Which facts appear?
-2. Switch on all four rules and press **Run until nothing new**. How many rounds did it take, and why was more than one needed?
-3. Add the fact `parent(Dev, Farid)` and run again. What new conclusions appear, and which rule produced each one?
-4. Switch every rule off and run inference. What happens?
+Finding values for the variables that make a pattern match a fact is called **unification**. It is the heart of logic programming languages such as Prolog.
 
-**What you should notice:** the system knows *nothing* that its facts and rules do not imply, and everything it derives comes with a reason. It never guesses.
+## Proving, not just deriving
+
+Forward chaining derives everything it can. Often you want to know whether one particular statement follows. [[Proof by Resolution]] does that.
 
 ## Strengths and limits
 
