@@ -10,12 +10,12 @@ Finding is hard; checking can be easy:
 import random
 random.seed(0)
 def propose():                       # an unreliable solver of x*x - 5x + 6 = 0
-    return random.randint(-10, 10)
+    return random.randint(-1000, 1000)
 def verify(x):
     return x * x - 5 * x + 6 == 0
 
 found, tries = set(), 0
-while len(found) < 2 and tries < 200:
+while len(found) < 2 and tries < 20000:
     x = propose(); tries += 1
     if verify(x):
         found.add(x)
@@ -23,7 +23,7 @@ print(sorted(found), "after", tries, "proposals")
 ```
 
 ```output
-[2, 3] after 2 proposals
+[2, 3] after 1401 proposals
 ```
 
 A poor generator plus an exact checker gives **correct** answers.
