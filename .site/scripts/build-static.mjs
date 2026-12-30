@@ -175,6 +175,9 @@ for (const [id, t] of Object.entries(content.topics)) {
   lessonCount++;
 }
 
+// the old overview page moved into course 1: keep its address working
+writePage("ai", `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>The Big Picture — AI Base</title><meta http-equiv="refresh" content="0; url=/fundamentals/the-big-picture/"><link rel="canonical" href="${SITE_URL}/fundamentals/the-big-picture/"><a href="/fundamentals/the-big-picture/">The Big Picture</a></html>`);
+
 writeFileSync(join(SITE, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${u.lastmod}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 

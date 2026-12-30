@@ -139,8 +139,8 @@ try {
   check("a ?at= link opens the lesson at that section", top > -5 && top < 200, `${Math.round(top)}px from the top`);
   await ctx.close();
 
-  // ---- an overview page has no chapter list
-  ({ ctx, page } = await open(1360, 900, "#/ai"));
+  // ---- a course's overview page has no chapter list
+  ({ ctx, page } = await open(1360, 900, "#/fundamentals/fundamentals"));
   check("the overview page reads as a two-column article", (await page.locator(".page.lesson.no-side").count()) === 1 && (await page.locator(".lesson-side").count()) === 0);
   await ctx.close();
 

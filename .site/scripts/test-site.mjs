@@ -149,6 +149,9 @@ try {
   check("a prerendered lesson links into the app", (await page.locator('.markbar a[href="/#/math/logarithms"]').count()) === 1);
   await shot("static-lesson");
 } catch (e) { check("site run", false, e.message.split("\n")[0]); }
-check("no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+await page.goto(`${base}#/ai`);
+  await page.waitForFunction(() => location.hash === "#/fundamentals/the-big-picture");
+  check("the old overview link opens its new place", (await page.locator(".lesson-head h1").innerText()).includes("Big Picture"));
+  check("no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close(); server.close();
 process.exit(results.every(Boolean) ? 0 : 1);

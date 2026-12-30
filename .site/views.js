@@ -127,7 +127,6 @@ export function createViews({ content, link, anchor, prose = (h) => h, read = ()
       <section class="block" id="path">
         <div class="block-head"><h2>The path</h2><p>Each course builds only on the ones above it. Start at the top, or jump to where you are.</p></div>
         ${pathList()}
-        ${T.ai ? `<p class="aside-link"><a href="${link("ai")}">Read the big picture first: ${esc(T.ai.title)}</a></p>` : ""}
       </section>
       <section class="block">
         <div class="block-head"><h2>How the lessons teach</h2></div>

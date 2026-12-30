@@ -114,9 +114,7 @@ for (const cfg of config.courses) {
   courses.push(course);
 }
 
-const overviewNote = config.overview && noteByPath(config.overview.note);
-if (overviewNote) topicIdOf.set(overviewNote.path, "ai");
-for (const n of notes.values()) if (!assigned.has(n.path) && n !== overviewNote) warn(`${n.path} is not assigned to any course (edit .site/courses.json)`);
+for (const n of notes.values()) if (!assigned.has(n.path)) warn(`${n.path} is not assigned to any course (edit .site/courses.json)`);
 
 // ---- 3. Render Markdown (wiki links, callouts, headings with ids)
 const courseByTitle = new Map(courses.map((p) => [norm(p.title), p]));
@@ -212,7 +210,7 @@ for (const [path, id] of topicIdOf) {
   const chapter = courses.flatMap((p) => p.chapters).find((d) => chapterIds(d).includes(id));
   const parent = chapter && Object.keys(chapter.parts).find((k) => chapter.parts[k].includes(id));
   topics[id] = {
-    id, title: note.title, course: id === "ai" ? null : courseOf(id), chapter: chapter ? chapter.id : null, ...(parent ? { parent } : {}),
+    id, title: note.title, course: courseOf(id), chapter: chapter ? chapter.id : null, ...(parent ? { parent } : {}),
     path, summary, words, toc,
     status: note.meta.status || (words === 0 ? "outlined" : isIndexOnly(note.body) ? "index" : "written"),
     html, benches, glossary: glossaryOf(html), links: [...links].filter((l) => l !== id), backlinks: []
@@ -253,7 +251,7 @@ const stats = {
 // under content/, fetched when the topic is opened, so the first load stays small however many courses there are.
 const index = {};
 for (const [id, t] of Object.entries(topics)) { const { html, toc, ...rest } = t; index[id] = rest; }
-const out = { generated: new Date().toISOString(), overview: overviewNote ? { ...config.overview, id: "ai" } : null, courses, topics: index, stats };
+const out = { generated: new Date().toISOString(), courses, topics: index, stats };
 
 if (!CHECK) {
   writeFileSync(join(SITE, "content.json"), JSON.stringify(out));
