@@ -50,7 +50,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Attention and the Road to Transformers
 - [x] Representation Learning
 - [x] Generative Deep Learning
-- [ ] Graphs, Structure and Beyond Grids
+- [x] Graphs, Structure and Beyond Grids
 - [ ] Efficiency and Deployment
 - [ ] Training at Scale
 - [ ] Deep Learning in Practice
