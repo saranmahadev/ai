@@ -15,7 +15,7 @@ In 2019 Richard Sutton argued that, over decades, **general methods that use mor
 
 * It concerns the **long run**. With little compute or data, built-in knowledge often wins.
 * The winning methods still contain human choices: architecture, objective, data.
-* [[Weight Sharing and Invariance|Invariances]] remain useful where they are exactly true.
+* [[The Convolution Operation|Built-in invariances]] remain useful where they are exactly true.
 
 ```python
 def engineered(compute):
