@@ -1,93 +1,111 @@
-[[Hopfield Networks|The previous topic]] claimed that asynchronous updates always stop. This topic proves it, with a single number that can only go down: the network's energy.
+A Hopfield network always stops. The reason is a single number, the **energy**, that no update can increase.
 
 **You need:** [[Hopfield Networks]].
 
-## The question it answers
+## The energy
 
-"Why does a Hopfield network ever stop updating, instead of flipping units forever?" Because every single-unit update is guaranteed to never *increase* a specific quantity — the energy — and a quantity that only ever decreases (and is bounded below) cannot decrease forever.
+$$E(s) = -\tfrac12 \sum_{i,j} w_{ij}\, s_i s_j$$
 
-## Intuition
+It is low when units that are positively connected agree.
 
-Think of energy as a height on a landscape, and each unit's update as the ball checking its own slope and always stepping downhill or staying put, never uphill. If every step is downhill or flat, and the landscape has a lowest floor, the ball must eventually land somewhere and stop — that resting point is a **stable point**, or **attractor**. The stored patterns are built, by the Hebbian weight rule, to sit at the bottom of these dips.
+## Why it only goes down
 
-## Definition and notation
+Let unit i change by Δsᵢ, and let hᵢ = Σⱼ wᵢⱼ sⱼ be its input. With symmetric weights and no self-connections:
 
-The energy of a state `s` is:
+$$\Delta E = -\,\Delta s_i\, h_i$$
 
-```text
-E(s) = −1/2 · Σᵢ Σⱼ W_ij · s_i · s_j
+The update sets sᵢ to the sign of hᵢ, so Δsᵢ and hᵢ have the same sign, and ΔE ≤ 0. There are finitely many states, so the network must reach one where nothing changes: an **attractor**.
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+
+SHAPES = {"T": ["#####", "..#..", "..#..", "..#..", "..#.."],
+          "L": ["#....", "#....", "#....", "#....", "#####"],
+          "X": ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"]}
+patterns = np.array([[1 if c == "#" else -1 for row in art for c in row] for art in SHAPES.values()])
+
+def train(patterns):
+    W = patterns.T @ patterns / patterns.shape[1]        # Hebbian: strengthen units that agree
+    np.fill_diagonal(W, 0)
+    return W
+
+def energy(W, s):
+    return -0.5 * s @ W @ s
+
+def recall(W, s, trace=None):
+    s = s.copy()
+    while True:
+        changed = False
+        for i in rng.permutation(len(s)):                # one unit at a time
+            new = 1 if W[i] @ s >= 0 else -1
+            if new != s[i]:
+                s[i], changed = new, True
+                if trace is not None:
+                    trace.append(energy(W, s))
+        if not changed:
+            return s
+
+def show(*states):
+    for r in range(5):
+        print("    ".join("".join("#" if s[5 * r + c] > 0 else "." for c in range(5)) for s in states))
+
+W = train(patterns)
+
+start = rng.choice([-1, 1], 25)
+trace = [energy(W, start)]
+end = recall(W, start, trace)
+print("energy after each change:", np.round(trace, 2))
 ```
 
-The **local field** at unit `i` is `h_i = Σⱼ W_ij · s_j` (the same sum the update rule uses). When a single unit `i` flips from `s_i^old` to `s_i^new = sign(h_i)`, the change in energy works out to:
-
-```text
-ΔE = E_new − E_old = −(s_i^new − s_i^old) · h_i
+```output
+energy after each change: [ -0.64  -1.28  -2.4   -3.36  -4.32  -5.76  -7.52  -9.28 -11.04]
 ```
 
-Because the update rule always sets `s_i^new` to have the *same sign* as `h_i`, the product `(s_i^new − s_i^old) · h_i` is always zero or positive — so `ΔE` is always zero or **negative**. Energy never increases.
+## Attractors you did not store
 
-## A worked example
-
-Reusing [[Hopfield Networks|the previous topic's]] example — one stored pattern `p = [1, 1, −1, −1]`, starting state `s = [1, −1, −1, −1]`, updating unit 1:
-
-```text
-local field:   h_1 = Σⱼ W_1j s_j = 3
-old state:     s_1^old = −1
-new state:     s_1^new = sign(3) = 1
-
-ΔE = −(s_1^new − s_1^old) · h_1 = −(1 − (−1)) · 3 = −2 × 3 = −6
+```python
+mix = np.sign(patterns.sum(0))                          # majority vote of the three letters
+settled = recall(W, mix)
+print("is the mixture stable?", np.array_equal(settled, mix))
+print("is it one of the letters?", any(np.array_equal(settled, p) for p in patterns))
+show(settled)
 ```
 
-Checking directly: `E(s)` before the update is `0`, and `E(s)` after is `−6` — a drop of exactly `−6`, matching the formula. The energy fell because the unit flipped to agree with its own local field, and it can never rise from here for this stored pattern and starting state.
-
-## Bench
-
-```bench
-id: energy-descent
-title: Watch energy fall, one update at a time
-fallback: Step through single-unit updates on a small Hopfield network and watch the energy value after each one — it only ever goes down or stays the same, never up.
+```output
+is the mixture stable? True
+is it one of the letters? False
+#...#
+.....
+..#..
+.....
+#.#.#
 ```
 
-**Try this**
+Such **spurious states** are valleys the learning rule dug by accident.
 
-1. Step through updates one at a time and read the energy after each step.
-2. Try to find an update that makes the energy go up — the rule itself will not let you pick one that does.
-3. Compare the energy of a stored pattern against a random, unstored state.
+## Conditions matter
 
-**What you should notice:** the energy trace is monotonically non-increasing no matter which units update or in what order — that single fact is the entire reason the network is guaranteed to settle.
+The argument needs symmetric weights and one-at-a-time updates. Update **all units at once** and the state can flip back and forth for ever:
 
-## Where it appears in AI
+```python
+W2 = np.array([[0, -1], [-1, 0]])
+s = np.array([1, 1])
+for step in range(4):
+    s = np.where(W2 @ s >= 0, 1, -1)
+    print(s, end=" ")
+```
 
-* **It is the reason Hopfield recall terminates** at all, which is what makes [[Content-Addressable Memory and Capacity|associative memory]] usable rather than an unpredictable, possibly-endless process.
-* **The same "energy never increases" argument underlies [[Boltzmann Machines]]**, with randomness added so the network can occasionally climb a small hill to escape a bad dip.
-* **It is a genuinely different notion of "training" from anything on [[Deep Learning]]**: there is no loss function being minimized by gradient descent here — the states themselves descend a fixed landscape at inference time.
+```output
+[-1 -1] [1 1] [-1 -1] [1 1]
+```
 
-## Common pitfalls
+## Practise
 
-* **Confusing energy with loss.** A loss function is minimized over *weights* during training; this energy is minimized over *unit states* during recall, with the weights already fixed.
-* **Assuming synchronous updates have the same guarantee.** Updating every unit simultaneously can cause oscillation between two states (energy alternating, not falling) — the monotonic-decrease proof only applies to one-unit-at-a-time updates.
-* **Forgetting the landscape has more than one dip.** Energy only guarantees settling *somewhere* — not necessarily at the dip you intended, especially near a cue equidistant from two stored patterns.
-
-## Quick check
-
-<details><summary>1. What two facts about energy together guarantee that updates eventually stop?</summary>
-Energy never increases on any update, and it is bounded below (there are only finitely many states, each with some energy) — so it cannot decrease forever.
-</details>
-
-<details><summary>2. In the worked example, why is ΔE negative rather than positive?</summary>
-The update rule always flips the unit to match the sign of its own local field, so `(s_new − s_old)` and `h_i` always have the same sign, making their product non-negative and `ΔE = −(that product)` non-positive.
-</details>
-
-<details><summary>3. Does synchronous (all-at-once) updating have the same settling guarantee as asynchronous updating?</summary>
-No — synchronous updates can cycle between two states instead of settling, so the classical energy-decrease guarantee is specific to one-unit-at-a-time updates.
+<details><summary>Does the network always reach the lowest energy?</summary>
+No. It reaches the bottom of whichever valley it started in.
 </details>
 
 ## Key terms
 
-* **Energy function:** a single number computed from a Hopfield network's current state, built so stored patterns sit at low values.
-* **Local field:** the weighted sum a unit's own update rule uses, `h_i = Σⱼ W_ij s_j`.
-* **Attractor:** a stable state that nearby states settle into; here, a local minimum of the energy function.
-
-## Related
-
-[[Hopfield Networks]] · [[Content-Addressable Memory and Capacity]] · [[Boltzmann Machines]]
+* **Attractor:** a state the dynamics move towards and stay in.
