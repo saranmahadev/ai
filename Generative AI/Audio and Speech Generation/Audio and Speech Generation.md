@@ -8,3 +8,4 @@ Topics in this section:
 * [[Voice Cloning and Speaker Adaptation]]: describing a voice as a vector, and why consent matters.
 * [[Music Generation]]: notes or audio tokens.
 * [[Speech Recognition]]: from audio back to text.
+* [[Voice Assistants and Speech-to-Speech]]: listening and answering fast enough to be a conversation.

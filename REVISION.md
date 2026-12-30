@@ -1062,9 +1062,9 @@ deepened lesson meets the standard above (two or more practice questions, an ori
 - [x] Agents: human approval flows
 - [x] Agents: long-running agents
 - [x] Agents: framework walkthrough
-- [ ] Generative AI: personalising image models
-- [ ] Generative AI: consistency and few-step models
-- [ ] Generative AI: voice assistants and speech-to-speech
+- [x] Generative AI: personalising image models
+- [x] Generative AI: consistency and few-step models
+- [x] Generative AI: voice assistants and speech-to-speech
 - [ ] LLMs: deceptive behaviour and alignment faking
 - [ ] LLMs: scalable oversight
 - [ ] LLMs: interpretability of language models
