@@ -67,6 +67,29 @@ print(round(posterior, 3))
 0.969
 ```
 
+## The same test, different people
+
+```python
+def update(prior, if_ill=0.90, if_healthy=0.09):
+    """Probability of illness after a positive and after a negative result."""
+    pos = if_ill * prior / (if_ill * prior + if_healthy * (1 - prior))
+    neg = (1 - if_ill) * prior / ((1 - if_ill) * prior + (1 - if_healthy) * (1 - prior))
+    return pos, neg
+
+for prior in (0.001, 0.01, 0.10, 0.50):
+    pos, neg = update(prior)
+    print(f"before the test {prior:6.1%}:  after a positive {pos:6.1%}   after a negative {neg:6.2%}")
+```
+
+```output
+before the test   0.1%:  after a positive   1.0%   after a negative  0.01%
+before the test   1.0%:  after a positive   9.2%   after a negative  0.11%
+before the test  10.0%:  after a positive  52.6%   after a negative  1.21%
+before the test  50.0%:  after a positive  90.9%   after a negative  9.90%
+```
+
+One test, four very different meanings. Screening everyone, where 1 in 1,000 is ill, a positive result is still very likely wrong. In a clinic where half the patients are ill, the same positive is strong evidence. A negative result is reassuring everywhere, but less so as the prior rises. So "how accurate is the test?" has no answer without asking "used on whom?". The same holds for a fraud or spam detector moved to a place where the thing it looks for is rarer.
+
 ## Common mistakes
 
 * Reading P(E | H) as P(H | E).

@@ -41,6 +41,27 @@ print(round(k1 / n1, 3), round(k0 / n0, 3), " z =", round(z, 2), " p =", round(e
 0.671 0.642  z = 0.61  p = 0.541
 ```
 
+## The same p-value without a formula
+
+Build the null world directly: keep the outcomes, deal the "new tool" labels out at random many times, and see how often chance alone gives a gap as large as the real one.
+
+```python
+r = np.random.default_rng(0)
+observed = k1 / n1 - k0 / n0
+labels, extreme = new.copy(), 0
+for _ in range(10_000):
+    r.shuffle(labels)                                     # if the tool does nothing, the labels are arbitrary
+    gap = solved[labels].mean() - solved[~labels].mean()
+    extreme += abs(gap) >= abs(observed) - 1e-12
+print(f"observed gap {observed:.3f}; a gap at least this big in {extreme / 10_000:.3f} of shuffles")
+```
+
+```output
+observed gap 0.029; a gap at least this big in 0.597 of shuffles
+```
+
+This is a **permutation test**. It gives much the same answer as the formula (0.60 against 0.54, both nowhere near surprising), and it makes the definition concrete: a p-value is the share of no-effect worlds that look at least as surprising as yours.
+
 ## The courtroom
 
 The null hypothesis is presumed until the evidence would be surprising under it. "Not guilty" is not "proven innocent": a large p-value says only that the data did not surprise.
@@ -57,6 +78,25 @@ A p-value is **P(data this extreme | no effect)**. It is not the chance that the
 | You do not | correct | false negative (β) |
 
 A large p-value can simply mean too little data: see [[Power and Sample Size]].
+
+## Looking many times
+
+```python
+r = np.random.default_rng(0)
+a = r.binomial(200, 0.65, (2000, 20))                    # 2,000 studies, 20 comparisons each, no effect anywhere
+b = r.binomial(200, 0.65, (2000, 20))
+pooled = (a + b) / 400
+z_all = (a - b) / 200 / np.sqrt(pooled * (1 - pooled) * 2 / 200)
+for name, limit in (("0.05 for each", 1.96), ("0.05 / 20 for each", 3.023)):
+    print(f"{name:19} share of studies with at least one 'discovery': {np.mean((np.abs(z_all) > limit).any(axis=1)):.2f}")
+```
+
+```output
+0.05 for each       share of studies with at least one 'discovery': 0.64
+0.05 / 20 for each  share of studies with at least one 'discovery': 0.05
+```
+
+With no real effect at all, testing 20 things at 0.05 finds "something" in most studies. Dividing the threshold by the number of tests (**Bonferroni**) restores the promise, at the price of missing more real effects. The same trap appears when a study is checked every day and stopped as soon as p dips below 0.05, or when only the best of many models is reported.
 
 ## Statistical is not practical
 

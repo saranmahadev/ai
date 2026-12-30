@@ -69,6 +69,40 @@ The direction settles on (1, 1)/√2 and the value on 3. PageRank is computed by
 
 The same fact explains instability: a signal passed repeatedly through a matrix grows if |λ| > 1 and fades if |λ| < 1, which troubles recurrent networks.
 
+The same thing by parts: split the vector into eigenvector pieces, let each grow by its own λ, and add them up.
+
+```python
+mix = np.array([1.0, 0.0])                             # = half of (1, 1) plus half of (1, -1)
+a, b = np.array([0.5, 0.5]), np.array([0.5, -0.5])
+for n in (1, 2, 5):
+    by_matrix = np.linalg.matrix_power(A, n) @ mix
+    by_parts = 3 ** n * a + 1 ** n * b
+    print(f"A applied {n} times: {by_matrix}   from the two parts: {by_parts}")
+```
+
+```output
+A applied 1 times: [2. 1.]   from the two parts: [2. 1.]
+A applied 2 times: [5. 4.]   from the two parts: [5. 4.]
+A applied 5 times: [122. 121.]   from the two parts: [122. 121.]
+```
+
+The piece along (1, 1) is multiplied by 3 each time and the other stays put, so after a few steps the first is nearly all there is. Power iteration works **only** when one |λ| is strictly larger than the rest and the starting vector has some part along it. When two tie in size, it never settles:
+
+```python
+B = np.array([[0.0, 1.0], [1.0, 0.0]])               # swaps the two numbers: eigenvalues 1 and -1
+v = np.array([1.0, 0.0])
+for step in range(1, 5):
+    v = B @ v
+    print(step, v)
+```
+
+```output
+1 [0. 1.]
+2 [1. 0.]
+3 [0. 1.]
+4 [1. 0.]
+```
+
 ## Symmetric matrices
 
 A symmetric matrix always has real eigenvalues and a full set of orthogonal eigenvectors, so A = QΛQᵀ: rotate, stretch along the axes, rotate back.

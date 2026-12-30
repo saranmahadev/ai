@@ -57,6 +57,30 @@ fallback: Draw many samples and count how many of their intervals contain the tr
 
 The log-time difference is −0.139 with range −0.253 to −0.026. As a ratio, the new tool takes 0.87 of the time, plausibly between 0.78 and 0.97. The interval excludes 1, so a speed-up is supported, though its size is quite uncertain.
 
+## Checking the promise
+
+A method that claims 95% can be tested by simulation, where the true mean is known to be 50.
+
+```python
+def coverage(n, factor, trials=20_000):
+    r = np.random.default_rng(1)
+    data = r.normal(50, 10, (trials, n))
+    half = factor * data.std(axis=1, ddof=1) / np.sqrt(n)
+    return np.mean(np.abs(data.mean(axis=1) - 50) <= half)
+
+print(f"n=5,  using 1.96: {coverage(5, 1.96):.1%}")
+print(f"n=5,  using 2.78: {coverage(5, 2.776):.1%}")
+print(f"n=50, using 1.96: {coverage(50, 1.96):.1%}")
+```
+
+```output
+n=5,  using 1.96: 88.1%
+n=5,  using 2.78: 95.2%
+n=50, using 1.96: 94.3%
+```
+
+With 5 observations, using 1.96 captures the truth far less often than promised, because s itself is a shaky estimate of the spread. Student's t value repairs it. By 50 observations the difference has mostly gone.
+
 ## Proportions
 
 ```python
@@ -70,6 +94,30 @@ print(k, n, round(p, 3), "±", round(1.96 * (p * (1 - p) / n) ** 0.5, 3))
 ```
 
 This simple form fails near 0 or 1 and for small n; the **Wilson** interval behaves much better.
+
+Where the simple form breaks, and what Wilson gives instead:
+
+```python
+def wilson(k, n, z=1.96):
+    p = k / n
+    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / (1 + z * z / n)
+    return max(0.0, centre - half), centre + half
+
+for k, n in ((0, 20), (1, 20), (139, 207)):
+    p = k / n
+    half = 1.96 * (p * (1 - p) / n) ** 0.5
+    low, high = wilson(k, n)
+    print(f"{k:3} of {n}: simple [{p - half:.3f}, {p + half:.3f}]   Wilson [{low:.3f}, {high:.3f}]")
+```
+
+```output
+  0 of 20: simple [0.000, 0.000]   Wilson [0.000, 0.161]
+  1 of 20: simple [-0.046, 0.146]   Wilson [0.009, 0.236]
+139 of 207: simple [0.608, 0.735]   Wilson [0.605, 0.732]
+```
+
+With no successes in 20 trials the simple interval has zero width, claiming certainty that the rate is exactly 0, and with one success it dips below zero. Wilson's stays sensible. With plenty of data away from the edges, the two agree closely. This matters when reporting an error rate of "0 failures out of 20 tests": the true rate could well be above 10%.
 
 ## Narrowing it
 
