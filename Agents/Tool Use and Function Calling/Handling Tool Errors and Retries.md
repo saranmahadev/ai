@@ -1,88 +1,70 @@
-A flaky network call that succeeds 70% of the time individually succeeds 99.19% of the time within four tries — failures that are transient are exactly the kind retrying is good for. A call that fails because its arguments are malformed succeeds 0% of the time no matter how many times it's retried, because nothing about trying again fixes a request that was wrong to begin with.
+Tools fail: timeouts, bad arguments, limits. What the agent does next decides whether it recovers or spins.
 
 **You need:** [[Re-Planning on Failure]].
 
-## The question it answers
+## Retry only what can succeed
 
-"When does retrying a failed tool call actually help, and when is it pointless?" A **transient** error (a timeout, a momentary rate limit, a flaky network) has some real chance of succeeding if tried again under the same conditions — each retry is an independent new chance. A **permanent** error (malformed arguments, calling a tool that doesn't exist, a request the API will reject in exactly the same way every time) will fail identically on every retry, because nothing about the retry itself changes what made it fail.
+```python
+def call_with_retry(tool, attempts=4):
+    wait = 1
+    for attempt in range(1, attempts + 1):
+        status = tool(attempt)
+        if status == "ok":
+            return f"ok on attempt {attempt}"
+        if status in ("bad request", "not allowed"):
+            return f"give up at once: {status}"           # retrying the same call cannot help
+        print(f"  attempt {attempt}: {status}, wait {wait}s")
+        wait *= 2                                         # exponential backoff
+    return "gave up: tell the model and the user"
 
-## Intuition
-
-A coffee shop having a brief run of noisy, dropped orders might fill yours correctly if you ask again — the problem was circumstantial, not about what you ordered. Ordering an item that's not on the menu at all will keep failing no matter how many times you repeat the exact same order — repeating it doesn't make the item exist.
-
-## Definition and notation
-
-```text
-success within n tries = 1 − (1 − p)ⁿ      where p = per-try success probability
-transient error:  p > 0   → success probability climbs toward 100% with more tries
-permanent error:  p = 0   → success probability stays at 0% no matter how many tries
+print(call_with_retry(lambda n: "ok" if n == 3 else "timeout"))
+print(call_with_retry(lambda n: "bad request"))
 ```
 
-## A worked example
-
-A transient error with a 70% per-try success rate, and a permanent error that always fails, both retried up to four times:
-
-```text
-transient (p = 0.70):
-  1 try:  70.00%
-  2 tries: 91.00%
-  3 tries: 97.30%
-  4 tries: 99.19%
-
-permanent (p = 0):
-  any number of tries: 0.00%
+```output
+  attempt 1: timeout, wait 1s
+  attempt 2: timeout, wait 2s
+ok on attempt 3
+give up at once: bad request
 ```
 
-Four retries of the transient call turn a 30%-chance-of-failure single attempt into a call that fails only about 1 time in 125. The permanent error's probability never moves at all — the formula itself shows why: with p = 0, every term in (1 − p)ⁿ stays at 1, so 1 minus it stays at 0 regardless of n.
+Add random **jitter** so many agents do not retry together.
 
-## Bench
+## Retrying can repeat an action
+
+A timeout does not mean nothing happened:
+
+```python
+charged, seen = [], set()
+def charge(amount, key=None):
+    if key in seen:
+        return "already done"
+    seen.add(key); charged.append(amount)
+    return "charged"
+
+charge(500); charge(500)                                  # no key: charged twice
+charge(900, key="order-17"); charge(900, key="order-17")  # same key: once
+print(charged)
+```
+
+```output
+[500, 900]
+```
+
+An **idempotency key** makes repeating safe.
 
 ```bench
 id: tool-retry-success
-title: Retrying a flaky call, or a broken one
-fallback: Step through retries of a transient and a permanent tool error and watch cumulative success probability.
+title: Retry until it works
+fallback: Step through repeated attempts and see the chance of success rise.
 ```
 
-**Try this**
+## Practise
 
-1. Step through all four tries on the transient error and watch the probability climb toward 100%.
-2. Switch to the permanent error and step through the same four tries.
-3. Imagine a per-try success probability of 95% instead of 70% — would fewer retries reach the same cumulative success?
-
-**What you should notice:** retrying only ever helps when the failure has some non-zero chance of not recurring — the bench's permanent-error case isn't a different retry strategy, it's a demonstration that no retry strategy helps when the underlying cause is deterministic.
-
-## Where it appears in AI
-
-* **This is the same detect-and-recover shape as [[Re-Planning on Failure]]**, but at the level of a single tool call rather than a whole plan — the key judgment call in both cases is distinguishing a fixable failure from one that will recur identically.
-* **[[Designing Tools for Agent Reliability]], later in this section, is about reducing how often permanent errors happen in the first place** — a well-designed tool interface prevents many "malformed arguments" failures before any retry logic is even needed.
-* **Blind retries without this distinction waste calls and money on errors retrying can never fix**, which is exactly why production agent systems need to classify an error before deciding whether to retry it at all.
-
-## Common pitfalls
-
-* **Retrying every failure the same way regardless of its cause.** The worked example makes the cost of this explicit: retrying a permanent error four times spends four calls to arrive at exactly the same 0% success the first call already showed.
-* **Giving up after one failure without trying again.** For a genuinely transient error, this throws away most of the benefit — a single try at 70% leaves a 30% failure rate that four tries would cut to under 1%.
-* **Assuming every error that "looks" like a server hiccup is actually transient.** A malformed request might happen to also return a generic server error, making a permanent problem look retryable when it isn't — the error needs to be inspected, not just its symptom.
-
-## Quick check
-
-<details><summary>1. Why does success probability keep climbing with more tries for the transient error but not for the permanent one?</summary>
-A transient error has some real chance (70% here) of not recurring on the next try, so each additional try adds a genuine independent chance of success. A permanent error has a 0% per-try success rate by its nature, so every additional try adds exactly nothing.
-</details>
-
-<details><summary>2. What's the practical difference between treating an error as transient versus permanent?</summary>
-Treating it as transient means retrying is worth spending more calls on, since each one has a real chance of succeeding; treating it as permanent means retrying is pointless and the actual request needs to be fixed (or a different tool used) instead.
-</details>
-
-<details><summary>3. What does the formula 1 − (1 − p)ⁿ reveal about why permanent errors can never be fixed by retrying?</summary>
-With p = 0, the term (1 − p) equals 1, and 1 raised to any power n is still 1 — so the whole expression stays at 1 − 1 = 0 regardless of how large n gets.
+<details><summary>What should the error message given to the model say?</summary>
+What went wrong and what would be valid, so the next call can be different.
 </details>
 
 ## Key terms
 
-* **Transient error:** a failure with some real chance of not recurring if the same call is tried again.
-* **Permanent error:** a failure that will recur identically on every retry, because its cause doesn't change between tries.
-* **Cumulative success probability:** the chance that at least one of n independent tries succeeds.
-
-## Related
-
-[[Re-Planning on Failure]] · [[Designing Tools for Agent Reliability]] · [[Tool Result Verification]]
+* **Idempotent:** doing it twice has the same effect as doing it once.
