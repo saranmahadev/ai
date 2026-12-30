@@ -32,6 +32,10 @@ loss 1.25
 
 The prompt is given, not learned. The model learns what to say after it, including when to **stop** (the end token).
 
+## Reading the mask
+
+The tokens of the question are marked "-": the model sees them but is not graded on predicting them. Only the answer and the end token count. Without the end token in the loss, a model may answer and then carry on writing, inventing the user's next message.
+
 ## What it changes
 
 Mostly format and behaviour: following instructions, a helpful register, refusing some things. The knowledge largely comes from pretraining, as the [[A Fine-Tuning Walkthrough|walkthrough]] shows.

@@ -2,6 +2,10 @@ Accuracy can be bought **when answering**: think longer, or try more often.
 
 **You need:** [[Tree-of-Thought and Search-Based Reasoning]] and [[Self-Consistency and Best-of-N Sampling]].
 
+## Why spend at answering time
+
+Training compute is spent once and raises the model's ability on everything. Inference compute is spent per question, so it can be **targeted**: a little for easy questions, a lot for the few that matter.
+
 ## Two ways to use more attempts
 
 ```python
@@ -30,6 +34,10 @@ for n in (1, 5, 25, 101):
 ```
 
 With a checker, attempts add up quickly. Voting helps too, but only if the correct answer is **more common** than any single wrong one; a shared mistake wins every vote.
+
+## Reading the table
+
+Each attempt is right 40% of the time. With a checker, five attempts succeed 92% of the time, since 1 − 0.6⁵ = 0.92, and one correct attempt is enough. Voting needs the right answer to be the **most frequent** one, so it climbs slowly: 51% at five attempts. It reaches 99% at 101 only because the wrong answers here are scattered. If the model tends to make one particular mistake, more votes make that mistake more certain.
 
 ## Choices
 

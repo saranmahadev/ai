@@ -2,6 +2,10 @@ People find it easier to say **which of two** answers is better than to write th
 
 **You need:** [[Instruction Dataset Construction]] and [[Human Evaluation of Generated Content]].
 
+## Why comparisons
+
+Ask two people to score an answer from 1 to 10 and their scales differ. Ask which of two is better and they agree far more often. The model below turns many such choices back into a single score per answer.
+
 ## Bradley–Terry
 
 The probability that answer a is preferred to b:
@@ -41,6 +45,10 @@ id: reward-model-bradley-terry
 title: Learn from choices
 fallback: Record preferences between answers and watch the scores adjust.
 ```
+
+## Reading the weights
+
+The learned weights come out ordered like the raters' tastes: correctness first, then politeness, then length. Length was a minor preference, but it is in the reward now, and anything that optimises this score can gain by being longer. Where raters disagree with one another, the model learns the average, which may match none of them.
 
 ## In a real system
 

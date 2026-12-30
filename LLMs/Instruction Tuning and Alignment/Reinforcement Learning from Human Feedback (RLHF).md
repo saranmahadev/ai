@@ -4,6 +4,10 @@
 
 ![The policy writes answers, the reward model scores them, and the scores update the policy, with a pull towards the reference model.](_figures/rlhf.svg)
 
+## Why not just keep fine-tuning
+
+Supervised tuning needs someone to write the ideal answer. RLHF only needs a way to **judge** answers, and lets the model find better ones by trying.
+
 ## The objective
 
 $$\max_\pi\; \mathbb{E}_{y \sim \pi}\big[r(x,y)\big] - \beta\, \mathrm{KL}\big(\pi \,\|\, \pi_{\text{ref}}\big)$$
@@ -51,6 +55,10 @@ id: rlhf-policy-gradient
 title: Shift towards reward
 fallback: Step the updates and watch probability move to highly rewarded answers.
 ```
+
+## What β does
+
+In the closed form, each answer's original probability is multiplied by e^(r/β). A large β makes that factor close to 1 for everything, so the model barely changes. A small β pushes nearly all probability onto the highest-scoring answer. In the run, "helpful" rises to 0.63 while "vague" keeps 0.28: the model shifts towards better answers without abandoning its starting distribution. An answer the reference never produces stays impossible, whatever its reward.
 
 ## PPO
 

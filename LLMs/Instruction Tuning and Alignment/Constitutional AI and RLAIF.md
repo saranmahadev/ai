@@ -36,6 +36,10 @@ title: Judge by principles
 fallback: Switch principles on and off and see which answer is preferred.
 ```
 
+## Reading the choice
+
+The rude answer is rejected for tone, and the confident date loses to the hedged one. Notice what the toy judge cannot know: whether 1847 is in fact correct. A rule that always prefers hedging would train a model to sound unsure even when it knows. Principles need to say when caution is **not** wanted, and their effects must be measured, not assumed.
+
 ## Trade-offs
 
 Scalable, and the principles can be read and debated, unlike thousands of silent ratings. But the judge's own blind spots are inherited, and someone must still decide the principles and check the results. Source: [Bai and others, 2022](https://arxiv.org/abs/2212.08073).

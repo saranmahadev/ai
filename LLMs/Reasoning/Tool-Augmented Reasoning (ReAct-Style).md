@@ -4,6 +4,10 @@ Some things should not be worked out in the head. A model can **reason, call a t
 
 ![Thought, then an action calling a tool, then the observation, repeated until an answer.](_figures/react.svg)
 
+## Why interleave
+
+Reasoning first and acting afterwards means planning without the facts. Acting without reasoning means not knowing what to look for next. Alternating lets each observation shape the following thought.
+
 ## The loop
 
 The model's part is scripted here; the loop and the tools are real:
@@ -56,6 +60,10 @@ fallback: Step through reasoning that calls tools and uses their results.
 ```
 
 The pattern is from [ReAct](https://arxiv.org/abs/2210.03629). [[Agents]] builds on it.
+
+## Reading the trace
+
+Two lookups fetch a population and a consumption figure, the calculator combines them, and only then comes the answer: 390,000 people × 9 kg is 3,510 tonnes. Every number in the answer can be traced to an observation. The result is only as good as those figures: the model should say where they came from and how old they are.
 
 ## Care
 

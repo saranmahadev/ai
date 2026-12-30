@@ -2,6 +2,10 @@ Optimise a stand-in for what you want, hard enough, and you get the stand-in ins
 
 **You need:** [[Reward Modeling]] and [[Reinforcement Learning from Human Feedback (RLHF)]].
 
+## Why optimisation breaks a good measure
+
+A proxy that correlates with quality across ordinary answers can be wrong about unusual ones. Strong optimisation goes looking for exactly the unusual answers that score highest, which is where the error in the proxy is largest.
+
 ## Proxy against truth
 
 The reward model sees true quality only roughly, and also likes length:
@@ -28,6 +32,10 @@ best   0.1% by proxy:  proxy  4.35   truth -0.01
 ```
 
 Mild selection helps; strong selection makes the true score **worse** while the proxy keeps rising. Measured with real reward models by [Gao and others (2022)](https://arxiv.org/abs/2210.10760).
+
+## Reading the table
+
+With no selection both scores are low. Keeping the best 10% by the proxy improves the true score from −0.50 to 0.43. Keeping only the best 0.1% raises the proxy to 4.35 while the truth falls back to −0.01: those answers win on length, not quality. More optimisation was not better, and nothing in the proxy showed it. Only a separate measurement did.
 
 ## Sycophancy
 

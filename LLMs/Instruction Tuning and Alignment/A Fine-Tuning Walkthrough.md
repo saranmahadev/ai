@@ -8,6 +8,10 @@ The whole process on a model small enough to train in a minute: pretrain it on f
 * **Instruction examples:** question and answer, for **only 12** of them.
 * **The test:** ask about the 8 cities that never appeared in an instruction example.
 
+## Predict before reading
+
+The model has learned 20 capitals as plain statements. It is then shown the question-and-answer format on 12 of them. Will it answer the other 8? What happens if it is tuned much harder? What if it never saw the plain statements?
+
 ## The program
 
 ```python no-run
@@ -100,6 +104,10 @@ instructions only                   12/12            0/8               1/20
 * **Instructions only** learns the examples and nothing else.
 
 A toy, with one run of each. The lessons match what is seen at scale.
+
+## What the four rows teach
+
+The key row is the second against the fourth. With the same instruction examples, the model that had pretraining answers 4 of 8 unseen cities and the one without answers none: the facts came from **pretraining**, and tuning only built a way to reach them. Even gentle tuning reaches just half of them, so a fact being in the weights does not guarantee it comes out when asked a new way.
 
 ## The same steps for a real model
 

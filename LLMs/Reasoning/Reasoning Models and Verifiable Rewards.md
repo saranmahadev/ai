@@ -15,6 +15,10 @@ A **reasoning model** is trained to produce long working before answering. The k
 
 No reward model is learned, so there is less to fool and labels are nearly free.
 
+## Why a checker changes things
+
+Imitating worked solutions can at best copy their authors. Trying, checking and keeping what worked can find working that nobody wrote down, and a program can give that signal millions of times without anyone labelling anything.
+
 ## Run the loop
 
 A tiny model first imitates working that slips in 15% of steps. Then it is trained only on its own attempts whose **final answer** is correct:
@@ -127,6 +131,10 @@ print(advantage.round(2))
 ```
 
 A rare success gets a large push. If all 8 succeed or all fail, there is nothing to learn from that question.
+
+## Reading the GRPO scores
+
+Two of eight attempts succeeded. Each scores (1 − 0.25) / 0.433 = 1.73, and each failure −0.58: the successes are pushed up hard and the failures mildly down. The comparison is within one question, so a hard question that the model rarely solves gives its rare success a large weight, and an easy one that it always solves gives no signal at all. Choosing training problems of suitable difficulty therefore matters.
 
 ## Limits
 

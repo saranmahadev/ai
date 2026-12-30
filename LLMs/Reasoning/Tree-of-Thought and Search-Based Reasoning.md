@@ -2,6 +2,10 @@ A single chain commits to each step. **Search** tries several continuations, jud
 
 **You need:** [[Chain-of-Thought Prompting]] and [[Greedy and Beam Search Decoding]].
 
+## Why search
+
+In a single chain an early bad choice cannot be undone: the model carries on and arrives somewhere wrong, often without noticing. Search keeps the earlier state, so it can abandon a branch and try another.
+
 ## Make 24
 
 Combine four numbers with + − × ÷ to reach 24. Each "thought" replaces two numbers by their result:
@@ -40,6 +44,10 @@ id: tree-of-thought-search
 title: Explore the branches
 fallback: Expand a tree of partial solutions and compare search with a single chain.
 ```
+
+## Reading the run
+
+(4 − 10) × (9 − 13) is (−6) × (−4) = 24. Brute force needed 1,097 steps for four numbers. A good proposer and judge would try far fewer, which is the point of using a model for them, at the risk that the judge discards the only branch that works, here one that goes through two negative numbers.
 
 ## Cost
 

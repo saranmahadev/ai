@@ -160,3 +160,5 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] RAG: RAG in Practice
 - [x] LLMs: Pretraining Data and Objectives
 - [x] LLMs: Scaling, Capacity and Emergence
+- [x] LLMs: Instruction Tuning and Alignment
+- [x] LLMs: Reasoning

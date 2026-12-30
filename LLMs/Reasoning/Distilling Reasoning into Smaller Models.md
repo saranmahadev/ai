@@ -2,6 +2,10 @@ A small model can learn to reason by imitating the worked solutions of a larger 
 
 **You need:** [[Chain-of-Thought Prompting]] and [[Continued Pretraining and Domain Adaptation]].
 
+## Why it is cheap
+
+The expensive part of reasoning training is the trial and error. Distillation takes only the successes and learns them by ordinary supervised fine-tuning, which a small team can afford.
+
 ## The recipe
 
 1. The teacher solves many problems, writing its reasoning.
@@ -21,6 +25,10 @@ print(f"filtered data correct:   {correct[passes].mean():.0%}, keeping {passes.m
 unfiltered data correct: 70%
 filtered data correct:   98%, keeping 70% of it
 ```
+
+## Reading the filter
+
+A teacher that is right 70% of the time would pass 30% wrong solutions to the student. Checking answers and keeping only those that pass leaves 98% correct data at the cost of discarding 30% of it, a very good exchange. The remaining 2% are wrong solutions that slipped past an imperfect check. The problems that survive also skew easy, since the teacher solved them, so hard cases may be missing from the training data.
 
 ## Results and limits
 

@@ -72,6 +72,12 @@ Answering directly stays at chance. With the steps written, every step is a sing
 
 **Why:** a network does a fixed amount of computation per token. Each written token buys more computation, and the page serves as working memory.
 
+## Reading the experiment
+
+Both networks have the same size and the same 3,000 updates. The one that must answer at once never leaves 10%, which for a digit is guessing. The one that writes running totals is perfect after 500. The difference is not knowledge but **how much can be done in one step**. A sum of eight digits is too much for this small model in a single pass, and easy as seven additions.
+
+For large models the same applies to multi-step problems, and barely at all to recall of a single fact.
+
 ## With language models
 
 [Few worked examples](https://arxiv.org/abs/2201.11903) in the prompt, or simply "[let's think step by step](https://arxiv.org/abs/2205.11916)", markedly improved arithmetic and logic in large models. It costs more tokens and time, and helps little on questions that need no steps.

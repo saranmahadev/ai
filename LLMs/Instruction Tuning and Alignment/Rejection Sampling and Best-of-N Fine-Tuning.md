@@ -2,6 +2,10 @@ A simpler route: generate several answers, keep the best-scored one, and **fine-
 
 **You need:** [[Reward Modeling]] and [[Self-Consistency and Best-of-N Sampling]].
 
+## Two uses of the same idea
+
+Best-of-N at **answering** time generates N replies and returns the best one, paying N times for every request. Using the winners as **training data** pays that cost once, and the tuned model then produces something like them in a single attempt.
+
 ## How much does choosing help?
 
 ```python
@@ -24,6 +28,10 @@ Each quadrupling adds less than the one before.
 ## Then learn from them
 
 Ordinary SFT on the selected answers moves the model towards them, and the cycle can repeat. It is stable and easy, at the price of generating many answers that are thrown away. Llama 2 used it alongside PPO ([Touvron and others, 2023](https://arxiv.org/abs/2307.09288)).
+
+## Reading the gains
+
+Going from 1 to 4 samples adds about 1.03, from 4 to 16 about 0.73, from 16 to 64 about 0.58: each fourfold increase in cost buys less. A second limit: you can only pick from what the model can already produce. If no sample solves the problem, choosing among them does not help.
 
 ## The same risk
 

@@ -2,6 +2,10 @@
 
 **You need:** [[Reinforcement Learning from Human Feedback (RLHF)]].
 
+## The idea in words
+
+RLHF trains a judge, then trains the model against the judge. DPO notices that under the RLHF objective the judge's score can be written in terms of the model itself. So each preference pair can update the model directly: raise the probability of the chosen answer relative to where it started, and lower that of the rejected one.
+
 ## The derivation
 
 The optimal RLHF policy is π* ∝ π_ref · e^{r/β}. Solve for the reward:
@@ -54,6 +58,10 @@ id: dpo-preference-step
 title: One preference at a time
 fallback: Apply a preference and watch the two answers' probabilities move apart.
 ```
+
+## Reading the result
+
+The two distributions match, which the mathematics predicts when the preferences come from a consistent judge and there is enough data. Real preference data is noisy and covers little of what a model can say, so the two methods can differ in practice.
 
 ## In practice
 

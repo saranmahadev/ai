@@ -2,6 +2,10 @@ Draft, criticise, revise. Whether this helps depends on **where the criticism co
 
 **You need:** [[Tree-of-Thought and Search-Based Reasoning]].
 
+## The question to ask first
+
+Before adding a revision loop, ask what the critic knows that the author did not. A test run knows whether the code works. The same model asked to look again mostly knows what it knew before.
+
 ## With a real check and without one
 
 A solver that is right 60% of the time gets three chances to revise:
@@ -41,6 +45,10 @@ id: self-refine-rounds
 title: Rounds of revision
 fallback: Change the critic's reliability and watch accuracy across rounds.
 ```
+
+## Reading the four lines
+
+With tests, three revisions take 60% to 97%. A fairly good self-critic reaches 78%. A critic that guesses leaves it at 60%: it rejects right and wrong answers alike, so nothing improves and three times the compute is spent. These are simulations with chosen error rates; measure your own critic's.
 
 ## What studies found
 

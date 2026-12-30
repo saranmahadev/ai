@@ -4,6 +4,10 @@ Fine-tuning a large model normally means storing and updating every weight. **Lo
 
 ![A large frozen matrix plus the product of a tall thin matrix and a short wide one.](_figures/lora.svg)
 
+## Why two thin matrices are enough
+
+The change to a weight matrix W is written as BA, where A has r rows and B has r columns, with r small, such as 8 or 16. This can only express changes of **rank r**, a restriction that works because adapting to a task usually needs a much simpler change than the original training did. B starts at zero, so training begins from the unchanged model.
+
 ## The arithmetic
 
 ```python
@@ -33,6 +37,10 @@ QLoRA on 4-bit           at least     4 GB
 ```
 
 The full figure counts gradients and optimiser states for every weight; adapters need them only for the few trained numbers. Activations come on top. [QLoRA](https://arxiv.org/abs/2305.14314) made it possible to tune large models on one GPU.
+
+## Reading the figures
+
+The adapter is under 1% of the attention weights. That removes most of the memory for optimiser states, taking the minimum from 84 GB to 14 GB; storing the frozen weights in 4 bits takes it to 4 GB. The cost is some accuracy on tasks that need large changes, and slower training steps with quantized weights. One base model can serve many adapters, one per task or customer.
 
 ## Using it
 

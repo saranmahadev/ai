@@ -2,6 +2,10 @@ Should training score only the **final answer**, or **every step**?
 
 **You need:** [[Chain-of-Thought Prompting]] and [[Reward Modeling]].
 
+## What each can teach
+
+An outcome reward says a chain ended well. A process reward says **which step** went wrong, a much sharper signal for learning, if you can get it.
+
 ## Right answer, wrong work
 
 ```python
@@ -22,6 +26,10 @@ id: process-vs-outcome-reward
 title: Score the answer or the steps
 fallback: Compare rewards for solutions with correct answers and flawed steps.
 ```
+
+## Reading the example
+
+The final answer is right, so the outcome reward is 1, and training would reinforce all of this working, including the two wrong steps that happened to cancel. The process reward marks only the first step correct. Models trained on outcomes alone can learn habits that succeed by luck on the training problems and fail on new ones.
 
 ## Trade-off
 
