@@ -5,7 +5,7 @@ from figkit import Figure
 
 f = Figure("diffusion-chain", 440, 180)
 f.text(220, 22, "forward: add noise (a fixed rule)", 13, "muted")
-for x, title, sub in [(12, "x₀", "data"), (172, "xₜ", "part noise"), (332, "x_T", "pure noise")]:
+for x, title, sub in [(12, "x₀", "data"), (172, "xₜ", "part noise"), (332, "x₁₀₀", "pure noise")]:
     f.box(x, 52, 96, 60, title, sub, style="accent" if x == 12 else "plain")
 for x in (116, 276):
     f.arrow(x, 68, x + 48, 68)
