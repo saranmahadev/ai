@@ -118,7 +118,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Workflow Patterns Before Autonomy
 - [x] Planning and Task Decomposition
 - [x] Tool Use and Function Calling
-- [ ] Memory and State Management
+- [x] Memory and State Management
 - [ ] Multi-Agent Systems
 - [ ] Reflection and Self-Improvement
 - [ ] Agent Environments and Action Spaces
