@@ -46,8 +46,6 @@ The walk above is easy because someone wrote clean edges. Extracted from documen
 
 ```python
 messy = edges + [("R. Kumar", "approves", "travel claims")]       # the same person as Ravi
-print("before merging:", [o for s_, r, o in facts_within("Asha", 3) if r == "approves"])
-
 def approves_after(aliases):
     merged = [(aliases.get(s_, s_), r, aliases.get(o, o)) for s_, r, o in messy]
     boss = next(o for s_, r, o in merged if s_ == "Asha" and r == "reports to")
@@ -58,7 +56,6 @@ print("merged:        ", approves_after({"R. Kumar": "Ravi"}))
 ```
 
 ```output
-before merging: []
 not merged:     []
 merged:         ['travel claims']
 ```
