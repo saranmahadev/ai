@@ -122,7 +122,7 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Multi-Agent Systems
 - [x] Reflection and Self-Improvement
 - [x] Agent Environments and Action Spaces
-- [ ] Evaluating Agents
+- [x] Evaluating Agents
 - [ ] Agent Safety and Governance
 - [ ] Agents in Practice
 
