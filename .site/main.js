@@ -19,7 +19,7 @@ const HOME_ALIASES = new Set(["", "explore", "list", "galaxy", "curriculum", "se
 const PROGRESS_ALIASES = new Set(["progress", "path"]);
 
 applyPrefs();
-let content = null, views = null, search = null, currentLesson = null;
+let content = null, views = null, search = null;
 
 const bodies = new Map();
 // a lesson's body (html and table of contents) lives in its own file; fetched once, then kept on the topic
@@ -132,7 +132,6 @@ function route() {
   else if (topic) { html = views.lessonView(topic); title = topic.title; }
   else { html = views.notFoundView(); title = "Not found"; section = ""; }
 
-  currentLesson = topic ? topic.id : null;
   document.body.dataset.section = section;
   view.innerHTML = html;
   setTitle(title ? `${title} · AI Base` : "AI Base");
@@ -177,8 +176,9 @@ view.addEventListener("click", (e) => {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
   // On a first visit the lesson on screen was fetched before the service worker took control, so it never
-  // passed through the worker's cache. Ask for it again once the worker is in charge, so it reads offline.
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (currentLesson) fetch(`content/${currentLesson}.json`).catch(() => {}); });
+  // passed through the worker's cache. Ask again for every body requested so far, finished or still loading,
+  // once the worker is in charge, so it reads offline.
+  navigator.serviceWorker.addEventListener("controllerchange", () => { for (const id of bodies.keys()) fetch(`content/${id}.json`).catch(() => {}); });
 }
 
 // ---------- boot
