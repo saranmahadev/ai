@@ -1,101 +1,87 @@
-A **polynomial** is a sum of powers of `x` with coefficients: `3x³ − 2x + 5`. The simplest curved one is the **quadratic**, `ax² + bx + c`, which draws a parabola. Its **roots**, the inputs where it equals zero, come from a formula you can always use.
+A **polynomial** is a sum of powers of x with coefficients, such as 3x³ − 2x + 5. The simplest curved one, the **quadratic** ax² + bx + c, draws a parabola, and near its lowest point almost every smooth loss looks like one.
 
 **You need:** [[Graphs and Transformations]], [[Linear Functions]] and [[Exponents and Roots]].
 
-## The question it answers
+## Completing the square
 
-"How do I describe a curve with a bend, and where does it cross zero?" Loss surfaces near a minimum look like parabolas, so this shape returns throughout [[Optimization]].
+Rewriting a quadratic shows everything about it:
 
-## Intuition
+x² − 6x + 5 = (x² − 6x + 9) − 4 = (x − 3)² − 4
 
-A line has no bend. Add an `x²` term and the graph curves into a bowl (if `a > 0`) or a hill (if `a < 0`). Add higher powers and it can wiggle more: a polynomial of degree `n` can turn at most `n − 1` times.
+So it is x² moved right 3 and down 4: lowest point (3, −4), crossing zero where (x − 3)² = 4, at x = 1 and 5.
 
-## Quadratics: the toolkit
+Doing the same with letters gives the **quadratic formula**:
 
-```text
-f(x) = a x² + b x + c
+x = (−b ± √(b² − 4ac)) / 2a
 
-vertex (tip):     x = −b / (2a)
-roots:            x = (−b ± √(b² − 4ac)) / (2a)
-discriminant:     D = b² − 4ac
+The **discriminant** b² − 4ac counts the real roots: two if positive, one if zero, none if negative. The tip is at x = −b/2a.
+
+```python
+from math import sqrt
+
+def roots(a, b, c):
+    d = b * b - 4 * a * c
+    if d < 0:
+        return []
+    return sorted({(-b - sqrt(d)) / (2 * a), (-b + sqrt(d)) / (2 * a)})
+
+for coefficients in [(1, -5, 6), (1, -4, 4), (1, 0, 1)]:
+    print(coefficients, "->", roots(*coefficients))
 ```
 
-The discriminant tells you how many real roots exist:
-
-```text
-D > 0   two roots          (the curve crosses the axis twice)
-D = 0   one root           (it just touches the axis)
-D < 0   no real roots      (it never reaches the axis)
+```output
+(1, -5, 6) -> [2.0, 3.0]
+(1, -4, 4) -> [2.0]
+(1, 0, 1) -> []
 ```
 
-## A worked example
-
-Solve `x² − 5x + 6 = 0`. Here `a = 1`, `b = −5`, `c = 6`.
-
-```text
-D = (−5)² − 4·1·6 = 25 − 24 = 1
-x = (5 ± √1) / 2 = (5 ± 1) / 2   →   x = 3 or x = 2
-```
-
-Check by factoring: `(x − 2)(x − 3) = x² − 5x + 6` ✓.
-
-The vertex is at `x = 5/2 = 2.5`, where `f(2.5) = 6.25 − 12.5 + 6 = −0.25`. So the lowest point is `(2.5, −0.25)`, halfway between the roots.
-
-## Beyond quadratics
-
-Higher-degree polynomials fit more complicated curves, and a polynomial of high degree can pass through many points exactly. That flexibility is a warning as well as a feature: it can also chase noise (see [[Overfitting in Statistics]]).
-
-## Bench
+## Try it
 
 ```bench
 id: parabola-roots
-title: Parabola, vertex and roots
-fallback: Sliders for a, b and c draw a parabola with its vertex and roots marked, along with the discriminant and the quadratic-formula steps.
+title: Parabolas and their roots
+fallback: Sliders for a, b and c draw a parabola and mark its tip, its roots and the discriminant.
 ```
 
 **Try this**
 
-1. Move `c` and watch the roots slide together and vanish.
-2. Find a setting where the discriminant is exactly 0.
-3. Make `a` negative.
-4. Try `a = 1, b = −5, c = 6` and check the roots.
+1. Slide c until the two roots merge into one, then disappear.
+2. Make a negative. What is the tip now?
+3. Change b alone and watch the path the tip takes.
 
-**What you should notice:** the roots and vertex are all controlled by the same three numbers, and the discriminant tells you at a glance whether the curve reaches zero.
+## Higher powers
 
-## Where it appears in AI
+A polynomial of degree n has at most n roots and n − 1 turns. More degrees bend more, which fits more points, including their noise. Through any n + 1 points with different x values there is exactly one polynomial of degree at most n, so a high enough degree fits the training data perfectly and can swing wildly between points.
 
-* **Quadratic loss** (squared error) is a parabola in each parameter.
-* **Polynomial features** let a linear model fit curves.
-* **Second-order methods** approximate a loss by a quadratic bowl (see [[Hessian]]).
+## Squared loss is a parabola
 
-## Common pitfalls
+For one weight and data (x, y), the total squared error is a quadratic in w, so its best value is at the tip:
 
-* **Dropping the ± in the formula.** There are usually two roots.
-* **Sign errors with `b`.** It enters as `−b`.
-* **Assuming every quadratic has real roots.** Check `D`.
-* **Thinking higher degree means better.** Extra bends can fit noise.
+```python
+xs, ys = [1, 2, 3], [2.1, 3.9, 6.2]
+a = sum(x * x for x in xs)
+b = -2 * sum(x * y for x, y in zip(xs, ys))
+print("best w:", round(-b / (2 * a), 4))
+```
 
-## Quick check
+```output
+best w: 2.0357
+```
 
-<details><summary>1. How many real roots does x² + 1 have?</summary>
-None: D = 0 − 4 = −4.
+No search was needed. With many weights the bowl has many directions, and its curvature is described by the [[Hessian]].
+
+## Practise
+
+<details><summary>Factor x² − 5x + 6.</summary>
+(x − 2)(x − 3).
 </details>
 
-<details><summary>2. Where is the vertex of x² − 4x + 1?</summary>
-x = −(−4)/(2·1) = 2, and f(2) = −3.
-</details>
-
-<details><summary>3. Solve x² − 9 = 0.</summary>
-x = 3 or x = −3.
+<details><summary>Where is the lowest point of 2x² − 8x + 3?</summary>
+x = 8/4 = 2, where the value is −5.
 </details>
 
 ## Key terms
 
-* **Polynomial:** a sum of powers of x with coefficients.
-* **Quadratic:** a degree-2 polynomial, `ax² + bx + c`.
-* **Root:** an input where the function is zero.
-* **Discriminant:** `b² − 4ac`, which counts the real roots.
-
-## Related
-
-[[Graphs and Transformations]] · [[Linear Functions]] · [[Minima, Maxima and Saddle Points]] · [[Taylor Approximation]] · [[Hessian]]
+* **Degree:** the highest power.
+* **Root:** an input giving zero.
+* **Discriminant:** b² − 4ac.

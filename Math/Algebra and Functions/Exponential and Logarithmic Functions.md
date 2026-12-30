@@ -1,102 +1,81 @@
-An **exponential function** `f(t) = a·bᵗ` multiplies by the same factor every step, so it grows (or decays) faster and faster. Its inverse, the **logarithmic function**, grows slower and slower. Together they describe compounding, decay, probabilities and learning curves.
+An **exponential function** a·bᵗ multiplies by the same factor at every step, so it grows or decays ever faster in absolute terms. Its inverse, the **logarithm**, tells how many steps it took.
 
 **You need:** [[Exponents and Roots]], [[Logarithms]] and [[Graphs and Transformations]].
 
-## The question it answers
+## Adding against multiplying
 
-"What happens when the change is proportional to the current size?" A savings account, a virus, a network's signal passing through layers and a radioactive sample all follow this pattern.
+A linear function adds the same amount each step. An exponential multiplies by the same factor. With b > 1 it grows; with 0 < b < 1 it decays toward zero without reaching it.
 
-## Intuition: growth that feeds itself
-
-A linear function adds the same *amount* each step. An exponential multiplies by the same *factor* each step, so bigger values grow by more. Start at 100 and grow 5% per year:
-
-```text
-year 0: 100       year 1: 105       year 2: 110.25       year 14: about 198
+```python
+for t in (0, 5, 10, 20, 40):
+    print(f"t={t:2}  linear {100 + 10 * t:4}  exponential {100 * 1.1 ** t:8.1f}")
 ```
 
-If the base `b` is above 1 it **grows**; if `b` is between 0 and 1 it **decays**.
-
-## Definition
-
-```text
-f(t) = a · bᵗ           a = starting amount, b = factor per step
-natural exponential:    eᵗ      where e ≈ 2.71828
-inverse:                logᵦ(x) = the t with bᵗ = x
+```output
+t= 0  linear  100  exponential    100.0
+t= 5  linear  150  exponential    161.1
+t=10  linear  200  exponential    259.4
+t=20  linear  300  exponential    672.7
+t=40  linear  500  exponential   4525.9
 ```
 
-The number **e** is the base for which growth at any moment is proportional to the current value at the smoothest possible rate; that is why the natural exponential and natural log (`ln`) dominate calculus and machine learning.
+## The number e
 
-Half-life and **doubling time** are two natural questions. Doubling time solves `bᵗ = 2`:
+(1 + 1/n)ⁿ approaches a limit as n grows: e ≈ 2.71828. eˣ is special because its slope at every point equals its height, which makes calculus with it simple. That is why formulas use eˣ and ln, though any base could be converted: bᵗ = e^(t ln b).
 
-```text
-t = ln 2 / ln b
+```python
+from math import e, log
+for n in (1, 10, 100, 100_000):
+    print(n, round((1 + 1 / n) ** n, 5))
+print("e =", round(e, 5))
+print("doubling time at 5% a step:", round(log(2) / log(1.05), 1))
 ```
 
-## A worked example
-
-Money grows by 5% a year: `f(t) = 100 × 1.05ᵗ`.
-
-```text
-f(14) = 100 × 1.05¹⁴ ≈ 100 × 1.9799 = 197.99
-doubling time = ln 2 / ln 1.05 = 0.6931 / 0.04879 ≈ 14.2 years
+```output
+1 2.0
+10 2.59374
+100 2.70481
+100000 2.71827
+e = 2.71828
+doubling time at 5% a step: 14.2
 ```
 
-Decay works the same way: a model's error shrinking 10% per epoch follows `E(t) = E₀ × 0.9ᵗ`; after 10 epochs it is `0.9¹⁰ ≈ 0.349` of the start.
+## Jobs in a model
 
-The logarithm is the mirror image: it takes the *size* and returns the *number of steps*. `log₁.₀₅ 2 ≈ 14.2` is the doubling time again.
+| Job | Formula | Why exponential |
+| --- | --- | --- |
+| Softmax | e^score / ∑ e^score | positive, and keeps the order of scores |
+| Learning-rate decay | η₀ · kᵗ | shrinks smoothly, never negative |
+| Cross-entropy | −ln p | undoes the exponential in softmax |
+| Positional or time decay | e^(−t/τ) | recent things count most; τ sets how fast |
 
-## Bench
+## Recognising one
 
-```bench
-id: growth-decay
-title: Linear, polynomial and exponential growth
-fallback: Sliders set a starting value and growth rates; the plot compares linear, quadratic and exponential growth on a linear or logarithmic vertical axis, with a doubling-time readout.
+On a log scale an exponential is a straight line, since ln(a·bᵗ) = ln a + t ln b. So you can read the factor from two points:
+
+```python
+errors = [0.80, 0.40, 0.20, 0.10]
+ratios = [round(later / earlier, 2) for earlier, later in zip(errors, errors[1:])]
+print(ratios)
 ```
 
-**Try this**
+```output
+[0.5, 0.5, 0.5]
+```
 
-1. Start with equal values and watch which curve overtakes the others.
-2. Switch to a logarithmic vertical axis: what shape does the exponential become?
-3. Set a factor below 1 to see decay.
-4. Read off the doubling time for different growth rates.
+A constant ratio means exponential decay. Real training curves rarely stay exponential for long.
 
-**What you should notice:** an exponential eventually beats any polynomial, and on a log axis it becomes a straight line.
+## Practise
 
-## Where it appears in AI
-
-* **Softmax** uses `eˣ` to turn scores into positive weights (see [[Softmax and Cross-Entropy in Practice]]).
-* **Learning-rate decay** and **discounting** are exponential.
-* **Log-likelihood** turns products of probabilities into sums.
-* **Vanishing and exploding gradients:** repeated multiplication by a factor below or above 1.
-
-## Common pitfalls
-
-* **Confusing "grows fast" with linear.** Exponentials accelerate.
-* **Reading percentages as additive.** 5% per year twice is 10.25%, not 10%.
-* **Forgetting that `e^(−t)` decays.** The sign of the exponent matters.
-* **Taking log of a non-positive number.** Undefined for real numbers.
-
-## Quick check
-
-<details><summary>1. What is 3 × 2⁴?</summary>
-48.
+<details><summary>A quantity halves every 4 steps. What is left after 12?</summary>
+One eighth.
 </details>
 
-<details><summary>2. A quantity halves every step. What is b?</summary>
-0.5.
-</details>
-
-<details><summary>3. What is ln(e³)?</summary>
-3.
+<details><summary>Solve e^(2x) = 10.</summary>
+x = ln(10)/2 ≈ 1.151.
 </details>
 
 ## Key terms
 
-* **Exponential function:** `a·bᵗ`, multiplying by a fixed factor each step.
-* **Growth / decay:** base above 1 or between 0 and 1.
-* **e:** the natural base, about 2.71828.
-* **Doubling time / half-life:** steps to double or halve.
-
-## Related
-
-[[Exponents and Roots]] · [[Logarithms]] · [[Composition and Inverses]] · [[Functions AI Loves]] · [[Derivatives of Exp, Log and Sigmoid]]
+* **Exponential growth:** multiplication by a constant factor above 1 at each step.
+* **Half-life:** the time taken to fall by half.

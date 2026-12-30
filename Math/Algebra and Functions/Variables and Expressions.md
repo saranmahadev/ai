@@ -1,96 +1,76 @@
-A **variable** is a letter that stands for a number that can change or that we do not know yet, and an **expression** combines variables, numbers and operations into a calculation. Substituting values into an expression is how every formula, and every model, produces an answer.
+A **variable** is a letter standing for a number that can change or is not yet known. An **expression** combines variables, numbers and operations into a calculation. Every model is an expression: put numbers in, get a number out.
 
 **You need:** [[Order of Operations and Properties]] and [[Reading Math Notation]].
 
-## The question it answers
+## One rule for every case
 
-"How do I write a rule that works for any number, not just one?" Instead of "a rectangle 3 wide and 4 tall has area 12", we write `area = w × h` once and it covers every rectangle.
-
-## Intuition: a recipe with blanks
-
-An expression is a recipe with blanks. `5n + 3` says "multiply the number of items by 5, then add 3". The letter `n` is the blank. Fill it in with 4 and you get `5 × 4 + 3 = 23`; fill it with 10 and you get 53.
-
-## Definition and vocabulary
-
-```text
-term        one piece added or subtracted: in 5n + 3, the terms are 5n and 3
-coefficient the number multiplying a variable: in 5n, the coefficient is 5
-constant    a term with no variable: 3
-like terms  terms with the same variable part: 2x and 7x can be combined
-```
-
-Simplifying combines like terms and uses the distributive property:
-
-```text
-3x + 2x           = 5x
-2(x + 4)          = 2x + 8
-4x + 3 + 2x − 1   = 6x + 2
-```
-
-**Substitution** means replacing each variable by a number and calculating, following the [[Order of Operations and Properties]].
-
-## A worked example
-
-A phone plan costs 12 dollars a month plus 0.5 dollars per gigabyte. With `g` gigabytes, the monthly cost is:
+Instead of "a plan with 10 gigabytes costs 17", write
 
 ```text
 cost = 12 + 0.5g
 ```
 
-For `g = 10`: `12 + 0.5 × 10 = 17`. For `g = 30`: `12 + 15 = 27`. One expression gives every case.
+and every case is covered. In `12 + 0.5g`, the **terms** are 12 and 0.5g, the **coefficient** of g is 0.5, and 12 is a **constant**.
 
-Expressions can be expanded and simplified: `(x + 3)(x + 2)` is `x·x + 2x + 3x + 6 = x² + 5x + 6`. Check with `x = 1`: the left side is `4 × 3 = 12` and the right side is `1 + 5 + 6 = 12`. ✓
+## Simplifying
 
-## Bench
+**Like terms**, with the same variable part, combine: 3x + 2x = 5x. Unlike terms do not: 2x + 3y stays as it is. The distributive property expands and factors:
 
-```bench
-id: expression-plug
-title: Plug numbers into an expression
-fallback: Choose a formula (rectangle area, phone plan, or a weighted sum) and move sliders for its variables to see the substitution and result update.
+(x + 3)(x + 2) = x² + 2x + 3x + 6 = x² + 5x + 6
+
+A quick test of any rearrangement is to try a number. If the two sides differ for even one value, the step was wrong.
+
+```python
+import random
+def same(f, g, trials=100):
+    return all(abs(f(x) - g(x)) < 1e-9 for x in (random.uniform(-5, 5) for _ in range(trials)))
+
+print(same(lambda x: (x + 3) * (x + 2), lambda x: x**2 + 5*x + 6))
+print(same(lambda x: (x + 3) ** 2,      lambda x: x**2 + 9))
 ```
 
-**Try this**
+```output
+True
+False
+```
 
-1. Change one variable at a time and watch the result.
-2. Find the input that makes the result zero, if one exists.
-3. Switch to the weighted sum and change one weight.
+Agreement at many points is strong evidence, though not a proof; a single disagreement is a disproof.
 
-**What you should notice:** the *form* of the expression stays fixed while the inputs vary, and the result responds to each variable in a predictable way.
+## Inputs and parameters
 
-## Where it appears in AI
+In a model such as ŷ = w₁x₁ + w₂x₂ + b, the letters play different parts. The x's are **inputs**, different for each example. The w's and b are **parameters**, fixed once training is over. During training the roles swap: the data are known and the parameters are the unknowns.
 
-* **Model formulas** like `ŷ = w₁x₁ + w₂x₂ + b` are expressions in the inputs `x` and the parameters `w, b`.
-* **Loss and score formulas** are expressions evaluated for every example.
-* **Code variables** are the same idea, and programs are expressions evaluated in order.
+```python
+def predict(x, w, b):
+    return sum(wi * xi for wi, xi in zip(w, x)) + b
 
-## Common pitfalls
+w, b = [2.0, -1.0], 0.5
+for x in ([1, 1], [3, 2], [0, 4]):
+    print(x, "->", predict(x, w, b))
+```
 
-* **Combining unlike terms.** `2x + 3y` cannot be simplified to `5xy`.
-* **Forgetting to distribute to every term.** `2(x + 4) = 2x + 8`, not `2x + 4`.
-* **Dropping the multiplication.** `3x` means 3 times x, not the digit pair "3x".
-* **Substituting negatives without brackets.** For `x = −2`, `x²` is `(−2)² = 4`.
+```output
+[1, 1] -> 1.5
+[3, 2] -> 4.5
+[0, 4] -> -3.5
+```
 
-## Quick check
+## Practise
 
-<details><summary>1. Simplify 4x + 3x − 2.</summary>
-7x − 2.
+<details><summary>Simplify 4x + 3 + 2x − 1.</summary>
+6x + 2.
 </details>
 
-<details><summary>2. Evaluate 2n + 7 for n = 5.</summary>
-17.
+<details><summary>Evaluate x² − 3x for x = −2.</summary>
+4 + 6 = 10. Put brackets round a negative value: (−2)².
 </details>
 
-<details><summary>3. Expand 3(a + 2).</summary>
-3a + 6.
+<details><summary>Factor 6a + 9b.</summary>
+3(2a + 3b).
 </details>
 
 ## Key terms
 
-* **Variable:** a letter standing for a number that can vary or is unknown.
-* **Expression:** numbers, variables and operations combined.
+* **Variable:** a symbol for a number that varies or is unknown.
 * **Coefficient:** the number multiplying a variable.
-* **Substitution:** replacing variables with values.
-
-## Related
-
-[[Order of Operations and Properties]] · [[Equations and Solving]] · [[Functions]] · [[Linear Functions]]
+* **Parameter:** a number that fixes which particular rule is meant.

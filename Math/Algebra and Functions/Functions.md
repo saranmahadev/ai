@@ -1,102 +1,69 @@
-A **function** is a rule that takes an input and gives back exactly one output. Everything a model does is a function: an image goes in and a label comes out, or a sentence goes in and the next word comes out.
+A **function** is a rule that gives exactly one output for each input. An image goes in and a label comes out; a sentence goes in and probabilities for the next word come out. A model is a function with adjustable numbers.
 
 **You need:** [[Variables and Expressions]].
 
-## The question it answers
+## One input, one output
 
-"What is a rule from inputs to outputs, and how do I read one?" Functions are the central object of this subject: [[Calculus]] studies how they change, [[Linear Algebra]] studies the simplest ones, and a model is one with adjustable numbers.
+f(x) = 2x + 1 is read "f of x". f(3) means put 3 wherever x appears, giving 7. The same input always gives the same output. Two inputs may share an output: for f(x) = x², both 2 and −2 give 4. One input may never give two.
 
-## Intuition: a machine with a slot and a chute
+In a graph, that means every vertical line crosses at most once.
 
-Drop a number in the slot; a number comes out the chute. The same input always gives the same output, and the machine never gives two outputs for one input. The rule inside can be an expression, a table or a program.
+## Domain and range
 
-```text
-f(x) = 2x + 1
+The **domain** is the inputs allowed; the **range** is the outputs that occur. √x needs x ≥ 0. 1/x excludes 0. x² − 4 takes any number and never goes below −4.
 
-f(0) = 1      f(3) = 7      f(−2) = −3
+f: A → B says "f takes things from A to things in B", and A and B need not be numbers.
+
+## Functions of many things
+
+A model usually takes a whole list of numbers, and often returns one. f: ℝⁿ → ℝᵐ means n numbers in, m numbers out.
+
+```python
+def classify(pixels):                      # many numbers in, two numbers out
+    brightness = sum(pixels) / len(pixels)
+    return {"bright": brightness, "dark": round(1 - brightness, 2)}
+
+print(classify([0.9, 0.8, 0.7, 1.0]))
 ```
 
-Read `f(3)` as "f of 3": put 3 in for every `x`. The name is arbitrary; `g`, `h` and `model` work equally well.
-
-## Definition and vocabulary
-
-```text
-f : A → B     "f takes inputs from A and gives outputs in B"
-domain        the set of allowed inputs
-range         the set of outputs that actually occur
+```output
+{'bright': 0.85, 'dark': 0.15}
 ```
 
-`f(x) = 1/x` has domain "all numbers except 0", since you cannot divide by zero. `f(x) = √x` has domain `x ≥ 0` (for real outputs) and range `y ≥ 0`.
+## A family of functions
 
-## The vertical line test
+f(x; w, b) = wx + b is one function for each choice of w and b: a **family**. The semicolon separates inputs from parameters. Choosing a model means choosing the family, and training means choosing a member.
 
-A graph shows a function only if every vertical line crosses it at most once. A circle fails the test (one input, two outputs), so a full circle is not a function of `x`. The top half of a circle passes.
+Functions can also be passed around like values, which is how code builds a family:
 
-## A worked example
+```python
+def line(w, b):
+    return lambda x: w * x + b
 
-Let `f(x) = x² − 4`.
-
-```text
-f(0)  = −4
-f(2)  = 0
-f(−2) = 0          two inputs can share an output; that is allowed
+steep, flat = line(3, 0), line(0.5, 2)
+print(steep(4), flat(4))
 ```
 
-Domain: all real numbers. Range: `y ≥ −4`, since `x²` is never negative. Two inputs may map to the same output (a *many-to-one* function), but one input never maps to two outputs.
-
-A table is also a function: {1 → 10, 2 → 20, 3 → 30} maps each input to one output.
-
-## Bench
-
-```bench
-id: function-table
-title: Function machine: table and graph
-fallback: Choose a function and drag an input slider; the machine shows the output, a growing table of input-output pairs and the graph, with a vertical-line-test overlay.
+```output
+12 4.0
 ```
 
-**Try this**
+## A function need not be a formula
 
-1. Move the input and read the output and the table row.
-2. Switch to `1/x` and slide across 0. What happens?
-3. Turn on the vertical line and drag it across `x²`, then the circle.
-4. Find two inputs with the same output.
+A table, a program or a trained network all qualify. What matters is one output per input. (A language model that samples randomly is a function from text to **probabilities**; the random choice comes afterwards.)
 
-**What you should notice:** each input has one output, several inputs can share one, and some inputs are not allowed.
+## Practise
 
-## Where it appears in AI
-
-* **A model** maps features to a prediction: `ŷ = f(x; θ)`.
-* **A loss** maps predictions and answers to a single number.
-* **Layers** in a neural network are functions chained together (see [[Composition and Inverses]]).
-
-## Common pitfalls
-
-* **Reading f(x) as f times x.** It means "f applied to x".
-* **Ignoring the domain.** Division by zero and roots of negatives fall outside.
-* **Assuming one-to-one.** Many inputs can share an output.
-* **Confusing the function with its formula.** The rule is the function; the formula is one way to write it.
-
-## Quick check
-
-<details><summary>1. If f(x) = 3x − 2, what is f(4)?</summary>
-10.
+<details><summary>What is the domain of 1/(x − 2)?</summary>
+All numbers except 2.
 </details>
 
-<details><summary>2. What is the domain of f(x) = 1/(x − 5)?</summary>
-All numbers except 5.
-</details>
-
-<details><summary>3. Can a function give two outputs for one input?</summary>
-No. That is what makes it a function.
+<details><summary>Is "a person → their phone numbers" a function?</summary>
+Not to single numbers, since one person may have two. It is a function to the set of their numbers.
 </details>
 
 ## Key terms
 
-* **Function:** a rule giving exactly one output for each allowed input.
-* **Domain:** the allowed inputs.
-* **Range:** the outputs that occur.
-* **Vertical line test:** a graph is a function if no vertical line crosses it twice.
-
-## Related
-
-[[Graphs and Transformations]] · [[Linear Functions]] · [[Composition and Inverses]] · [[Limits]] · [[Derivatives]]
+* **Domain:** allowed inputs.
+* **Range:** outputs that occur.
+* **Parameterised function:** a family indexed by parameters.
