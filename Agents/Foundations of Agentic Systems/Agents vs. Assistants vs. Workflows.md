@@ -10,6 +10,12 @@ The word "agent" is used for very different things. The useful question is **who
 
 This follows the distinction in Anthropic's [Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents), which advises using the simplest option that works.
 
+## Why the distinction matters
+
+It decides how you test and what can go wrong. A **workflow** has a small number of paths, so you can write a test for each and know in advance which tools can run. An **agent** chooses its own path, so two runs of the same request may differ; you can test outcomes over many trials, but you cannot list everything it might do. That is why limits, permissions and logs matter much more for agents.
+
+The categories also blend. A workflow may contain one step that is itself a small agent ("search until you find the policy"), and an assistant may call tools on its own between your messages. Describe a system by what the model is allowed to decide, not by its marketing name.
+
 ## Side by side
 
 ```python
@@ -41,6 +47,10 @@ print(agent("what are your opening hours?"))
 ## Choose
 
 Workflow when you can write the steps down: it is cheaper, predictable and testable. Agent when the steps depend on what is discovered along the way.
+
+## Reading the output
+
+The workflow runs the same three steps for every refund ticket, whether or not the order was late. The agent looked at the order first, and only then read the refund policy and proposed a refund. For the opening-hours question it did nothing extra. That flexibility is the whole benefit, and it is also the risk: had the order record been wrong, the agent would have acted on it. Note that the refund step is marked as needing approval, a line drawn by the designer and not by the model.
 
 ## Practise
 

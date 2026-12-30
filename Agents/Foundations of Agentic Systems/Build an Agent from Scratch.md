@@ -2,6 +2,15 @@ A working agent is about thirty lines: tools, a model that picks one, and a loop
 
 **You need:** [[Anatomy of an Agent Architecture]].
 
+## The four pieces
+
+Read the program in this order.
+
+* **Tools** are ordinary functions. `calculate` walks the parsed expression and accepts only numbers and four operators. Calling Python's `eval` on model output instead would let it run any code.
+* **The model** is a function from the goal and history to the next action. Everything it "knows" about the task comes through `history`.
+* **The loop** runs the action, records the result and asks again.
+* **The limit**, `max_steps`, guarantees that it ends.
+
 ## The whole program
 
 The model is scripted so the run is repeatable; everything else is what a real agent does.
@@ -59,6 +68,12 @@ Sales were 358 against a target of 400: missed.
 ```
 
 Read step 3: it guessed a file name wrongly. Because the **error message listed the real files**, the next step recovered. Good error messages are part of an agent's design.
+
+## Follow the history
+
+After step 1 the history holds the three sales lines; step 2 turns them into a sum, 358. Step 3 asks for `target.txt`, which does not exist. The loop does not crash: the error string becomes just another observation. Step 4 uses it to read the right file, and the final answer compares 358 with 400.
+
+Notice what the scripted model cannot do: cope with anything its author did not foresee. A real model handles new situations, and for the same reason it may pick wrong tools, misread results or stop early. The loop, the limits and the error messages are what keep those mistakes recoverable.
 
 ## Swap in a real model
 

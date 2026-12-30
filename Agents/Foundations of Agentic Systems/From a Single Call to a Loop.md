@@ -4,6 +4,12 @@ A single call answers from what it was given. An **agent** acts, looks at the re
 
 ![A single call goes in and out once; an agent cycles between deciding, acting and observing.](_figures/loop.svg)
 
+## Why one call is not enough
+
+A language model produces its answer from what is in the prompt. If the task needs something that is not there, such as today's stock level or whether the code it just wrote actually runs, the model can only guess, and the guess reads as confidently as a fact. Nothing in a single call lets it find out and correct itself.
+
+A loop changes what the model can know. It may ask for information, receive it, and decide again with more in front of it. The model is no better than before; its **inputs** are.
+
 ## One change
 
 ```python
@@ -41,9 +47,22 @@ title: One shot or a loop
 fallback: Step through a task done in one call and in a loop.
 ```
 
+## Reading the run
+
+The first guess, 50, is all a single call could give, and it is wrong. In the loop, each reply ("higher" or "lower") removes about half of the remaining numbers, so 100 possibilities are settled in at most seven steps. Two things made that work:
+
+1. **The observation carried information.** Had the environment only said "wrong", the agent would have had to try numbers one by one.
+2. **The state kept what was learned.** `low` and `high` are the agent's memory. Drop them and it repeats its first guess for ever.
+
+Real agents follow the same two rules: tools should return informative results, and what has been learned must stay where the model can see it.
+
 ## What the loop costs
 
 More calls, more time, more money, and errors that can build on each other. A loop also needs a way to **stop**.
+
+## When a single call is the better design
+
+Translation, summarising a supplied text or classifying a message need nothing from outside and have no step whose result changes the next. A loop would add cost and new ways to fail without adding knowledge. Ask: **is there something the model must find out or check before it can finish?** If not, do not build an agent.
 
 ## Practise
 

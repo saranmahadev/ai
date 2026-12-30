@@ -131,3 +131,10 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [ ] Programming and tools for AI
 - [ ] Reinforcement Learning
 - [ ] Build projects
+
+## Depth pass
+
+The first pass replaced the template but left many lessons too brief. This pass adds the explanation,
+reasoning and failure cases each one needs, chapter by chapter, thinnest course first.
+
+- [x] Agents: Foundations of Agentic Systems

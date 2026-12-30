@@ -2,6 +2,10 @@
 
 **You need:** [[From a Single Call to a Loop]].
 
+## The idea comes from control
+
+A toaster with a timer is open-loop: it heats for two minutes whatever the bread looks like. A thermostat is closed-loop: it measures the room and switches the heater according to the gap between what it wants and what it sees. Closing the loop needs three things: a **target**, a **measurement** of where you are, and an action that depends on the difference.
+
 ## Drift
 
 A robot tries to move 1 unit per step, but each move is slightly off:
@@ -31,6 +35,12 @@ id: open-vs-closed-loop
 title: With and without checking
 fallback: Change the noise and compare where each ends up.
 ```
+
+## Why the errors differ
+
+In the open-loop line, every slip is added to all the earlier ones. The slips here lean backwards (their average is −0.1), so after 20 steps the robot is about 2 units short and would fall further behind for ever. The closed-loop robot aims from its actual position, so an old slip is corrected at the next step and only the latest one remains.
+
+Feedback is only as good as the measurement. If the position sensor itself reads 2 units high, the closed-loop robot settles 2 units from the target and reports success. For an agent, a tool that returns "done" without doing anything is that broken sensor.
 
 ## For agents
 

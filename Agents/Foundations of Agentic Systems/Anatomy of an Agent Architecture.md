@@ -13,6 +13,18 @@ Under different names, agents have the same parts: a **model** that decides, **t
 | loop control | step, time and cost limits | runs for ever |
 | oversight | approval, logs, stop button | mistakes go unnoticed |
 
+## One turn, end to end
+
+Suppose the request is "move my 3 pm meeting to tomorrow".
+
+1. The **instructions** say the agent manages a calendar and must confirm before changing it.
+2. The **model** reads the request and asks to search the calendar.
+3. The **harness** checks that this tool is allowed, runs it and puts the result into the **state**.
+4. The model now sees two 3 pm entries and asks the user which one. The loop pauses here.
+5. After the answer, the model proposes the change; **oversight** asks for confirmation; the tool runs; the result is read back.
+
+The model made every choice about *what to try*. Code made every choice about *what is permitted*. Keeping that division clear is most of good agent design.
+
 ## Stopping is a feature
 
 ```python
@@ -40,6 +52,12 @@ id: agent-architecture-anatomy
 title: Follow one turn
 fallback: Step through the parts of an agent as they handle a request.
 ```
+
+## Choosing the limits
+
+Each rule above catches a different failure. A step limit stops a wandering run, a budget stops an expensive one (a few steps with huge inputs can cost more than many small ones), and the repeat check catches the agent that keeps retrying the same call. Order matters: `done` is tested first, so a task that finishes on its last allowed step counts as a success.
+
+What happens **at** a limit matters as much as the number. A good agent reports what it completed, what remains and why it stopped, so that a person can continue. Set the numbers from real runs: look at how many steps successful tasks take, and allow a margin above that.
 
 ## Practise
 
