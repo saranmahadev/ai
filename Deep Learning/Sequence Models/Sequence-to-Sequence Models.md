@@ -1,88 +1,68 @@
-A **sequence-to-sequence (seq2seq)** model turns one sequence into another, possibly of a different length — a sentence in one language into a sentence in another, say. An **encoder** RNN reads the whole input and compresses it into a single vector; a **decoder** RNN starts from that vector and generates the output one step at a time, each step feeding its own previous output back in as the next input.
+To turn one sequence into another of a different length, an **encoder** reads the input into a state, and a **decoder** generates the output from it.
 
 **You need:** [[Bidirectional and Stacked RNNs]] and [[Recurrent Neural Networks]].
 
-## The question it answers
+![The encoder passes one fixed-size vector to the decoder, which produces the output one step at a time.](_figures/seq2seq.svg)
 
-"Translation input and output sentences are rarely the same length — how can one RNN handle that mismatch?" Use two RNNs instead of one: an encoder that reads the whole input and distills it into a fixed-size summary, and a decoder that generates the output from that summary, for as many steps as it needs.
+## Training and use
 
-## Intuition: read it all, then speak
+In training the decoder is given the correct previous symbol (**teacher forcing**). In use it must feed back its own guesses, so one early mistake can derail the rest. Choosing outputs: [[Greedy and Beam Search Decoding]].
 
-Imagine translating a sentence by first reading the whole thing, forming a complete understanding of what it means, and only then starting to speak the translation — one word at a time, each word informed by what you understood plus everything you've said in the translation so far. The encoder plays "read it all and understand"; the decoder plays "now speak it, one word at a time."
+## See the bottleneck
 
-## Definitions
+Task: read digits and write them in reverse.
+
+```python no-run
+import torch
+from torch import nn
+
+def run(length, steps=1500, hidden=128):
+    torch.manual_seed(0)
+    emb_in, emb_out = nn.Embedding(10, 32), nn.Embedding(11, 32)      # 10 is the start symbol
+    enc, dec = nn.GRU(32, hidden, batch_first=True), nn.GRU(32, hidden, batch_first=True)
+    head = nn.Linear(hidden, 10)
+    params = [p for m in (emb_in, emb_out, enc, dec, head) for p in m.parameters()]
+    optimiser = torch.optim.Adam(params, lr=0.005)
+    for _ in range(steps):
+        x = torch.randint(0, 10, (64, length))
+        y = x.flip(1)
+        _, state = enc(emb_in(x))                                     # the whole input, as one vector
+        shifted = torch.cat([torch.full((64, 1), 10), y[:, :-1]], 1)
+        out, _ = dec(emb_out(shifted), state)
+        loss = nn.functional.cross_entropy(head(out).flatten(0, 1), y.flatten())
+        optimiser.zero_grad(); loss.backward()
+        torch.nn.utils.clip_grad_norm_(params, 1.0); optimiser.step()
+    x = torch.randint(0, 10, (1000, length))
+    with torch.no_grad():
+        _, state = enc(emb_in(x))
+        token, outputs = torch.full((1000, 1), 10), []
+        for _ in range(length):
+            out, state = dec(emb_out(token), state)
+            token = head(out).argmax(-1)
+            outputs.append(token)
+    return (torch.cat(outputs, 1) == x.flip(1)).all(1).float().mean().item()
+
+for length in (5, 10, 20, 40):
+    print(f"length {length:2}: whole sequence correct {run(length):.2f}")
+```
 
 ```text
-encoder:   read x₁, …, x_n, keep only the final hidden state h_enc  (the "context vector")
-decoder:   h_dec₀ = h_enc;  at each step, feed the previous output back in as the next input
-           h_dec_t = RNN(prev_output, h_dec_(t-1))
-           output_t = (some function of) h_dec_t
+length  5: whole sequence correct 0.96
+length 10: whole sequence correct 0.82
+length 20: whole sequence correct 0.07
+length 40: whole sequence correct 0.00
 ```
 
-During training, the decoder is usually fed the *true* previous output instead of its own guess (**teacher forcing**), which trains faster and more stably; at inference, with no true answer available, it must feed back whatever it actually generated.
+The vector between them has a fixed size, so longer inputs lose detail. The fix is to let the decoder look back at every encoder state: [[Encoder-Decoder Architectures with Attention]].
 
-## A worked example
+Source: Sutskever, Vinyals and Le, [Sequence to Sequence Learning](https://arxiv.org/abs/1409.3215) (2014).
 
-Encoding `(1, 0, 1)` with the encoder weights from [[Recurrent Neural Networks|the RNN worked example]] produces a context vector `h_enc = 0.7565`. The decoder (different weights: `Wₓ = 0.6`, `Wₕ = 0.7`, `b = 0.05`) starts from that context and generates three steps, feeding each output back in:
+## Practise
 
-```text
-h_dec₀ = 0.7565 (the encoder's final hidden state)
-
-step 1: input = 0 (start token)        h₁ = 0.5224    output₁ = sigmoid(h₁) = 0.6277
-step 2: input = output₁ = 0.6277       h₂ = 0.6597    output₂ = sigmoid(h₂) = 0.6592
-step 3: input = output₂ = 0.6592       h₃ = 0.7198    output₃ = sigmoid(h₃) = 0.6726
-```
-
-Every decoder step depends on the whole input sentence only indirectly, through the one number `h_enc = 0.7565` passed in at the very start — everything else about the input has already been compressed away by the time decoding begins.
-
-## Bench
-
-```bench
-id: seq2seq-decode
-title: Encode once, decode step by step
-fallback: An editable input sequence feeds an encoder, producing one context value. Step the decoder forward, watching each output get fed back in as the next input.
-```
-
-**Try this**
-
-1. Change the input sequence and watch how much the context vector (and every later decoder output) shifts.
-2. Step through decoding and watch each output feed into the next step as input.
-3. Compare decoder outputs when starting from two very different context values.
-
-**What you should notice:** once decoding starts, the decoder never looks back at the original input sequence directly — the entire input is represented only through the single starting context value, a real bottleneck that [[Attention and the Road to Transformers|attention]] was invented to remove.
-
-## Where it appears in AI
-
-* **Machine translation** (Sutskever, Vinyals and Le's 2014 encoder-decoder model) was the breakthrough application that popularised this architecture.
-* **Any "input sequence in, output sequence out" task** — summarisation, speech-to-text, chatbot responses — fits this template, whatever the specific encoder and decoder architecture.
-* **The single-vector bottleneck** this architecture has, where the entire input is squeezed through one fixed-size context vector, is exactly the limitation [[Encoder-Decoder Architectures with Attention|attention-augmented decoders]] were built to fix.
-
-## Common pitfalls
-
-* **Forgetting the context vector is a bottleneck.** Squeezing an arbitrarily long input into one fixed-size vector loses information, especially for long sequences.
-* **Confusing teacher forcing (training) with free-running generation (inference).** A decoder trained only with teacher forcing can behave very differently once it must rely on its own, possibly imperfect, previous outputs.
-* **Expecting the decoder to "remember" the raw input.** It only has access to the input through the encoder's final hidden state — nothing more.
-
-## Quick check
-
-<details><summary>1. What single piece of information does the decoder receive about the entire input sequence?</summary>
-The encoder's final hidden state (the context vector) — a single fixed-size summary, nothing more detailed.
-</details>
-
-<details><summary>2. What is teacher forcing?</summary>
-Feeding the decoder the true previous output (rather than its own generated output) during training, for faster and more stable learning.
-</details>
-
-<details><summary>3. Why might a seq2seq model without attention struggle on long input sentences?</summary>
-The entire sentence must be compressed into one fixed-size context vector, which can only hold so much information regardless of how long the input actually is.
+<details><summary>Why is teacher forcing not available at test time?</summary>
+The correct output is what we are trying to produce.
 </details>
 
 ## Key terms
 
-* **Encoder:** the RNN that reads the input sequence and produces a context vector.
-* **Decoder:** the RNN that generates the output sequence, starting from the context vector.
-* **Teacher forcing:** feeding the true previous output during training instead of the model's own generated output.
-
-## Related
-
-[[Bidirectional and Stacked RNNs]] · [[Recurrent Neural Networks]] · [[Encoder-Decoder Architectures with Attention]] · [[Why Attention Replaced Recurrence]]
+* **Encoder-decoder:** one network reads, another writes.
