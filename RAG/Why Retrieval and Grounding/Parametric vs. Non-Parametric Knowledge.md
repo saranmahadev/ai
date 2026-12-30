@@ -1,86 +1,52 @@
-A language model's "knowledge" isn't stored the way a database stores facts. It's baked into millions of weight values during training, which means updating it means retraining — there's no row to edit. Retrieval gives a model a second, very different kind of knowledge: a document store it can search at answer-time, which can be edited the instant a new document arrives.
+A model can know something in two ways: stored in its **weights**, or **looked up** at the moment of answering.
 
 **You need:** [[Embeddings and Similarity Search]].
 
-## The question it answers
+![Parametric knowledge sits inside the model's weights; non-parametric knowledge sits in documents the model reads at answer time.](_figures/two.svg)
 
-"Where does a model's knowledge actually live, and why does that matter?" **Parametric knowledge** is whatever got compressed into a model's weights during training — implicit, diffuse across millions of parameters, and frozen until the next training run. **Non-parametric knowledge** is an external store (documents, a database) the model consults at answer-time — explicit, inspectable, and editable immediately, with no retraining at all.
+## The difference
 
-## Intuition
+```python
+import numpy as np
+# parametric: fit a line, then throw the data away; only two numbers remain
+x = np.array([1.0, 2, 3, 4, 5]); y = np.array([3.1, 4.9, 7.2, 8.8, 11.0])
+slope, intercept = np.polyfit(x, y, 1)
+print(f"weights: slope {slope:.2f}, intercept {intercept:.2f}")
 
-Parametric knowledge is like a fact a person memorized years ago from a textbook: it's genuinely theirs, but updating it means re-studying. Non-parametric knowledge is like handing that same person a current reference book before they answer: anyone can add a page to the book the moment new information exists, with no need for the person to "relearn" anything.
+# non-parametric: keep the examples and look up the nearest
+table = dict(zip(x, y))
+query = 3.2
+nearest = min(table, key=lambda k: abs(k - query))
+print(f"at {query}: model says {slope * query + intercept:.2f}, lookup says {table[nearest]} (from x = {nearest:.0f})")
 
-## Definition and notation
-
-```text
-parametric answer(fact)      = lookup in trained weights         (frozen until retrained)
-non-parametric answer(fact)  = lookup in an external document store (editable anytime)
+table[6.0] = 40.0                      # new fact: just add it
+print(f"after adding a fact, lookup at 6 says {table[6.0]}; the fitted line still says {slope * 6 + intercept:.2f}")
 ```
 
-## A worked example
-
-A fact that didn't exist when the model was trained, checked before and after a new document is added to the store:
-
-```text
-before the document is added:
-  parametric model:       "unknown — not in this source"
-  retrieval-augmented:    "unknown — not in this source"
-
-after the document is added to the store (no retraining):
-  parametric model:       "unknown — not in this source"   (unchanged — its weights never moved)
-  retrieval-augmented:    "effective March 2026"            (found the new document instantly)
+```output
+weights: slope 1.97, intercept 1.09
+at 3.2: model says 7.39, lookup says 7.2 (from x = 3)
+after adding a fact, lookup at 6 says 40.0; the fitted line still says 12.91
 ```
 
-The retrieval-augmented answer changed the moment a document was added. The parametric model's answer didn't move at all — and won't, until it's retrained on data that includes this fact.
+## What follows from it
 
-## Bench
+| | Parametric (weights) | Non-parametric (documents) |
+| --- | --- | --- |
+| Update | retrain | edit a file |
+| Point to a source | hard | natural |
+| Remove one fact | very hard | delete it |
+| Works without a search step | yes | no |
+| Generalises | well | only as far as what is found |
 
-```bench
-id: parametric-vs-retrieved
-title: One of these can be updated without retraining
-fallback: Add a new document to a store and compare how a parametric and a retrieval-augmented answer respond.
-```
+**RAG** (retrieval-augmented generation) combines them: the weights supply language and reasoning, the documents supply facts ([Lewis and others, 2020](https://arxiv.org/abs/2005.11401)).
 
-**Try this**
+## Practise
 
-1. Note both answers are "unknown" before anything is added.
-2. Click to add the new document and see only one answer change.
-3. Imagine this fact changing again next month — which approach handles that without any extra training work?
-
-**What you should notice:** adding a document changes what the retrieval-augmented system can answer immediately; it changes nothing about the parametric model, which stays wrong (or honestly "unknown") until someone retrains it.
-
-## Where it appears in AI
-
-* **This is the entire reason retrieval-augmented generation exists**: every topic in this subject is, in one way or another, about building and using the non-parametric half of this picture well.
-* **[[Hallucination and Knowledge Cutoff]] is what happens when a model is forced to answer from parametric knowledge alone, past the point where that knowledge is current or complete.**
-* **[[RAG vs. Fine-Tuning vs. Long-Context]] compares this topic's two knowledge stores against a third option — stuffing non-parametric information directly into the prompt instead of a searchable store.**
-
-## Common pitfalls
-
-* **Assuming fine-tuning and retrieval solve the same problem.** Fine-tuning changes parametric knowledge (slowly, in bulk, requiring retraining); retrieval adds non-parametric knowledge (instantly, per-document, requiring no retraining) — they're genuinely different mechanisms with different trade-offs.
-* **Expecting a parametric model to "know" something just because it's true and recent.** If it wasn't in the training data, it isn't in the weights — there's no partial credit for information existing on the internet somewhere.
-* **Forgetting that non-parametric knowledge is only as good as what's actually in the store.** A retrieval-augmented system can't retrieve a fact that was never added to its document collection either.
-
-## Quick check
-
-<details><summary>1. In the worked example, why does the parametric model's answer stay "unknown" even after the document is added to the store?</summary>
-Adding a document to the store doesn't touch the model's weights at all — the parametric model's answer only changes if the model is retrained on data that includes the new fact.
-</details>
-
-<details><summary>2. Is non-parametric knowledge "better" than parametric knowledge in general?</summary>
-Not universally — it's better for facts that need to stay current or be added instantly, but parametric knowledge captures patterns, language ability and reasoning that aren't naturally expressed as retrievable documents.
-</details>
-
-<details><summary>3. What has to happen for a parametric model's knowledge about a given fact to change?</summary>
-Retraining (or fine-tuning) on data that includes that fact — there's no equivalent of "adding a document" for weights that have already been trained.
+<details><summary>A customer asks to be forgotten. Which kind of storage makes that easy?</summary>
+Documents: delete the records. Facts absorbed into weights are hard to remove reliably.
 </details>
 
 ## Key terms
 
-* **Parametric knowledge:** information implicitly stored in a model's trained weights, updatable only by retraining.
-* **Non-parametric knowledge:** information kept in an external, searchable store, updatable immediately without touching the model.
-* **Retrieval-augmented generation (RAG):** combining a model's parametric knowledge with non-parametric knowledge fetched from a document store at answer-time.
-
-## Related
-
-[[Hallucination and Knowledge Cutoff]] · [[RAG vs. Fine-Tuning vs. Long-Context]] · [[Anatomy of a RAG Pipeline]]
+* **Non-parametric:** keeping the data and consulting it, rather than compressing it into fixed weights.
