@@ -159,6 +159,8 @@ body[data-section="curriculum"] .nav-curriculum, body[data-section="glossary"] .
 .chapter-intro { padding-bottom: 16px; font-size: 15px; color: var(--cocoa); max-width: 760px; }
 .lessons { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 0 48px; }
 .lessons li { border-top: 1px solid var(--crust); }
+.lessons li.parts { grid-column: 1 / -1; border-top: 0; }
+.lessons li.parts ol { list-style: none; margin: 0 0 8px; padding: 0 0 0 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 0 32px; }
 .lesson-row { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 6px 0; color: var(--ink); text-decoration: none; }
 .lesson-row .n { width: 20px; font: 400 12px var(--mono); color: var(--cocoa); }
 .lesson-row .t { flex: 1; }
@@ -182,6 +184,8 @@ body[data-section="curriculum"] .nav-curriculum, body[data-section="glossary"] .
 .lesson-side ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--crust); }
 .lesson-side ol a { display: block; margin-left: -1px; padding: 9px 0 9px 16px; border-left: 2px solid transparent; font-size: 14px; line-height: 1.35; color: var(--cocoa); text-decoration: none; }
 .lesson-side ol a:hover { color: var(--ink); }
+.lesson-side ol.side-parts { border-left: 0; margin-left: 14px; }
+.lesson-side ol.side-parts a { font-size: 13px; padding-block: 7px; }
 .lesson-side ol a.read::after { content: "✓"; margin-left: 8px; color: var(--link); font-size: 12px; }
 .lesson-side ol a[aria-current] { border-left-color: var(--orange); color: var(--ink); font-weight: 600; }
 .lesson-main { min-width: 0; width: 100%; max-width: 720px; margin: 0 auto; }
@@ -224,6 +228,20 @@ body[data-section="curriculum"] .nav-curriculum, body[data-section="glossary"] .
 .prose code { font: 400 .8em var(--mono); background: var(--oat); padding: 2px 6px; border-radius: 4px; }
 .prose pre { padding: 20px 24px; background: var(--oat); border-radius: 10px; overflow-x: auto; font: 400 15px/1.7 var(--mono); }
 .prose pre code { font: inherit; background: none; padding: 0; }
+.prose pre.code { position: relative; }
+.prose pre.python .tk-k { color: var(--link); font-weight: 600; }
+.prose pre.python .tk-s, .prose pre.python .tk-n { color: var(--cocoa); }
+.prose pre.python .tk-c { color: var(--muted); font-style: italic; }
+.prose pre.python .tk-f { font-weight: 600; }
+.prose pre.output { background: none; border: 1px solid var(--crust); border-left-width: 3px; color: var(--cocoa); }
+.prose pre.python + pre.output { margin-top: -0.6em; }
+.copy-code { position: absolute; top: 8px; right: 8px; min-height: 30px; padding: 0 10px; font: 500 12px var(--sans); color: var(--cocoa); background: var(--card); border: 1px solid var(--crust); border-radius: 8px; cursor: pointer; }
+.prose .math { display: block; margin: 1.2em 0; overflow-x: auto; overflow-y: hidden; }
+.prose math { font-size: 1.08em; }
+.prose math[display="block"] { margin: 0; }
+.prose .figure { display: block; margin: 1.6em 0; text-align: center; color: var(--ink); }
+.prose .figure svg { max-width: 100%; height: auto; font-family: var(--sans); }
+.prose .figure .caption { display: block; margin-top: 8px; font: 400 14px/1.5 var(--sans); color: var(--muted); }
 .prose blockquote { margin-left: 0; margin-right: 0; padding: 4px 0 4px 24px; border-left: 2px solid var(--orange); color: var(--cocoa); }
 .prose blockquote.callout { padding: 20px 24px; border: 0; background: var(--oat); border-radius: 10px; color: var(--ink); font-size: .9em; }
 .prose blockquote > :first-child { margin-top: 0; } .prose blockquote > :last-child { margin-bottom: 0; }

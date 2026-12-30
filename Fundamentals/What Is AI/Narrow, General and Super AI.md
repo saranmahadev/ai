@@ -1,91 +1,54 @@
-**Narrow AI** does one job, or a small family of jobs, very well. **General AI** would handle a wide range of tasks the way a person can. **Superintelligence** would go far beyond human ability. Every AI system in daily use is narrow or somewhere along the road towards broad, and "general" is a contested word without an agreed test.
+Claims about AI often slide from "it does this task well" to "it is intelligent". The words **narrow**, **general** and **super** separate those claims, as long as you treat breadth and skill as two different things.
 
-**You need:** [[What Counts as AI]] and [[AI, ML, DL and Generative AI]].
+**You need:** [[What Counts as AI]].
 
-## The question it answers
+## Two separate questions
 
-Headlines talk about machines that "think like us", and a chess program cannot even read an email. How do those fit together? The three labels give a rough map of how much a system can do, and where science fiction begins.
+1. **How well** does it perform: below, level with or beyond skilled people?
+2. **How widely** does that hold: one task, or most tasks a person could learn?
 
-## Intuition: a specialist and a generalist
-
-Picture a world-class surgeon and a capable general practitioner. The surgeon is unbeatable at one operation but is not the person to ask about your allergies. The general practitioner covers many things competently. Narrow AI is the specialist, and the hope (or fear) behind "general AI" is a system that can turn its hand to almost anything.
-
-| Label | Meaning | Status |
+| | One narrow task | A wide range of tasks |
 | --- | --- | --- |
-| **Narrow AI** (also "weak AI") | Built for one task or a tight family of tasks | Every deployed system |
-| **General AI** (AGI) | Flexible across most intellectual tasks a person can do, able to learn new ones | A goal and a debate, with no agreed definition or test |
-| **Superintelligence** | Far better than the best humans at nearly everything | Hypothetical |
+| **Below skilled people** | Many ordinary classifiers | Uneven general assistants on their weak tasks |
+| **Around skilled people** | Good speech transcription | What people usually mean by **artificial general intelligence** (AGI) |
+| **Beyond the best people** | Chess and Go programs; protein structure prediction | **Artificial superintelligence** (ASI), which remains hypothetical |
 
-The term *superintelligence* is associated with the philosopher Nick Bostrom, who wrote a book of that name in 2014.
+The bottom-left cell matters. A chess program far stronger than any person is still **narrow**: it cannot book a train ticket. Being superhuman at something is not the same as being superintelligent.
 
-## Why "general" is slippery
+## Where today's large models sit
 
-Ask ten researchers what counts as general intelligence and you will get different answers: matching an average adult across all tasks, matching experts, earning money autonomously, learning any new skill from a few examples. Because there is no agreed test, claims that a system "is" or "is not" AGI mostly reflect which definition the speaker chose. This site treats AGI as an open question, not a milestone with a date.
+Large language models broke the old picture of narrow systems. One model can draft a letter, explain a theorem, translate and write code. That is real breadth.
 
-It also helps to see capability as a **spectrum**, not a switch. A chess engine sits at one end. A language-model chatbot can attempt many text-based tasks, from essays to summaries to simple classification, and yet it is not a specialist at any of them, cannot steer a car, and can be confidently wrong. Ability is **uneven**: brilliant at one thing, and oddly weak at a neighbouring thing.
+Their ability is also **uneven** in a way human ability is not: strong on tasks that sound hard, and sometimes wrong on ones that sound easy, such as careful counting. Because of this, a single word like "general" hides more than it says. Ask for the particular task, the conditions and the measured result.
 
-## A worked example: counting what a system can do
+Whether current systems already count as AGI is disputed, largely because people set the bar in different places. Researchers at Google DeepMind proposed [a graded scheme](https://arxiv.org/abs/2311.02462) in 2023: levels of performance (from "emerging" to "superhuman") recorded separately for narrow and general systems. It replaces one yes-or-no argument with something you can measure, and keeps a further question apart: how much **autonomy** a system is given, which is a choice made by whoever deploys it and not a property of its skill.
 
-Score six systems on six tasks (chess, labelling a photo, filtering spam, writing an essay, vacuuming a room, steering a car), where "yes" or "partly" both count:
+## Checking a claim
 
-| System | Tasks it can touch (of 6) |
-| --- | --- |
-| Chess engine | 1 (chess) |
-| Robot vacuum | 1 (vacuuming) |
-| Spam filter | 1 (spam) |
-| Self-driving software | 2 (steering, and partly recognising objects) |
-| Language-model chatbot | 4 (essays, and partly chess, photos and spam) |
+When you read "AI now matches doctors", ask:
 
-The chatbot is far broader than the specialists, but it is still far from covering everything, and "partly" hides a wide gap in quality. Breadth is not the same as general intelligence.
+* On **which task** exactly, and with what information?
+* Compared with **which people**, under what time limit and with what tools?
+* On data from **where**? Would it hold at another hospital?
+* What happens when it is **wrong**, and who notices?
 
-## Bench
+## Questions to test yourself
 
-```bench
-id: capability-matrix
-title: What can each system do?
-fallback: A grid of six kinds of AI system against six tasks, marking which each can do fully, partly or not at all, with a sentence about each system.
-```
-
-**Try this**
-
-1. Click each system in turn. Which is the broadest? Which is the deepest at its own task?
-2. Look at the language-model chatbot's row. Which "partly" cells would you want to check before trusting it?
-3. Imagine adding a seventh task, "diagnose a car engine from its sound". Which systems would score anything?
-
-**What you should notice:** the strongest systems at a task are usually specialists, and the broadest system is rarely the best at any single task. The table is a rough guide for typical systems, and general-purpose models change quickly, so check current abilities before relying on any row.
-
-## Where it appears in AI
-
-The specialist-versus-generalist tension runs through every subject. [[Machine Learning]] usually builds specialists. Large [[LLMs]] and [[Generative AI]] models are trained broadly, then adapted to tasks, which is why they feel so different. [[Agents]] combine a broad model with tools to reach further.
-
-## Common pitfalls
-
-* **"AI" in a headline usually means narrow AI.** Being superhuman at one task says little about anything else.
-* **Breadth is not depth.** Doing many things acceptably is different from doing one thing at expert level.
-* **Do not treat AGI as a settled finish line.** Definitions differ, so claims about it need the definition attached.
-* **Fluent is not the same as reliable.** A system that sounds confident across many topics can still be wrong in any of them.
-
-## Quick check
-
-<details><summary>1. Is a chess engine that beats every human a general intelligence?</summary>
-No. It is superhuman at one narrow task and cannot do anything outside it, so it is narrow AI.
+<details><summary>A program beats every human at Go. Is it superintelligent?</summary>
+No. It is superhuman at one narrow task. Superintelligence means exceeding people across essentially all domains.
 </details>
 
-<details><summary>2. Why is it hard to say whether a system is AGI?</summary>
-There is no agreed definition or test, so the answer depends on which definition is used.
-</details>
-
-<details><summary>3. What does it mean that ability is "uneven"?</summary>
-A system can be excellent at one task and weak at a similar-looking one, so judging it from a single strength is misleading.
+<details><summary>Why keep autonomy separate from capability?</summary>
+A very capable system can be used only to make suggestions, and a weak one can be given control. Risk depends on both, and they are decided separately.
 </details>
 
 ## Key terms
 
-* **Narrow AI:** a system built for one task or a tight family of tasks.
-* **Artificial general intelligence (AGI):** a hypothetical system flexible across most intellectual tasks a person can do. There is no agreed definition or test.
-* **Superintelligence:** a hypothetical system far better than the best humans at nearly everything.
-* **Uneven ability:** being excellent at one task and weak at a similar-looking one.
+* **Narrow AI:** a system built for, or reliable at, a limited set of tasks.
+* **Artificial general intelligence:** roughly human-level ability across most tasks; definitions differ.
+* **Artificial superintelligence:** ability far beyond humans in essentially every domain; hypothetical.
+* **Autonomy:** how much a system is allowed to do without a person checking.
 
-## Related
+## Sources
 
-[[What Counts as AI]] · [[AI, ML, DL and Generative AI]] · [[A Short History of AI]] · [[LLMs]] · [[Agents]]
+* M. R. Morris and colleagues, [Levels of AGI for operationalizing progress on the path to AGI](https://arxiv.org/abs/2311.02462), 2023.

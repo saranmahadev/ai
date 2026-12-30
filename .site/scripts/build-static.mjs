@@ -33,15 +33,13 @@ const views = createViews({
   prose: toPaths
 });
 
-// The "Quick check" section's <details>/<summary> pairs double as FAQPage structured data.
+// Questions with hidden answers (<details> whose summary asks something) double as FAQPage structured data.
 function quickCheckOf(html) {
-  const m = html.match(/<h2 id="quick-check">[\s\S]*?<\/h2>([\s\S]*?)(?=<h2[ >]|$)/);
-  if (!m) return [];
-  return [...m[1].matchAll(/<details>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)]
+  return [...html.matchAll(/<details>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)]
     .map((x) => ({
       q: decode(x[1].replace(/<[^>]+>/g, "")).replace(/^\s*\d+\.\s*/, "").trim(),
       a: decode(x[2].replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim()
-    })).filter((x) => x.q && x.a);
+    })).filter((x) => x.q.endsWith("?") && x.a);
 }
 
 const jsonLd = (obj) => `<script type="application/ld+json">${JSON.stringify(obj)}</script>`;
@@ -140,7 +138,7 @@ function glossaryIndexPage() {
 function curriculumPage() {
   const url = `${SITE_URL}/explore/`;
   const s = content.stats;
-  const description = `${s.courses} courses, ${s.chapters} chapters and ${s.lessons} lessons for learning AI in order, each with a worked example and an interactive bench.`;
+  const description = `${s.courses} courses, ${s.chapters} chapters and ${s.lessons} lessons for learning AI in order, with worked examples and runnable Python.`;
   return page({ title: "Curriculum — AI Base", description, url, body: views.curriculumView(), extraHead: breadcrumb([{ name: "Curriculum", url }]) });
 }
 
@@ -184,7 +182,7 @@ writeFileSync(join(SITE, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${S
 
 writeFileSync(join(SITE, "llms.txt"), `# AI Base
 
-> A free, open curriculum for learning AI in order: ${content.stats.courses} courses, ${content.stats.chapters} chapters and ${content.stats.lessons} lessons, read in order, each with a worked example and a running interactive bench. MIT licensed, no tracking, no ads.
+> A free, open curriculum for learning AI in order: ${content.stats.courses} courses, ${content.stats.chapters} chapters and ${content.stats.lessons} lessons, read in order, with worked examples and runnable Python. MIT licensed, no tracking, no ads.
 
 ${courses.map((p) => `- [${p.title}](${SITE_URL}/${p.id}/): ${p.blurb}`).join("\n")}
 

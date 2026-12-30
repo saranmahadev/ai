@@ -3,7 +3,8 @@
 // never drift apart. Nothing here touches the DOM, localStorage or the network: the caller passes in
 // how to link (`link`, `anchor`, `prose`) and what the reader has done (`read`, `progress`).
 //
-// Structure: a course has chapters; a chapter has an optional intro page and its lessons.
+// Structure: a course has chapters; a chapter has an optional intro page and its topics (`chapter.lessons`).
+// A topic is one lesson, or an overview lesson followed by parts (`chapter.parts[topic]`).
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const REPO = "https://github.com/saranmahadev/ai";
@@ -45,10 +46,12 @@ export function siteFooter() {
 export function createViews({ content, link, anchor, prose = (h) => h, read = () => new Set(), progress = () => ({}), app = false }) {
   const T = content.topics;
   const courses = content.courses.filter((c) => !c.planned);
-  const lessonsOf = (c) => c.chapters.flatMap((ch) => ch.lessons).filter((id) => T[id]);
-  const orderOf = (c) => c.chapters.flatMap((ch) => [ch.intro, ...ch.lessons]).filter((id) => id && T[id]);
+  const partsOf = (ch, id) => ((ch.parts || {})[id] || []).filter((x) => T[x]);
+  const inChapter = (ch) => ch.lessons.flatMap((id) => [id, ...partsOf(ch, id)]).filter((id) => T[id]);
+  const lessonsOf = (c) => c.chapters.flatMap(inChapter);
+  const orderOf = (c) => c.chapters.flatMap((ch) => [ch.intro, ...inChapter(ch)]).filter((id) => id && T[id]);
   const courseOf = (id) => courses.find((c) => T[id] && c.id === T[id].course);
-  const chapterOf = (c, id) => c && c.chapters.find((ch) => ch.intro === id || ch.lessons.includes(id));
+  const chapterOf = (c, id) => c && c.chapters.find((ch) => ch.intro === id || inChapter(ch).includes(id));
   const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
   const bar = (p, label) => `<span class="bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><i style="width:${p}%"></i></span>`;
   const crumbs = (items) => `<nav class="crumbs" aria-label="Breadcrumb"><ol>${items.map((c) => `<li>${c.href ? `<a href="${c.href}">${esc(c.label)}</a>` : `<span aria-current="page">${esc(c.label)}</span>`}</li>`).join("")}</ol></nav>`;
@@ -108,7 +111,7 @@ export function createViews({ content, link, anchor, prose = (h) => h, read = ()
       <section class="hero">
         <p class="eyebrow">A free, open curriculum</p>
         <h1>Learn artificial intelligence in order, from arithmetic to agents.</h1>
-        <p class="lede">${plural(s.courses, "course")}, read one after the other. Every lesson answers one question, works a small example by hand, and lets you try the idea on an interactive bench.</p>
+        <p class="lede">${plural(s.courses, "course")}, read one after the other. Each topic is taken as far as it needs: ideas in plain language, the math behind them, Python you can run, and interactive demos where they help.</p>
         <div class="actions">
           ${up && up.started ? `<a class="btn primary" href="${link(up.id)}">Continue reading</a>` : first ? `<a class="btn primary" href="${link(first)}">Start with lesson one</a>` : ""}
           <a class="btn" href="${anchor("", "path")}" data-scroll="path">See the whole path</a>
@@ -117,7 +120,7 @@ export function createViews({ content, link, anchor, prose = (h) => h, read = ()
       <dl class="stats">
         <div><dd>${s.courses}</dd><dt>courses, in learning order</dt></div>
         <div><dd>${s.chapters}</dd><dt>chapters</dt></div>
-        <div><dd>${s.lessons}</dd><dt>lessons, each with a bench</dt></div>
+        <div><dd>${s.lessons}</dd><dt>lessons</dt></div>
         <div><dd>0</dd><dt>accounts, ads or trackers</dt></div>
       </dl>
       ${continueStrip()}
@@ -127,12 +130,12 @@ export function createViews({ content, link, anchor, prose = (h) => h, read = ()
         ${T.ai ? `<p class="aside-link"><a href="${link("ai")}">Read the big picture first: ${esc(T.ai.title)}</a></p>` : ""}
       </section>
       <section class="block">
-        <div class="block-head"><h2>Every lesson has the same shape</h2></div>
+        <div class="block-head"><h2>How the lessons teach</h2></div>
         <ol class="shape">
-          <li><span class="num">1</span><h3>The question</h3><p>One question per lesson, with the intuition in plain language before any notation.</p></li>
-          <li><span class="num">2</span><h3>A worked example</h3><p>Small numbers you can follow with a pencil, checked against the same code the bench runs.</p></li>
-          <li><span class="num">3</span><h3>The bench</h3><p>A small simulation with sliders and steps, plus experiments to try and what to notice.</p></li>
-          <li><span class="num">4</span><h3>A quick check</h3><p>Three questions with hidden answers, the key terms, and the lesson that comes next.</p></li>
+          <li><span class="num">1</span><h3>Why it exists</h3><p>The problem an idea solves, and why what came before was not enough.</p></li>
+          <li><span class="num">2</span><h3>How it works</h3><p>The reasoning, worked with real numbers, not only the result.</p></li>
+          <li><span class="num">3</span><h3>Build it</h3><p>Python you can copy and run, with the output it prints.</p></li>
+          <li><span class="num">4</span><h3>Where it breaks</h3><p>Limits, alternatives, checks on your understanding and sources to go further.</p></li>
         </ol>
       </section>
     </div>`;
@@ -161,14 +164,17 @@ export function createViews({ content, link, anchor, prose = (h) => h, read = ()
     const upChapter = up && chapterOf(c, up.id);
     const nextCourse = courses[i + 1], prevCourse = courses[i - 1];
     const chapters = c.chapters.map((ch, k) => {
-      const ids = ch.lessons.filter((id) => T[id]), n = ids.filter((id) => seen.has(id)).length;
+      const ids = inChapter(ch), n = ids.filter((id) => seen.has(id)).length;
       const status = ids.length && n === ids.length ? "Complete" : n ? `${n} of ${ids.length} read` : plural(ids.length, "lesson");
       const open = upChapter ? ch === upChapter : k === 0;
       return `<details class="chapter"${open ? " open" : ""}>
         <summary><span class="num">${pad(k + 1)}</span><span class="title">${esc(ch.title)}</span><span class="status">${status}</span><span class="sign" aria-hidden="true"></span></summary>
         <div class="chapter-body">
           ${ch.intro && T[ch.intro] ? `<p class="chapter-intro">${esc(T[ch.intro].summary || "")} <a href="${link(ch.intro)}">Chapter overview</a></p>` : ""}
-          <ol class="lessons">${ids.map((id, n2) => lessonRow(id, n2 + 1, up && up.id)).join("")}</ol>
+          <ol class="lessons">${ch.lessons.filter((id) => T[id]).map((id, n2) => {
+            const parts = partsOf(ch, id);
+            return lessonRow(id, n2 + 1, up && up.id) + (parts.length ? `<li class="parts"><ol>${parts.map((p, m) => lessonRow(p, `${n2 + 1}.${m + 1}`, up && up.id)).join("")}</ol></li>` : "");
+          }).join("")}</ol>
         </div>
       </details>`;
     }).join("");
@@ -216,22 +222,26 @@ export function createViews({ content, link, anchor, prose = (h) => h, read = ()
     const ci = c ? courses.indexOf(c) : -1, ki = ch ? c.chapters.indexOf(ch) : -1;
     const order = c ? orderOf(c) : [], at = order.indexOf(t.id);
     const prev = at > 0 ? T[order[at - 1]] : null, next = at >= 0 && at < order.length - 1 ? T[order[at + 1]] : null;
-    const li = ch ? ch.lessons.indexOf(t.id) : -1;
-    const kind = li >= 0 ? `Lesson ${li + 1} of ${ch.lessons.length}` : ch ? `Chapter ${pad(ki + 1)} · overview` : c ? `Course ${pad(ci + 1)} · overview` : "Overview";
+    const topic = t.parent || t.id;
+    const li = ch ? ch.lessons.indexOf(topic) : -1;
+    const parts = ch && li >= 0 ? partsOf(ch, topic) : [];
+    const kind = li >= 0 ? `Topic ${li + 1} of ${ch.lessons.length}${parts.length ? (t.parent ? ` · part ${parts.indexOf(t.id) + 1} of ${parts.length}` : ` · ${parts.length} parts`) : ""}` : ch ? `Chapter ${pad(ki + 1)} · overview` : c ? `Course ${pad(ci + 1)} · overview` : "Overview";
     const trail = [{ label: "Curriculum", href: home }];
     if (c) trail.push({ label: c.title, href: link(c.id) });
     if (ch && ch.title !== c.title) trail.push(ch.intro && ch.intro !== t.id ? { label: ch.title, href: link(ch.intro) } : { label: ch.title });
+    if (t.parent && T[t.parent]) trail.push({ label: T[t.parent].title, href: link(t.parent) });
     if (!ch || ch.intro !== t.id) trail.push({ label: t.title });
 
+    const item = (id) => `<a href="${link(id)}"${id === t.id ? ' aria-current="page"' : ""}${seen.has(id) ? ' class="read"' : ""}>${esc(T[id].title)}</a>`;
     const side = ch ? (() => {
-      const n = ch.lessons.filter((id) => seen.has(id)).length;
+      const ids = inChapter(ch), n = ids.filter((id) => seen.has(id)).length;
       return `<nav class="lesson-side" aria-label="${esc(ch.title)} chapter">
         <div class="side-head">
           <a class="side-course" href="${link(c.id)}">${esc(c.title)} · Chapter ${pad(ki + 1)}</a>
           ${ch.intro ? `<a class="side-chapter" href="${link(ch.intro)}"${ch.intro === t.id ? ' aria-current="page"' : ""}>${esc(ch.title)}</a>` : `<span class="side-chapter">${esc(ch.title)}</span>`}
-          ${app ? `<span class="side-count">${n} of ${ch.lessons.length} read</span>` : `<span class="side-count">${plural(ch.lessons.length, "lesson")}</span>`}
+          ${app ? `<span class="side-count">${n} of ${ids.length} read</span>` : `<span class="side-count">${plural(ids.length, "lesson")}</span>`}
         </div>
-        <ol>${ch.lessons.filter((id) => T[id]).map((id) => `<li><a href="${link(id)}"${id === t.id ? ' aria-current="page"' : ""}${seen.has(id) ? ' class="read"' : ""}>${esc(T[id].title)}</a></li>`).join("")}</ol>
+        <ol>${ch.lessons.filter((id) => T[id]).map((id) => `<li>${item(id)}${id === topic && partsOf(ch, id).length ? `<ol class="side-parts">${partsOf(ch, id).map((p) => `<li>${item(p)}</li>`).join("")}</ol>` : ""}</li>`).join("")}</ol>
       </nav>`;
     })() : "";
 
@@ -243,11 +253,11 @@ export function createViews({ content, link, anchor, prose = (h) => h, read = ()
 
     const done = seen.has(t.id);
     const markbar = !app
-      ? `<div class="markbar"><span>Track your progress and run the bench in the interactive lesson.</span><a class="btn primary" href="/#/${t.id}">Open the interactive lesson</a></div>`
+      ? `<div class="markbar"><span>Track your progress in the interactive lesson.</span><a class="btn primary" href="/#/${t.id}">Open the interactive lesson</a></div>`
       : li >= 0 && t.status === "written"
         ? `<div class="markbar" data-markbar><span>${done ? "You have read this lesson." : "Finished? Mark it and keep your place in the course."}</span><button type="button" class="btn${done ? "" : " primary"}" data-mark-read="${esc(t.id)}" aria-pressed="${done}">${done ? "Mark as unread" : "Mark as read"}</button></div>`
         : "";
-    const step = (o, dir) => o ? `<a class="step ${dir}" href="${link(o.id)}" data-topic="${esc(o.id)}"><span>${dir === "prev" ? "Previous" : "Next"}${(() => { const oc = chapterOf(c, o.id), n = oc ? oc.lessons.indexOf(o.id) : -1; return n >= 0 ? ` · lesson ${n + 1}` : oc ? " · chapter overview" : ""; })()}</span><b>${esc(o.title)}</b></a>` : `<span class="step empty"></span>`;
+    const step = (o, dir) => o ? `<a class="step ${dir}" href="${link(o.id)}" data-topic="${esc(o.id)}"><span>${dir === "prev" ? "Previous" : "Next"}${(() => { const oc = chapterOf(c, o.id), n = oc ? oc.lessons.indexOf(o.id) : -1; return o.parent ? " · part" : n >= 0 ? ` · topic ${n + 1}` : oc ? " · chapter overview" : ""; })()}</span><b>${esc(o.title)}</b></a>` : `<span class="step empty"></span>`;
 
     return `<div class="page lesson${side ? "" : " no-side"}">
       ${side}

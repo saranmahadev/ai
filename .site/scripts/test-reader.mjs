@@ -51,7 +51,7 @@ try {
   const cols = await page.evaluate(() => ["lesson-side", "lesson-main", "lesson-toc"].map((c) => Math.round(document.querySelector("." + c).getBoundingClientRect().left)));
   check("three columns: chapter, article, on this page", cols[0] < cols[1] && cols[1] < cols[2], cols.join(" < "));
   check("the chapter list marks the current lesson", (await page.locator(".lesson-side a[aria-current]").innerText()).trim() === "Derivatives");
-  check("the eyebrow places the lesson in its chapter", /^Lesson 4 of 15 · \d+ min read$/.test((await page.locator(".lesson-head .eyebrow").innerText()).trim()), await page.locator(".lesson-head .eyebrow").innerText());
+  check("the eyebrow places the lesson in its chapter", /^Topic 4 of 15 · \d+ min read$/.test((await page.locator(".lesson-head .eyebrow").innerText()).trim()), await page.locator(".lesson-head .eyebrow").innerText());
   check("prerequisites are a row of links", (await page.locator(".needs .chip").count()) === 3);
   check("previous and next lessons are offered", (await page.locator(".step.prev b").innerText()).trim() === "Continuity" && (await page.locator(".step.next b").innerText()).trim() === "Derivative Rules");
   await shot(page, "reader-top");
@@ -83,9 +83,13 @@ try {
 
   // key terms and link previews
   check("key terms are marked in the text", (await page.locator(".prose abbr.term").count()) >= 1);
-  await page.evaluate(() => scrollTo(0, 0));
+  await page.locator(".prose abbr.term").first().evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForTimeout(200);
   await page.locator(".prose abbr.term").first().focus();
   check("a key term shows its definition", await page.locator("#rtip:not([hidden])").count() === 1, (await page.locator("#rtip").innerText()).slice(0, 40));
+  // scroll first: a scroll that follows the focus would close the preview again
+  await page.locator(".prose a[data-topic]").first().evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForTimeout(200);
   await page.locator(".prose a[data-topic]").first().focus();
   await page.waitForTimeout(100);
   check("a lesson link previews its summary", (await page.locator("#rtip:not([hidden]) p").count()) === 1);

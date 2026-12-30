@@ -3,13 +3,14 @@
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { join, dirname, basename, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { marked } from "marked";
+import { Marked } from "marked";
+import { mathExtensions, codeBlock, figure, escapeHtml } from "./markdown-extras.mjs";
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const VAULT = join(SITE, "..");
 const CHECK = process.argv.includes("--check");
 const SKIP_DIRS = new Set([".git", ".obsidian", ".agents", ".github", ".site", "node_modules"]);
-const SKIP_FILES = new Set(["AGENTS.md", "CLAUDE.md", "README.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md"]);
+const SKIP_FILES = new Set(["AGENTS.md", "CLAUDE.md", "README.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "REVISION.md"]);
 const warnings = [];
 const warn = (m) => warnings.push(m);
 
@@ -80,21 +81,35 @@ for (const cfg of config.courses) {
     for (const head of chapterNotes) {
       if (used.has(head.path) || !inFolder.includes(head)) continue;
       const own = head.folder !== cfg.folder && basename(head.folder) === basename(head.path, ".md");
-      const members = own ? inFolder.filter((n) => n.folder === head.folder) : [head];
-      const rest = members.filter((n) => n !== head);
-      const linked = wikiTargets(head.body).map((t) => byTitle.get(norm(t))).filter((n) => n && rest.includes(n));
-      const seq = [head, ...new Set(linked), ...rest.filter((n) => !linked.includes(n)).sort((a, b) => a.title.localeCompare(b.title))];
-      seq.forEach((n) => used.add(n.path));
-      // a chapter with its own folder opens with its landing note (the intro); the notes it links are the lessons
-      const ids = seq.map((n) => claim(cfg.id, n)).filter(Boolean);
-      course.chapters.push({ id: slug(head.title), title: head.title, intro: own ? ids[0] : null, lessons: own ? ids.slice(1) : ids });
+      // A chapter's topics are the notes beside its landing note, plus the overview note of each topic folder
+      // (<chapter>/<Topic>/<Topic>.md). The other notes in a topic folder are that topic's parts.
+      const overviewOf = (n) => n.folder.startsWith(head.folder + "/") && basename(n.folder) === basename(n.path, ".md") && posix(dirname(n.folder)) === head.folder;
+      const members = own ? inFolder.filter((n) => n.folder === head.folder || overviewOf(n)) : [head];
+      const ordered = (from, rest) => {
+        const linked = wikiTargets(from.body).map((t) => byTitle.get(norm(t))).filter((n) => n && rest.includes(n));
+        return [...new Set([...linked, ...rest.sort((a, b) => a.title.localeCompare(b.title))])];
+      };
+      const chapterTopics = ordered(head, members.filter((n) => n !== head));
+      const take = (n) => { used.add(n.path); return claim(cfg.id, n); };
+      const headId = take(head);
+      const lessons = [], parts = {};
+      for (const topic of chapterTopics) {
+        const id = take(topic);
+        if (!id) continue;
+        lessons.push(id);
+        if (!overviewOf(topic)) continue;
+        const inside = inFolder.filter((n) => n !== topic && n.folder === topic.folder);
+        if (inside.length) parts[id] = ordered(topic, inside).map(take).filter(Boolean);
+      }
+      // a chapter with its own folder opens with its landing note (the intro); the notes it links are the topics
+      course.chapters.push({ id: slug(head.title), title: head.title, intro: own ? headId : null, lessons: own ? lessons : [headId, ...lessons], parts });
     }
     for (const n of inFolder) if (!used.has(n.path)) { warn(`${n.path} is not linked from ${cfg.index}; added to "More"`); }
     const stray = inFolder.filter((n) => !used.has(n.path));
-    if (stray.length) course.chapters.push({ id: "more", title: "More", intro: null, lessons: stray.map((n) => claim(cfg.id, n)).filter(Boolean) });
+    if (stray.length) course.chapters.push({ id: "more", title: "More", intro: null, parts: {}, lessons: stray.map((n) => claim(cfg.id, n)).filter(Boolean) });
   } else {
     const list = (cfg.notes || []).map((p) => noteByPath(p) || warn(`Course ${cfg.id}: ${p} not found`)).filter(Boolean);
-    course.chapters.push({ id: "core", title: cfg.title, intro: null, lessons: list.map((n) => claim(cfg.id, n)).filter(Boolean) });
+    course.chapters.push({ id: "core", title: cfg.title, intro: null, parts: {}, lessons: list.map((n) => claim(cfg.id, n)).filter(Boolean) });
   }
   courses.push(course);
 }
@@ -105,11 +120,11 @@ for (const n of notes.values()) if (!assigned.has(n.path) && n !== overviewNote)
 
 // ---- 3. Render Markdown (wiki links, callouts, headings with ids)
 const courseByTitle = new Map(courses.map((p) => [norm(p.title), p]));
-const chapterIds = (ch) => [ch.intro, ...ch.lessons].filter(Boolean);
-const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const lessonIds = (ch) => ch.lessons.flatMap((id) => [id, ...(ch.parts[id] || [])]);
+const chapterIds = (ch) => [ch.intro, ...lessonIds(ch)].filter(Boolean);
 
 function resolveWikilinks(md, links) {
-  return md.split(/(```[\s\S]*?```|`[^`\n]*`)/).map((seg, i) => {
+  return md.split(/(```[\s\S]*?```|`[^`\n]*`|\$\$[\s\S]*?\$\$)/).map((seg, i) => {
     if (i % 2) return seg; // code
     return seg
       .replace(/!\[\[[^\]]*\]\]/g, "") // embeds are not supported yet
@@ -142,13 +157,16 @@ function render(note) {
   const benches = [];
   const toc = [];
   const md = resolveWikilinks(note.body, links);
+  const marked = new Marked({ gfm: true });
+  const figureError = (m) => warn(`${note.path}: ${m}`);
   marked.use({
-    gfm: true,
+    extensions: mathExtensions(figureError),
     renderer: {
       code({ text, lang, escaped }) {
         if ((lang || "").trim() === "bench") return benchHtml(text, benches, note);
-        return false;
+        return codeBlock(text, lang);
       },
+      image({ href, text }) { return figure(VAULT, note.folder, href, text, figureError); },
       heading({ tokens, depth }) {
         const html = this.parser.parseInline(tokens);
         const text = html.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
@@ -192,8 +210,9 @@ for (const [path, id] of topicIdOf) {
     summary = cut || summary.slice(0, 197).replace(/\s+\S*$/, "").trimEnd() + "…";
   }
   const chapter = courses.flatMap((p) => p.chapters).find((d) => chapterIds(d).includes(id));
+  const parent = chapter && Object.keys(chapter.parts).find((k) => chapter.parts[k].includes(id));
   topics[id] = {
-    id, title: note.title, course: id === "ai" ? null : courseOf(id), chapter: chapter ? chapter.id : null,
+    id, title: note.title, course: id === "ai" ? null : courseOf(id), chapter: chapter ? chapter.id : null, ...(parent ? { parent } : {}),
     path, summary, words, toc,
     status: note.meta.status || (words === 0 ? "outlined" : isIndexOnly(note.body) ? "index" : "written"),
     html, benches, glossary: glossaryOf(html), links: [...links].filter((l) => l !== id), backlinks: []
@@ -216,7 +235,7 @@ for (const p of courses) {
 }
 
 for (const p of courses) {
-  const ts = p.chapters.flatMap((d) => d.lessons).map((id) => topics[id]);
+  const ts = p.chapters.flatMap(lessonIds).map((id) => topics[id]);
   p.status = p.planned ? "planned" : ts.some((t) => t.status === "written") ? "written" : "outlined";
   p.lessonCount = ts.length;
 }
@@ -224,6 +243,7 @@ for (const p of courses) {
 const stats = {
   courses: courses.filter((p) => !p.planned).length,
   chapters: courses.reduce((n, p) => n + p.chapters.length, 0),
+  subjects: courses.reduce((n, p) => n + p.chapters.reduce((m, ch) => m + ch.lessons.length, 0), 0),
   lessons: courses.reduce((n, p) => n + p.lessonCount, 0),
   topics: Object.keys(topics).length,
   written: Object.values(topics).filter((t) => t.status === "written").length,

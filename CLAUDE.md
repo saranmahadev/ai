@@ -26,7 +26,7 @@ npm run dev         # build content and serve the site at http://localhost:8000
 
 `content.json` is generated and gitignored. Deployment (`.github/workflows/deploy-site.yml`) runs `npm ci && npm run content`, then publishes `.site/` to the `web` branch, excluding build files.
 
-There is no GitHub Actions check workflow: `npm ci`'s `prepare` script runs `git config core.hooksPath .githooks`, which points git at the committed `.githooks/pre-push` hook. That hook runs `npm test`, `npm run content` and all four `test:*` scripts before a push leaves the machine, but only on `dev` and `main` (see below) — it exits immediately on a `feature/*` branch. Skip it once with `git push --no-verify` if needed; don't disable it otherwise. The `test:*` scripts launch Playwright's own Chromium; set `PW_CHROMIUM=/path/to/chrome` to use a browser that is already installed instead.
+There is no GitHub Actions check workflow: `npm ci`'s `prepare` script runs `git config core.hooksPath .githooks`, which points git at the committed `.githooks/pre-push` hook. That hook runs `npm test`, `npm run test:python`, `npm run content`, `test:site`, `test:reader` and `test:pwa` before a push leaves the machine, but only on `dev` and `main` (see below) — it exits immediately on a `feature/*` branch. Skip it once with `git push --no-verify` if needed; don't disable it otherwise. The `test:*` scripts launch Playwright's own Chromium; set `PW_CHROMIUM=/path/to/chrome` to use a browser that is already installed instead.
 
 ## Branching and release flow
 
@@ -35,7 +35,7 @@ Three branches, each with one job:
 | Branch | Role | Pre-push hook | Moves forward by |
 | --- | --- | --- | --- |
 | `feature/<name>` | All day-to-day development, branched from `dev`. | **Skipped** — pushes go straight through for fast iteration. | Merged into `dev` once the feature is ready. |
-| `dev` | Integration/staging branch. Every finished feature lands here first. | **Runs** — the full suite (`npm test`, `npm run content`, all four `test:*` scripts) must pass before `dev` can be pushed. | Pushed to remote, then opened as a PR into `main`. |
+| `dev` | Integration/staging branch. Every finished feature lands here first. | **Runs** — the hook's checks must pass before `dev` can be pushed. | Pushed to remote, then opened as a PR into `main`. |
 | `main` | Production branch. Only moves via a merged PR from `dev`. | Runs too (a safety net; should already be green since it came from a tested `dev`). | Merging the PR triggers `.github/workflows/deploy-site.yml`, which publishes `.site/` to the `web` branch (ai.saranmahadev.in). |
 
 Flow for a single change:
@@ -102,23 +102,25 @@ A **bench** is a small simulation embedded in a lesson (sliders, draggable point
 - **Loading:** `main.js` (`mountBenches`) imports a bench when its placeholder scrolls near the viewport and mounts it into `.bench[data-bench]`; the placeholder text is the fallback, and a failed import leaves it with a "could not load" note.
 - **Layout and text:** `frame(root, { title })` gives a title and two panes: visuals (canvas, grids, sorters, tables, lists) on the **stage**, controls and one readout strip in the **panel**; `body.append(...)` routes nodes automatically (add class `stage` to force one into the stage). Wide screens show them side by side (the canvas stays in view while you drag sliders); small screens stack them. Benches carry **no explanatory prose**: no hint line, no live lesson sentences. Explanation belongs in the note ("Try this", "What you should notice"); a bench shows a title, self-explanatory labels, numbers, and feedback for an action (the sorter's result, a rule engine's derived facts). Text that only helps screen-reader users goes through `live()`.
 - **Colours:** bench code and the bench block in `styles.css` read a small set of compatibility variables (`--accent`, `--soft`, `--soft2`, `--white`, `--font`, `--pre`, `--warn-fg` and the `--r-*` names). `styles.css` maps each of them onto the site tokens in `:root`; restyle benches there, not in the 500-odd modules.
-- **Rules:** benches must be operable by keyboard (every draggable quantity also has a slider), announce results via `live`, use theme colours (never hard-coded light ones), honour `reduceMotion`, and work at phone width. Add a bench with the note that uses it, then run `npm run test:benches` (it also checks for horizontal overflow at three widths).
+- **Rules:** benches must be operable by keyboard (every draggable quantity also has a slider), announce results via `live`, use theme colours (never hard-coded light ones), honour `reduceMotion`, and work at phone width. Add a bench with the note that uses it, then run `npm run test:benches -- --only=<id>` (all of them after changing `kit.js`, a shared kit or `styles.css`; the pre-push hook does not run it). for horizontal overflow at three widths.
 
-## Lesson template (for notes that publish well)
+## Writing standard (for notes that publish well)
 
-One lesson answers one question. Every written lesson follows this arc, about 700–1500 words (concept lessons land near 700–950; longer only when the lesson needs it):
+There is no lesson template: no required headings, section order or length. A **topic** is finished when a reader can say what problem it solves and why earlier ideas were not enough; follow how it works, with the reasoning and not only the result; compute or code it; recognise where it fails; choose between it and the alternatives; and go to an original source.
 
-1. Summary paragraph (becomes the lesson summary and the lede), then **You need:** links to prerequisites that exist (shown as chips).
-2. The question it answers → intuition (plain language, an analogy) → definition and notation → a worked example with small numbers.
-3. **Bench** with **Try this** and **What you should notice**.
-4. Where it appears in AI → common pitfalls → **Quick check** (3 questions, answers in `<details>`) → **Key terms** (3–6 short definitions) → **Related** links.
-
-The site has no LaTeX renderer: write formulas in Unicode inside code fences (`a · b = a₁b₁ + a₂b₂`).
+- **Size follows need.** A topic is one note, or a folder holding an overview note of the same name plus as many lessons as it takes. Never pad a topic, and never merge distinct topics. Lesson titles are unique across the vault.
+- **Diagrams, Python, interactivity and questions are used where the explanation needs them,** never to fill a slot. Try prose, then a figure, then a snippet, and add an interactive bench only when the reader must change or step through something that those cannot show.
+- **Figures** are SVG files in a `_figures/` folder beside the note, linked as `![caption](_figures/name.svg)`, drawn with `.site/scripts/figkit.py` (scripts in `.site/scripts/figures/`) so they follow the theme. Check each one in the browser, light and dark, at phone width.
+- **Python** goes in ```` ```python ```` blocks, each followed by an ```` ```output ```` block with exactly what it prints; `npm run test:python` checks it. Mark long or networked code `python no-run`. Order of tools: plain Python, NumPy, PyTorch.
+- **Math** uses `$…$` and `$$…$$` (rendered to MathML at build time).
+- **Facts** are verified before they are written; cite the original source, and date claims that will age.
+- **Conventions the site reads:** the first paragraph is the summary; `**You need:**` lists prerequisites; `<details>` holds hidden answers (a summary ending in `?` is published as FAQ data); an optional `## Key terms` list (`* **Term:** definition`) feeds the glossary.
+- Progress through the revision is tracked in `REVISION.md`.
 
 ## Content pipeline rules
 
 - Courses are configured in `.site/courses.json`, in learning order; adding one means adding an entry there (a folder course needs `folder` and `index`; a single-note course lists `notes`) and a line in the root `.gitignore` for its generated directory. The build warns about notes not assigned to any course.
-- A course's index note sets the order of its chapters by its links; a chapter's landing note (same name as its folder) is the chapter intro and sets the order of its lessons the same way.
+- A course's index note sets the order of its chapters by its links; a chapter's landing note (same name as its folder) is the chapter intro and sets the order of its topics the same way. A topic folder (`<chapter>/<Topic>/<Topic>.md`) is one topic: its overview note, then the other notes in it in the order the overview links them.
 - Status is derived: empty → `outlined`, link-list only → `index`, otherwise `written` (frontmatter `status` overrides).
 - Wiki links resolve by note title, case-insensitively; a link to a course's title resolves to that course's page.
 - A lesson's **You need:** prerequisites in the same course must come earlier in that course; the build warns otherwise. Cross-course links go backwards only.
@@ -165,4 +167,4 @@ Delivered in order, one PR each:
 
 ## Verifying changes
 
-For site work: run `npm test` (must build with no unexpected warnings), `npm run content`, serve the site, and check it in a real browser. Look at screenshots of the home page, a course, a lesson and a glossary in light and dark (`?theme=dark`) and at phone width, run `npm run test:site`, `npm run test:reader`, `npm run test:pwa` and `npm run test:benches`, and check the console for errors. The `.githooks/pre-push` hook (see above) runs this whole suite before a push on `dev` or `main`; rerun a script directly for `--shots=DIR` screenshots or `--only=` during focused work.
+For site work: run `npm test` (must build with no unexpected warnings), `npm run content`, serve the site, and check it in a real browser. Look at screenshots of the home page, a course, a lesson and a glossary in light and dark (`?theme=dark`) and at phone width, run `npm run test:site`, `npm run test:reader`, `npm run test:pwa` and `npm run test:benches`, and check the console for errors. The `.githooks/pre-push` hook (see above) runs these, except `test:benches`, before a push on `dev` or `main`; rerun a script directly for `--shots=DIR` screenshots or `--only=` during focused work.

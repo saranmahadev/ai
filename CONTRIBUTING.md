@@ -7,7 +7,7 @@ Thanks for considering a contribution. This repository has two very different ki
 The `*.md` notes at the repo root and inside each subject's folder (`Math/`, `Deep Learning/`, `Agents/`, …) are the actual knowledge base — the single source of truth the site is generated from.
 
 - Read `AGENTS.md` first. It covers the vault's rules: one concept per note, wiki-link related notes (`[[Like This]]`), never invent a citation or fact, and how a note maps onto the published site (planet / district / topic).
-- Read `CLAUDE.md`'s "Topic template" section for the shape a well-published note follows (summary, prerequisites, worked example, bench, pitfalls, quick check, key terms, related).
+- Read the "Writing standard" section of `CLAUDE.md` before adding or revising a note.
 - Open an issue or a PR describing the note you want to add or fix. Small corrections (typos, broken links, a clearer worked example) are easy to review; a new topic or subject is easier to discuss first in an issue.
 - Any worked numbers in a note (a probability, a gradient, a parameter count) should be reproducible — ideally by running the same code the note's interactive bench uses.
 
