@@ -11,6 +11,10 @@ Generating 3D means producing something that looks right **from every viewpoint*
 | radiance field (NeRF) | colour and density at any point |
 | Gaussian splats | many small coloured blobs |
 
+## Why represent a shape as a function
+
+The value at a point is its distance to the surface, negative inside. Combining shapes is then arithmetic: the minimum of two distances is their union, and a soft minimum blends them with a smooth join.
+
 ## Signed distance: shapes as functions
 
 ```python
@@ -56,6 +60,10 @@ pixel value: 0.82
 ```
 
 The first solid surface dominates. Because every step is differentiable, the field can be fitted from photographs. [Gaussian splatting](https://arxiv.org/abs/2308.04079) renders much faster.
+
+## Reading the ray
+
+Samples along the ray get weights 0, 0.05, 0.74, 0.16 and 0. Most of the colour comes from the third, where density first becomes high; a little comes from behind it, and nothing from empty space. To fit a scene, the densities and colours are adjusted until rendered rays match the photographs.
 
 ## Generating from text
 

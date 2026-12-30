@@ -168,3 +168,6 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] LLMs: LLMs in Practice
 - [x] Generative AI: Decoding and Prompting
 - [x] Generative AI: Conditioning and Guidance
+- [x] Generative AI: Image Generation and Editing
+- [x] Generative AI: Audio and Speech Generation
+- [x] Generative AI: Video, 3D and Code Generation

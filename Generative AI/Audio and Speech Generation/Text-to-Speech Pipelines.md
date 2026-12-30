@@ -4,6 +4,10 @@ Turning text into speech means deciding **how to say it** (sounds, timing, melod
 
 ![Text becomes phonemes, then a spectrogram, then a waveform.](_figures/tts.svg)
 
+## Why several stages
+
+Text is short and symbolic; audio is long and continuous. One second of speech is about 22,000 samples for a few words. Going through phonemes and a spectrogram splits one hard jump into manageable ones.
+
 ## The stages
 
 1. **Normalise** the text: "Dr." and "$5" must become words.
@@ -32,6 +36,10 @@ Doctor Lee paid five dollars.
 ```
 
 The acoustic model works at under a hundred frames a second; the vocoder fills in hundreds of samples per frame.
+
+## Reading the sizes
+
+Ten seconds of speech is 220,500 samples but only 861 spectrogram frames, about 256 samples each. The first output line shows normalisation at work: "Dr." became "Doctor" and "$5" became "five dollars". Errors here are very audible, since "Dr." can also mean "Drive" and only context says which.
 
 ## Prosody
 

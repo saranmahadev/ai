@@ -2,6 +2,10 @@
 
 **You need:** [[Inpainting and Outpainting]] and [[Video Generation and Temporal Consistency]].
 
+## The question to answer
+
+For a new frame between two others, "what value was halfway here?" is the wrong question. "Where was each thing halfway through its movement?" is the right one.
+
 ## Blending is not motion
 
 ```python
@@ -40,6 +44,10 @@ best shift: 6
 ```
 
 Real frames have many motions, occlusions and objects that were not visible before; learned interpolators and generative models fill those in.
+
+## Reading the three rows
+
+The blend shows the dot twice at half strength, at both positions. Finding that the best shift is 6 and moving the dot half that distance gives one full dot in between. The search works here because one rigid thing moved. When something becomes visible that was hidden in both frames, there is no motion to follow, and it must be invented.
 
 ## Editing
 

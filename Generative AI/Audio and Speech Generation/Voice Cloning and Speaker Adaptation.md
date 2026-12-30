@@ -2,6 +2,10 @@ A multi-speaker model can imitate a new voice from a short recording, by describ
 
 **You need:** [[Text-to-Speech Pipelines]].
 
+## Separating what from who
+
+The synthesiser takes two inputs: the text, which says what to pronounce, and the voice vector, which says how this person sounds. Because they are separate, any text can be spoken in a new voice.
+
 ## A voice as numbers
 
 A **speaker encoder** maps any clip of a person to nearly the same vector. The synthesiser is conditioned on it. A crude stand-in, using pitch and resonance:
@@ -36,6 +40,10 @@ Real encoders are trained on thousands of speakers to ignore what is said and ke
 ## Adaptation
 
 With more audio, fine-tune part of the model on that voice ([[Parameter-Efficient Adaptation for Generation]]).
+
+## Reading the similarity
+
+The new clip scores 0.99 against Alice and 0.38 against Bob. The toy uses two measurements, and many real voices would share them; trained encoders are far better, and still make mistakes. Voice similarity alone should not authorise anything: recordings and clones can pass such checks.
 
 ## Consent and fraud
 

@@ -2,6 +2,10 @@ The reverse task: audio in, text out. The difficulty is that audio has many fram
 
 **You need:** [[Sound as a Signal]].
 
+## The alignment problem
+
+A second of speech may be 100 frames for a dozen letters. Labelling which frame belongs to which letter by hand is impractical, so the training method sums over all the ways it could be.
+
 ## CTC: collapse the frames
 
 The network predicts a symbol, or a **blank**, for every frame. Then merge repeats and remove blanks:
@@ -30,6 +34,10 @@ Training adds up the probability of **every** path that collapses to the right t
 
 An encoder–decoder reads the spectrogram and writes text with attention. [Whisper](https://arxiv.org/abs/2212.04356) (2022) does this, trained on a very large amount of weakly labelled audio.
 
+## Reading the collapse
+
+With a blank between them, the two l's survive: "hello". Without it they merge into "helo". The blank's job is to separate repeated letters, and to say "nothing new here".
+
 ## Measuring it
 
 **Word error rate** counts substitutions, insertions and deletions:
@@ -50,6 +58,10 @@ print(f"{wer('turn the lights off', 'turn lights of'):.2f}")
 ```output
 0.50
 ```
+
+## Reading the error rate
+
+0.50 means half as many word errors as there are words in the reference. It counts every word equally: missing "not" costs the same as missing "the", although one reverses the meaning. It can exceed 1 when the system inserts many extra words. Read samples of the errors as well as the number.
 
 ## Limits
 

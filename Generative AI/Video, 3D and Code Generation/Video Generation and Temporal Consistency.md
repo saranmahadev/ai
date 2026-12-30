@@ -2,6 +2,10 @@ A video is many images that must **agree with each other**. Generating each fram
 
 **You need:** [[Text-to-Image Pipelines]].
 
+## Why frames must know each other
+
+A model making one plausible frame at a time can choose a different shirt pattern each time. Each frame is fine; the sequence is not.
+
 ## Flicker, measured
 
 Each frame = the same scene plus generation noise. Compare independent noise with noise that is partly shared:
@@ -45,6 +49,10 @@ print(f"{tokens:,} tokens; full attention pairs: {tokens ** 2:.1e}")
 ```
 
 That cost is why video models compress hard, factor attention into space and time, and produce short clips ([Video Diffusion Models, 2022](https://arxiv.org/abs/2204.03458)).
+
+## Reading the figures
+
+Sharing noise reduces the change between frames from 0.227 to 0.050. Too much sharing would freeze the picture, so this is only part of the answer. The token count explains the rest: 216,000 tokens give 47 billion attention pairs. Attending within each frame and along time separately costs far less, but relates distant places at different times only indirectly.
 
 ## Remaining failures
 

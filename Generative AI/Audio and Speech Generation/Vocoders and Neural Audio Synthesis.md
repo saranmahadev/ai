@@ -2,6 +2,10 @@ Many speech systems first produce a spectrogram. A **vocoder** turns it back int
 
 **You need:** [[Sound as a Signal]].
 
+## Magnitude and phase
+
+A spectrogram says how strong each frequency is in each window, and drops **where in its cycle** each wave is. Overlapping windows must agree where they overlap, and random phases do not, which sounds rough.
+
 ## What phase does
 
 ```python
@@ -56,6 +60,10 @@ after 100 iterations: error 0.078
 ```
 
 It works, but speech rebuilt this way sounds hollow.
+
+## Reading the errors
+
+Random phase gives 0.616. Griffin–Lim reaches 0.078 after 100 rounds by repeatedly forcing consistency between windows while keeping the known magnitudes. It finds **a** consistent signal, not necessarily the original one. A neural vocoder has heard real audio and can fill in what natural sound looks like.
 
 ## Neural vocoders
 

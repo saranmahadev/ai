@@ -4,6 +4,10 @@ The denoiser takes a noisy latent and outputs a prediction of the same shape. Tw
 
 ![A U-Net shrinks the input, then grows it back, with links across that carry detail.](_figures/unet.svg)
 
+## The problem both solve
+
+To remove noise from one corner, the network may need to know what is in the opposite corner, and it must still output fine detail at full resolution.
+
 ## U-Net: down, then up
 
 ```python
@@ -41,6 +45,10 @@ latent 32×32×4 → 256 tokens of 16 numbers each
 ```
 
 A plain Transformer processes them, with the time step and condition injected through the normalisation layers. Quality improved steadily with more computation ([Peebles and Xie, 2022](https://arxiv.org/abs/2212.09748)), and many recent image and video generators use this family.
+
+## The difference in one line
+
+A U-Net gets global context by **shrinking** the image, so that far-apart places become neighbours. A Transformer gets it by letting every patch **attend** to every other, at a cost that grows with the square of the number of patches. Halving the patch size gives four times the tokens and sixteen times the attention pairs.
 
 ## Telling the network the time
 

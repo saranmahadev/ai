@@ -2,6 +2,10 @@ Make an image larger **and sharper**. The catch: the lost detail is not there, s
 
 **You need:** [[Text-to-Image Pipelines]].
 
+## What "ill-posed" means here
+
+Shrinking throws information away. Many different sharp images shrink to the same small one, so upscaling is a choice among them, guided by what images are usually like.
+
 ## Many originals, one small image
 
 ```python
@@ -40,6 +44,10 @@ id: super-resolution-upsample
 title: Two ways to enlarge
 fallback: Compare nearest-neighbour and bilinear enlargement of a small image.
 ```
+
+## Reading the two methods
+
+Nearest-neighbour keeps hard edges and makes blocks: 56% of pixels are in-between values. Linear interpolation smooths, with 86% in between, and here a **higher** error. Neither adds information. A learned model can produce crisp edges, and can also be crisply wrong, turning a smudge into a confident letter.
 
 ## Learned upscalers
 

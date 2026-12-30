@@ -6,6 +6,10 @@
 
 Pairs of before, instruction and after are rare. **InstructPix2Pix** generated them: a language model wrote instructions, and an image generator produced matching pairs ([Brooks and others, 2022](https://arxiv.org/abs/2211.09800)).
 
+## Why two
+
+"Stay like this picture" and "obey this sentence" pull in different directions, and users want to set them separately.
+
 ## Two guidance knobs
 
 With two conditions, image I and text T:
@@ -29,6 +33,10 @@ g_image  1.5, g_text   12: pull [1.5, 12.0]
 ```
 
 Raise g_I to stay closer to the original; raise g_T to follow the instruction harder.
+
+## Reading the settings
+
+Each row shows how hard each condition pulls. Raising the image scale from 1.5 to 3 with text fixed keeps more of the original. Raising text from 7.5 to 12 pushes the instruction, at the risk of changing things nobody asked for. When an edit fails, try moving one knob at a time.
 
 ## Common failures
 

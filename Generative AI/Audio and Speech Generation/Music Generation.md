@@ -2,6 +2,10 @@ Music can be generated as **notes** or as **audio**. Both are sequences, so the 
 
 **You need:** [[Sound as a Signal]] and [[Constrained and Structured Generation]].
 
+## Two representations, two strengths
+
+Notes are compact and editable, and lose the sound of the performance. Audio keeps everything, at a cost of many more steps.
+
 ## Symbolic music
 
 Generate a melody constrained to a scale, preferring small steps:
@@ -39,6 +43,10 @@ print(f"against raw audio samples: {32000 * 180:,}")
 200 tokens per second; a 3-minute song: 36,000 tokens
 against raw audio samples: 5,760,000
 ```
+
+## Reading the counts
+
+Codec tokens cut a three-minute song from 5,760,000 samples to 36,000 tokens, which is within reach of a Transformer's context. The melody above stays in key and wanders: each note is chosen from the last one, so nothing remembers the opening phrase or brings it back.
 
 ## Open problems
 

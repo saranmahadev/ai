@@ -29,6 +29,10 @@ with guidance and 30 steps: 60 denoiser calls
 decoder      : latent → image (512, 512, 3)
 ```
 
+## Why work in a latent
+
+Most pixels are redundant: neighbouring ones are alike. A VAE squeezes the image into a much smaller grid that keeps what matters, the expensive denoising happens there, and the decoder restores the detail once at the end.
+
 ## The stages
 
 1. A frozen **text encoder** turns the prompt into vectors.
@@ -37,6 +41,10 @@ decoder      : latent → image (512, 512, 3)
 4. Optionally an **upscaler** and a safety filter.
 
 Some systems use a [[Flow Matching]] objective instead of classic diffusion, and others predict image tokens one by one.
+
+## Reading the shapes
+
+The denoiser handles 16,384 numbers instead of 786,432, 48 times fewer, on every one of its steps. With guidance each step needs two calls, so 30 steps make 60. That is why generation time is dominated by the denoiser, and why fewer-step samplers matter more than a faster decoder.
 
 ## What can go wrong
 

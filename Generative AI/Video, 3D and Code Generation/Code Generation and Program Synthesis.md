@@ -2,6 +2,10 @@ Code is text with an unforgiving judge: it can be **run**. That makes generate-a
 
 **You need:** [[Constrained and Structured Generation]].
 
+## Why code is a good target
+
+For most generated text there is no quick way to know it is right. Code can be executed against examples, which allows many attempts and automatic selection.
+
 ## Search and verify
 
 The smallest version: enumerate programs until the examples pass.
@@ -46,6 +50,10 @@ p = 0.5: pass@1 0.50  pass@5 0.97  pass@20 1.00
 
 Treating attempts as independent overstates the gain somewhat.
 
+## Reading pass@k
+
+With p = 0.2, five attempts raise success to 0.67 and twenty to 0.99, if attempts were independent and something can tell which one passed. Without tests, twenty programs are twenty things to read.
+
 ## Passing tests is not correctness
 
 ```python
@@ -62,6 +70,10 @@ True 0
 Hold out tests, review the code, and run it **in a sandbox** without access to secrets or the network. Generated code can contain security flaws and invented package names.
 
 HumanEval and pass@k come from [Chen and others (2021)](https://arxiv.org/abs/2107.03374).
+
+## Reading the overfitted check
+
+The last program passes the examples it was given and fails on a new input: it satisfied the tests rather than the intent. Include edge cases, keep some tests the generator never sees, and read the code before trusting it.
 
 ## Practise
 

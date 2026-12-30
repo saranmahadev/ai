@@ -2,6 +2,10 @@ Sound is air pressure changing over time. A computer stores it as many **samples
 
 **You need:** [[Tensors and Shapes]].
 
+## Two views of one thing
+
+As samples, a second of sound is thousands of pressure values that are hard to read. As frequencies, it is a few pitches and their strengths, which is closer to what we hear.
+
 ## Samples and frequencies
 
 ```python
@@ -25,6 +29,10 @@ strongest frequencies: [440, 1000] Hz
 ```
 
 The **Fourier transform** splits the signal into sine waves and says how much of each there is.
+
+## Reading the two results
+
+The mixture of two tones is correctly split into 440 and 1,000 Hz. The 7,000 Hz tone sampled at 8,000 Hz looks like 1,000 Hz, because its samples are identical to those of a 1,000 Hz wave, and nothing afterwards can tell them apart. So recorders filter out high frequencies **before** sampling.
 
 ## The sampling limit
 
