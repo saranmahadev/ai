@@ -1,83 +1,74 @@
-A [[Generative Adversarial Networks|GAN]]'s two networks are not cooperating toward one shared loss the way an ordinary supervised model's layers do — they are actively working against each other. That adversarial setup is exactly why GAN training is notoriously harder to keep stable than most other deep learning.
+A GAN is a game, not a minimisation: each side's loss moves as the other learns. That brings failures ordinary training does not have.
 
 **You need:** [[Generative Adversarial Networks]] and [[Vanishing and Exploding Gradients]].
 
-## The question it answers
+## The failures
 
-"If the generator and discriminator are both just being trained by gradient descent, why is this specific setup so much harder to get right?" Because each network's loss landscape keeps shifting underneath it as the *other* network changes — and a couple of specific failure patterns show up again and again as a result.
+* **Mode collapse:** the generator produces only some kinds of output.
+* **Oscillation:** the two chase each other without settling.
+* **Vanishing generator gradient:** a confident discriminator teaches nothing.
 
-## Intuition: two failure patterns worth knowing by name
+## The gradient problem, measured
 
-**Mode collapse**: the generator discovers a small handful of outputs that reliably fool the current discriminator, and — having no incentive to explore further once those work — keeps producing just those, with little variety. **Vanishing gradients for the generator**: if the discriminator becomes too confident too early (correctly spotting fakes with near-certainty), the generator's naive loss formula can give it almost no useful gradient to learn from, right when it most needs guidance.
+The generator's signal through the discriminator's score a, for the two losses:
 
-## Definitions
-
-```text
-original minimax generator loss:   log(1 − D(fake))     — saturates (near-zero gradient) when D(fake) is small
-non-saturating generator loss:     −log(D(fake))          — stays large (strong gradient) when D(fake) is small
+```python
+import numpy as np
+sig = lambda a: 1 / (1 + np.exp(-a))
+for a in (-8, -2, 0, 2):
+    d = sig(a)
+    print(f"D(fake)={d:.4f}:  minimise ln(1-D): {d:.4f}   maximise ln D: {1 - d:.4f}")
 ```
 
-The non-saturating version is almost universally used in practice for exactly this reason: it gives the generator its *strongest* signal exactly when it is doing worst (being caught easily), rather than its weakest.
-
-## A worked example
-
-Comparing the gradient (with respect to `D(fake)`) of both loss formulations when the discriminator is confidently catching the generator's fakes, `D(fake) = 0.01`:
-
-```text
-original minimax loss gradient:    d/dD[log(1−D)] = −1/(1−D) = −1/0.99 ≈ −1.0101
-non-saturating loss gradient:      d/dD[−log(D)]   = −1/D     = −1/0.01 = −100.0000
+```output
+D(fake)=0.0003:  minimise ln(1-D): 0.0003   maximise ln D: 0.9997
+D(fake)=0.1192:  minimise ln(1-D): 0.1192   maximise ln D: 0.8808
+D(fake)=0.5000:  minimise ln(1-D): 0.5000   maximise ln D: 0.5000
+D(fake)=0.8808:  minimise ln(1-D): 0.8808   maximise ln D: 0.1192
 ```
 
-At exactly the moment the generator is being caught almost every time — precisely when it most needs a strong push to improve — the original loss's gradient magnitude is a modest 1.01, while the non-saturating loss's gradient magnitude is a massive 100. The non-saturating form gives roughly 100 times stronger training signal in this situation.
+When fakes are obvious (D near 0), the original loss gives almost no gradient. The swapped loss gives nearly full strength.
 
-## Bench
+## Why games can circle
 
-```bench
-id: saturating-grad
-title: Saturating vs non-saturating generator gradients
-fallback: A slider for D(fake). Compare the gradient magnitude of the original minimax generator loss against the non-saturating version, especially as D(fake) gets small.
+The simplest game, min over x and max over y of xy, has its solution at (0, 0):
+
+```python
+x, y = 1.0, 1.0
+for step in range(1, 201):
+    x, y = x - 0.1 * y, y + 0.1 * x
+    if step in (1, 50, 100, 200):
+        print(f"step {step:3}: distance from the solution {np.hypot(x, y):.2f}")
 ```
 
-**Try this**
+```output
+step   1: distance from the solution 1.42
+step  50: distance from the solution 1.81
+step 100: distance from the solution 2.33
+step 200: distance from the solution 3.83
+```
 
-1. Move D(fake) toward 0 (the generator being caught easily) and watch the two gradient magnitudes diverge sharply.
-2. Move D(fake) toward 1 (the generator fooling the discriminator) and see the two formulas behave more similarly.
-3. Find roughly where the two gradients cross over in magnitude.
+Simultaneous gradient steps spiral **outwards**.
 
-**What you should notice:** the gap between the two formulas is largest exactly where training needs the most help — when the generator is currently losing badly.
+## Remedies
 
-## Where it appears in AI
+| Remedy | Idea |
+| --- | --- |
+| [Wasserstein GAN](https://arxiv.org/abs/1701.07875) | a distance that gives gradients even when distributions do not overlap |
+| [gradient penalty](https://arxiv.org/abs/1704.00028), [spectral normalisation](https://arxiv.org/abs/1802.05957) | keep the discriminator smooth |
+| two learning rates, more discriminator steps | balance the players |
+| average the generator's weights | damp oscillation |
 
-* **The non-saturating loss is the practical default** in almost every real GAN implementation, specifically to avoid the vanishing-gradient trap shown here.
-* **Mode collapse detection and mitigation** (tracking output diversity, specialised loss terms, architectural tweaks) is an entire sub-area of GAN research in its own right.
-* **Alternative training objectives** (Wasserstein GANs and others, not covered in depth here) were developed specifically to make GAN training more stable, reformulating the adversarial game to behave better numerically.
+## Watching progress
 
-## Common pitfalls
+The losses do not show quality. Look at samples, and measure coverage and fidelity separately ([[Generative AI]]).
 
-* **Assuming a GAN that trains without crashing is training well.** Stable-looking losses can still hide mode collapse — checking actual output diversity matters, not just the loss curves.
-* **Using the original (saturating) minimax loss by default.** It is the textbook formula, but the non-saturating version is almost always the practical choice.
-* **Treating instability as purely a hyperparameter problem.** Some of it is structural to the adversarial setup itself, not something any single learning rate or architecture choice fully eliminates.
+## Practise
 
-## Quick check
-
-<details><summary>1. What is mode collapse?</summary>
-The generator settling on producing a small handful of outputs that reliably fool the discriminator, rather than a diverse range of outputs.
-</details>
-
-<details><summary>2. Why does the original minimax generator loss give a weak gradient exactly when the generator is doing poorly?</summary>
-Its gradient, −1/(1−D(fake)), stays small in magnitude when D(fake) is small (the generator being easily caught) — the opposite of where strong training signal is most needed.
-</details>
-
-<details><summary>3. Why is the non-saturating loss preferred in practice?</summary>
-Its gradient, −1/D(fake), grows large exactly when D(fake) is small, giving the generator a much stronger training signal precisely when it is losing badly.
+<details><summary>Why is a perfect discriminator bad for training?</summary>
+The original generator loss then has almost no gradient.
 </details>
 
 ## Key terms
 
-* **Mode collapse:** a generator producing a narrow range of outputs rather than diverse ones.
-* **Saturating gradient:** a gradient that shrinks toward zero in exactly the situation where a strong training signal is most needed.
-* **Non-saturating loss:** a generator loss formulation chosen specifically to avoid that vanishing-gradient trap.
-
-## Related
-
-[[Generative Adversarial Networks]] · [[Vanishing and Exploding Gradients]] · [[Normalizing Flows]] · [[Diffusion Models]]
+* **Mode collapse:** loss of variety in generated samples.

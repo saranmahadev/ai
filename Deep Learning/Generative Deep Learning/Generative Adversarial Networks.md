@@ -1,86 +1,111 @@
-A **generative adversarial network (GAN)** trains two networks against each other: a **generator** that turns random noise into fake samples, trying to fool the second network, and a **discriminator** that tries to tell real samples from the generator's fakes. Training is a contest — as one gets better, it forces the other to improve too.
+Two networks compete. The **generator** turns noise into samples; the **discriminator** tries to tell them from real data. Neither needs a probability model of the data.
 
 **You need:** [[Variational Autoencoders]] and [[Generative vs Discriminative Models]].
 
-## The question it answers
+![Noise goes into the generator; the discriminator receives both real and generated samples and judges them.](_figures/gan.svg)
 
-"Is there another way to train a generative model, besides a VAE's distribution-and-reconstruction approach?" Yes: instead of an explicit loss measuring reconstruction quality, let a second network — one explicitly trying to catch the first one's fakes — supply the training signal.
+## The game
 
-## Intuition: a forger and a detective, improving together
+$$\min_G \max_D\; E_{x}[\ln D(x)] + E_z[\ln(1 - D(G(z)))]$$
 
-A forger (the generator) tries to paint fakes good enough to pass as originals; a detective (the discriminator) examines paintings and tries to spot the fakes. Neither starts out skilled. But as the detective gets better at spotting specific tells, the forger is forced to eliminate exactly those tells; as the forger's fakes get subtler, the detective is forced to look harder. Run this contest long enough, and (ideally) the forger's fakes become good enough that even a skilled detective can't reliably tell them from the real thing.
+For a fixed generator with distribution q, the best discriminator is D*(x) = p(x) / (p(x) + q(x)). Putting it back shows the generator is minimising the **Jensen–Shannon divergence** between p and q, which is zero only when they match (Goodfellow and others, [2014](https://arxiv.org/abs/1406.2661)).
 
-## Definitions
+In practice the generator maximises ln D(G(z)) instead, which gives stronger gradients early on.
 
-```text
-generator G:        fake = G(noise)                 (turns random noise into a fake sample)
-discriminator D:     D(x) = P(x is real), a probability in (0, 1)
+## Train it
 
-discriminator loss:  −[ log D(real) + log(1 − D(fake)) ]      (wants D(real) high, D(fake) low)
-generator loss:       −log D(fake)                              (wants D(fake) high — fool the discriminator)
+Every lesson in this chapter learns the same target, eight small blobs in a ring, so the methods can be compared. The shared code:
+
+```python
+import numpy as np
+rng = np.random.default_rng(0)
+centres = 2 * np.array([[np.cos(a), np.sin(a)] for a in np.arange(8) * np.pi / 4])
+
+def ring(n):
+    return centres[rng.integers(0, 8, n)] + rng.normal(0, 0.1, (n, 2))
+
+def report(x):
+    d = np.linalg.norm(x[:, None] - centres[None], axis=2)
+    good = d.min(1) < 0.3
+    modes = sum((d.argmin(1)[good] == k).sum() > len(x) * 0.02 for k in range(8))
+    return f"samples on a blob {good.mean():.0%}, blobs covered {modes}/8"
+
+class MLP:
+    """A small ReLU network with hand-written gradients and Adam."""
+
+    def __init__(self, *sizes):
+        self.p = [x for a, b in zip(sizes, sizes[1:]) for x in (rng.normal(0, np.sqrt(2 / a), (a, b)), np.zeros(b))]
+        self.m, self.v, self.t = [0 * x for x in self.p], [0 * x for x in self.p], 0
+
+    def __call__(self, x):
+        self.h, n = [x], len(self.p) // 2
+        for i in range(n):
+            z = self.h[-1] @ self.p[2 * i] + self.p[2 * i + 1]
+            self.h.append(np.maximum(z, 0) if i < n - 1 else z)
+        return self.h[-1]
+
+    def back(self, d):
+        """Return (gradients of the weights, gradient of the input) for output gradient d."""
+        g = [None] * len(self.p)
+        for i in range(len(self.p) // 2 - 1, -1, -1):
+            g[2 * i], g[2 * i + 1] = self.h[i].T @ d, d.sum(0)
+            d = d @ self.p[2 * i].T
+            if i:
+                d = d * (self.h[i] > 0)
+        return g, d
+
+    def adam(self, g, lr=1e-3, b1=0.9):
+        self.t += 1
+        for k, (p, gr) in enumerate(zip(self.p, g)):
+            self.m[k] = b1 * self.m[k] + (1 - b1) * gr
+            self.v[k] = 0.999 * self.v[k] + 0.001 * gr * gr
+            p -= lr * (self.m[k] / (1 - b1 ** self.t)) / (np.sqrt(self.v[k] / (1 - 0.999 ** self.t)) + 1e-8)
 ```
 
-The two losses pull in opposite directions on the same `D(fake)` value — exactly the adversarial contest.
+```python
+sig = lambda z: 1 / (1 + np.exp(-np.clip(z, -30, 30)))
 
-## A worked example
+def gan(seed, steps=6000):
+    global rng
+    rng = np.random.default_rng(seed)
+    G, D = MLP(2, 128, 128, 2), MLP(2, 128, 128, 1)
+    for step in range(1, steps + 1):
+        x = np.r_[ring(128), G(rng.normal(size=(128, 2)))]          # real, then fake
+        y = np.r_[np.ones((128, 1)), np.zeros((128, 1))]
+        g, _ = D.back((sig(D(x)) - y) / 128)                        # discriminator: tell them apart
+        D.adam(g, 1e-3, 0.5)
+        p = sig(D(G(rng.normal(size=(128, 2)))))                    # generator: be called real
+        _, dx = D.back((p - 1) / 128)
+        g, _ = G.back(dx)
+        G.adam(g, 1e-3, 0.5)
+        if step in (500, 2000, 6000):
+            print(f"seed {seed}, step {step:4}: {report(G(rng.normal(size=(2000, 2))))}")
 
-A discriminator currently scores a real example `D(real) = 0.9` and a generated fake `D(fake) = 0.3`:
-
-```text
-discriminator loss = −[log(0.9) + log(1 − 0.3)] = −[log(0.9) + log(0.7)] ≈ 0.4620
-generator loss (non-saturating form) = −log(0.3) ≈ 1.2040
+for seed in (0, 1):
+    gan(seed)
 ```
 
-The discriminator's loss is fairly low (0.4620) — it's doing a reasonable job, correctly leaning toward "real" for the real example and "fake" for the fake one. The generator's loss is considerably higher (1.2040) — it's currently being caught fairly easily, and that higher loss is exactly the training signal pushing it to produce more convincing fakes next.
-
-## Bench
-
-```bench
-id: gan-losses
-title: The forger and the detective's two losses
-fallback: Adjustable discriminator scores for a real and a fake example. See the discriminator's loss and the generator's loss move in opposite directions as those scores change.
+```output
+seed 0, step  500: samples on a blob 14%, blobs covered 4/8
+seed 0, step 2000: samples on a blob 77%, blobs covered 6/8
+seed 0, step 6000: samples on a blob 93%, blobs covered 7/8
+seed 1, step  500: samples on a blob 14%, blobs covered 4/8
+seed 1, step 2000: samples on a blob 80%, blobs covered 5/8
+seed 1, step 6000: samples on a blob 83%, blobs covered 5/8
 ```
 
-**Try this**
+Samples are sharp where they land, but blobs can be **missing**: nothing in the loss forces the generator to cover everything. Note also how results differ between seeds.
 
-1. Push `D(fake)` toward 0 (confidently caught) and watch the generator's loss climb.
-2. Push `D(fake)` toward 1 (the generator fooled the discriminator) and watch the generator's loss drop while the discriminator's loss rises.
-3. Find settings where both losses are simultaneously low or high, and think about whether that's a stable state for the contest.
+## Character
 
-**What you should notice:** `D(fake)` pulls the two losses in opposite directions — good news for the generator (`D(fake)` near 1) is exactly bad news for the discriminator, and vice versa, which is the whole adversarial structure in miniature.
+Fast to sample (one pass) and sharp; hard to train and to evaluate, since there is no likelihood. **StyleGAN** ([2018](https://arxiv.org/abs/1812.04948)) produced strikingly realistic faces.
 
-## Where it appears in AI
+## Practise
 
-* **Image generation** was GANs' first major success, producing photorealistic faces, objects and scenes years before diffusion models became the dominant approach.
-* **Style transfer and image-to-image translation** (turning sketches into photos, day scenes into night scenes) have used GAN-based architectures extensively.
-* **The adversarial training signal itself** — one network's loss derived directly from another network's current performance — has influenced training setups well beyond pure generation.
-
-## Common pitfalls
-
-* **Expecting GAN training to be as stable as ordinary supervised training.** The adversarial setup is well known for instability (see [[Training Instabilities in GANs]]), unlike a VAE's single, well-behaved loss.
-* **Confusing the discriminator's job with the final goal.** The discriminator is a training tool; at the end, only the generator is kept and used.
-* **Forgetting that a "perfect" discriminator early in training can stall the generator.** If the discriminator becomes too good too fast, the generator may receive almost no useful gradient to improve from.
-
-## Quick check
-
-<details><summary>1. What does the discriminator's loss want D(real) and D(fake) to be?</summary>
-D(real) close to 1 (correctly spotting real examples) and D(fake) close to 0 (correctly spotting fakes).
-</details>
-
-<details><summary>2. What does the generator's loss want D(fake) to be?</summary>
-Close to 1 — meaning the discriminator was fooled into thinking the fake is real.
-</details>
-
-<details><summary>3. In the worked example, why is the generator's loss higher than the discriminator's?</summary>
-The discriminator is currently doing fairly well at telling real from fake (D(real)=0.9, D(fake)=0.3), which is exactly the situation that produces a high loss for the generator, since its fakes are being caught.
+<details><summary>What does D output everywhere when the generator is perfect?</summary>
+0.5.
 </details>
 
 ## Key terms
 
-* **Generator:** the network that turns random noise into fake samples.
-* **Discriminator:** the network trained to distinguish real samples from the generator's fakes.
-* **Adversarial training:** training two networks against each other's objectives simultaneously.
-
-## Related
-
-[[Variational Autoencoders]] · [[Generative vs Discriminative Models]] · [[Training Instabilities in GANs]] · [[Diffusion Models]]
+* **Discriminator:** the network judging real against generated.
