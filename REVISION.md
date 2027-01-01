@@ -1080,7 +1080,7 @@ Tools; Poisoned Memory.
 
 ## Phase 5: Reinforcement Learning
 
-- [ ] Course
+- [x] Course, after Deep Learning: Learning from Experience; Deep Value Learning; Learning a Policy; Planning with a Model; Learning Without Trying
 
 ## Phase 6: keep it current
 

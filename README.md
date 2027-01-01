@@ -6,7 +6,7 @@
 
 <p align="center">
   A free, open curriculum for learning AI — from arithmetic up through transformers, LLMs, RAG and autonomous agents.<br>
-  Ten courses, read in order; worked examples, runnable Python, diagrams and interactive demos where they help.
+  Twelve courses, read in order; worked examples, runnable Python, diagrams and interactive demos where they help.
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 
 ---
 
-Ten courses, read in order. Each course is a set of chapters, and each chapter a set of lessons. Each topic takes as much room as it needs, from one page to several lessons.
+Twelve courses, read in order. Each course is a set of chapters, and each chapter a set of lessons. Each topic takes as much room as it needs, from one page to several lessons.
 
 ## Why this is different
 
@@ -36,9 +36,11 @@ Ten courses, read in order. Each course is a set of chapters, and each chapter a
 | Course | What it covers |
 | --- | --- |
 | **AI Fundamentals** | What AI is, and how an intelligent system perceives, decides and acts |
+| **Programming and Tools** | Enough Python, NumPy and pandas to read every lesson, and the habits that make results trustworthy |
 | **Math** | The language of models: arithmetic, linear algebra, calculus, probability, statistics, information theory |
 | **Machine Learning** | Learning patterns from data: datasets, models, evaluation, the classic algorithms |
 | **Deep Learning** | Multi-layer neural networks that learn their own representations |
+| **Reinforcement Learning** | Learning from the consequences of actions: values, policies, planning, offline data and reward design |
 | **Neural Networks** | Beyond backpropagation: energy-based memory, biological inspiration, architectures time passed by |
 | **Transformers** | How attention becomes a full block, scales, and specializes |
 | **Generative AI** | Text, image, audio, video and code generation: decoding, conditioning, evaluation, risk |
@@ -46,7 +48,7 @@ Ten courses, read in order. Each course is a set of chapters, and each chapter a
 | **RAG** | Grounding a model in real documents: chunking, embeddings, retrieval, generation |
 | **Agents** | Planning, tool use, memory, multi-agent coordination, evaluation, safety |
 
-10 courses · 92 chapters — plain documents, in light or dark.
+12 courses · 101 chapters — plain documents, in light or dark.
 
 ## Quick start
 
