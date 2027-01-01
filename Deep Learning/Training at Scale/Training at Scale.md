@@ -11,3 +11,4 @@ Topics in this section:
 * [[A Debugging Casebook]]: broken runs, their symptoms and their causes.
 * [[Profiling a Training Step]]: finding where the time and memory go.
 * [[Checkpointing and Reproducibility]]: saving progress safely, and getting the same run twice.
+* [[Continual Learning]]: adding new knowledge without losing the old.
