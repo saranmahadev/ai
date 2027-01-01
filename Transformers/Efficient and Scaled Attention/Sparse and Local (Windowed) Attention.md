@@ -25,10 +25,6 @@ for n in (1_000, 10_000, 100_000):
 100,000 tokens: full  5,000,050,000   window 512:  51,069,184
 ```
 
-## Reading both tables
-
-At 1,000 tokens a 512 window saves little, since the window covers most of the text. At 100,000 it cuts five billion pairs to 51 million, about a hundredfold. Reach grows with depth, but information relayed through many layers can be diluted, which is why models mix in some full-attention layers or global tokens.
-
 ## Information still travels
 
 With layers stacked, a token reaches further through its neighbours: each layer extends the reach by w − 1.
@@ -56,9 +52,17 @@ title: A moving window
 fallback: Change the window size and see which tokens each position can reach.
 ```
 
+## Reading both tables
+
+At 1,000 tokens a 512 window saves little, since the window covers most of the text. At 100,000 it cuts five billion pairs to 51 million, about a hundredfold. Reach grows with depth, but information relayed through many layers can be diluted, which is why models mix in some full-attention layers or global tokens.
+
 ## Variants
 
 Models mix windows with a few **global** tokens, strided patterns, or some full-attention layers ([Child and others, 2019](https://arxiv.org/abs/1904.10509); [Longformer](https://arxiv.org/abs/2004.05150); Mistral 7B uses a sliding window).
+
+## Keep the first token
+
+A window that drops the very first token breaks most trained models, for a reason that has nothing to do with its meaning: see [[Attention Sinks]].
 
 ## Practise
 

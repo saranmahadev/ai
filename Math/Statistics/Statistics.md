@@ -14,6 +14,7 @@ Topics in this section:
 * [[Hypothesis Testing and P-values]]: could it be chance?
 * [[Common Test Mistakes]]: how tests mislead.
 * [[Causal Inference Basics]]: estimating the effect of doing something.
+* [[Learning a Rate with a Beta Prior]]: two perfect reviews against 480 out of 500.
 * [[Bayesian vs Frequentist]]: two views of inference.
 * [[Overfitting in Statistics]]: fitting noise.
 

@@ -14,10 +14,6 @@ Training the whole model on edge-map pairs, which are far fewer than the origina
 2. Make a **trainable copy** of its encoder, which also reads the control image.
 3. Join the copy to the original through layers **initialised to zero**.
 
-## Reading the two lines
-
-A layer of zeros outputs nothing, so the combined model starts out identical to the original. It can still learn, because the gradient of a zero layer's **weights** depends on its input, which is not zero: here 0.148. Once the weights move, the control begins to have an effect.
-
 ## Why start at zero
 
 ```python
@@ -46,6 +42,10 @@ size of the zero layer's first gradient: 0.148
 At the first step the combined model behaves exactly like the original, and control is learned gradually without damaging it. The same trick appears in [[Parameter-Efficient Adaptation for Generation]].
 
 Source: [Zhang and others, 2023](https://arxiv.org/abs/2302.05543).
+
+## Reading the two lines
+
+A layer of zeros outputs nothing, so the combined model starts out identical to the original. It can still learn, because the gradient of a zero layer's **weights** depends on its input, which is not zero: here 0.148. Once the weights move, the control begins to have an effect.
 
 ## Practise
 

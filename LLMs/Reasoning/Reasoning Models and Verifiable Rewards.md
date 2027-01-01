@@ -115,26 +115,7 @@ Look at the first row: a good share of accepted attempts had wrong steps that ca
 * OpenAI's o1 (2024) popularised models that reason at length before replying.
 * [DeepSeek-R1](https://arxiv.org/abs/2501.12948) (2025) published a recipe: reinforcement learning with rule-based rewards for correct answers and format, using **GRPO**, which compares several attempts at the same question with each other instead of training a value model ([DeepSeekMath](https://arxiv.org/abs/2402.03300)). Longer reasoning, including re-checking, emerged during training.
 
-The GRPO score of attempt i among its group:
-
-$$A_i = \frac{r_i - \text{mean}(r)}{\text{std}(r)}$$
-
-```python
-import numpy as np
-rewards = np.array([1, 0, 0, 1, 0, 0, 0, 0])          # 8 attempts at one question
-advantage = (rewards - rewards.mean()) / rewards.std()
-print(advantage.round(2))
-```
-
-```output
-[ 1.73 -0.58 -0.58  1.73 -0.58 -0.58 -0.58 -0.58]
-```
-
-A rare success gets a large push. If all 8 succeed or all fail, there is nothing to learn from that question.
-
-## Reading the GRPO scores
-
-Two of eight attempts succeeded. Each scores (1 − 0.25) / 0.433 = 1.73, and each failure −0.58: the successes are pushed up hard and the failures mildly down. The comparison is within one question, so a hard question that the model rarely solves gives its rare success a large weight, and an easy one that it always solves gives no signal at all. Choosing training problems of suitable difficulty therefore matters.
+[[Comparing Attempts with GRPO]] shows how that comparison works, and why the training questions must be of the right difficulty.
 
 ## Limits
 

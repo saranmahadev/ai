@@ -57,8 +57,6 @@ The failure is instructive: the answer is right but breaks the format the check 
 
 Three cases pass and one fails: the model gave the right order id inside a sentence when the check wanted the bare id. Decide whether that is a real failure. If another program reads the output, it is; if a person does, loosen the check. Tests that fail for harmless reasons get ignored, and then real failures are ignored with them.
 
-In the comparison, only the cases where the two versions **differ** carry information: 14 to 4 would arise about 3% of the time if neither were better.
-
 ## Comparing two versions
 
 Use the **same** cases and count where they differ. A sign test says whether the difference could be luck:
@@ -74,6 +72,8 @@ print(f"{new_only} wins to {old_only}: p = {p:.3f}")
 ```output
 14 wins to 4: p = 0.031
 ```
+
+Only the cases where the two versions **differ** carry information. A split of 14 to 4 would arise about 3% of the time if neither were better.
 
 Also run each case several times if outputs are sampled.
 

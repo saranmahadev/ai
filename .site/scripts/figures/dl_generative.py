@@ -30,7 +30,7 @@ for i, (abar, label) in enumerate(((1.0, "data"), (0.96, "a little noise"), (0.7
         py = math.sqrt(abar) * y + math.sqrt(1 - abar) * ey * 0.55 + ey * 0.04
         f.dot(cx + max(-1.25, min(1.25, px)) * 36, 62 + max(-1.25, min(1.25, py)) * 36, 2.5, "orange")
     f.text(cx, 140, label, 12, "ink")
-f.save(CH)
+f.save(CH + "/Diffusion Models")
 
 f = Figure("latent", 440, 150)
 f.box(6, 14, 84, 38, "text", size=13); f.box(114, 14, 112, 38, "text encoder", style="soft", size=13)

@@ -42,7 +42,7 @@ The leaves 4 and 6 were never examined.
 
 ## Why nothing is lost
 
-A skipped leaf could only make a branch worse for the opponent's chooser or better for it, never enough to change what you would pick. In the second branch, a reply of 2 already loses to your 3; further replies can only lower what the opponent concedes.
+In the second branch the opponent already has a reply worth 2. More replies give the opponent more choice, so the branch can end at 2 or lower, and never higher. You hold a 3 already. Nothing in the unread leaves could make you choose this branch.
 
 ## How much it saves
 

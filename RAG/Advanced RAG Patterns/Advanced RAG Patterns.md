@@ -9,4 +9,5 @@ Topics in this section:
 * [[Retrieval over Structured Data]]: answering questions against tables and databases instead of prose.
 * [[Multimodal RAG]]: retrieving images, audio or other non-text content alongside, or instead of, text.
 * [[Agentic Retrieval]]: letting the model decide what to search, and when to stop.
+* [[Searching Files Without an Index]]: a model with a search command and no vectors at all.
 * [[Hierarchical Retrieval]]: searching summaries as well as chunks.

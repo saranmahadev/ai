@@ -32,7 +32,7 @@ A linear layer maps each patch to the model's width ([[Vision Transformers]]).
 
 ## Reading the counts
 
-Doubling the image side gives four times as many patches, from 196 to 4,096 here for about 4.6 times the side, and attention compares every pair. Patches go **into** a model as continuous vectors. To get images **out** by next-token prediction, there must be a finite list to choose from, which is what the codebook provides, losing some detail in the rounding.
+Doubling the side of an image gives four times as many patches. Here the side grows about 4.6 times, and the patches from 196 to 4,096. Attention then compares every pair of them. Patches go **into** a model as continuous vectors. To get images **out** by next-token prediction, there must be a finite list to choose from, which is what the codebook provides, losing some detail in the rounding.
 
 ## Discrete codes
 

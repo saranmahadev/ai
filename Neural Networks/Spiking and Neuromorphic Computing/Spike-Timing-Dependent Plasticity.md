@@ -18,10 +18,6 @@ title: Before or after
 fallback: Change the delay between two spikes and see whether the connection strengthens or weakens.
 ```
 
-## Reading the averages
-
-The ten inputs that fire together before the output end at weight 1.00, the ceiling; the ninety random ones at 0.43. The neuron has picked out the repeated pattern without any label, simply because those spikes reliably came first.
-
 ## What it learns
 
 A neuron with 100 inputs. Ten of them fire together just before it does; the rest fire at random.
@@ -50,6 +46,10 @@ average weight of the 90 random inputs:  0.43
 ```
 
 The inputs that reliably came just before the output were strengthened; the rest drifted down.
+
+## Reading the averages
+
+The ten inputs that fire together before the output end at weight 1.00, the ceiling; the ninety random ones at 0.43. The neuron has picked out the repeated pattern without any label, simply because those spikes reliably came first.
 
 ## Practise
 

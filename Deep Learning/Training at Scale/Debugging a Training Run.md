@@ -16,10 +16,6 @@ Each check is cheap and rules out a whole family of bugs before the next, more e
 
 Karpathy's [recipe for training neural networks](https://karpathy.github.io/2019/04/25/recipe/) (2019) expands on this.
 
-## Reading the output
-
-The starting loss 2.45 is close to ln 10 = 2.30, so the output layer begins nearly undecided, as it should. Sixteen examples reach a loss of 0.0046, so gradients flow from the loss to the weights. The two gradient values agree to six figures.
-
 ## Run the checks
 
 ```python
@@ -115,6 +111,10 @@ backpropagation -0.069208   finite difference -0.069208
 ```
 
 Worked broken runs are in [[A Debugging Casebook]].
+
+## Reading the output
+
+The starting loss 2.45 is close to ln 10 = 2.30, so the output layer begins nearly undecided, as it should. Sixteen examples reach a loss of 0.0046, so gradients flow from the loss to the weights. The two gradient values agree to six figures.
 
 ## Practise
 

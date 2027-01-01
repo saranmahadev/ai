@@ -34,10 +34,6 @@ title: How alike
 fallback: Edit two sentences and watch their overlap score.
 ```
 
-## How the signature works
-
-Apply a random hash function to every shingle in a document and keep the smallest value. Two documents share that smallest value with probability exactly equal to their Jaccard similarity J, because the winner is equally likely to be any shingle in the union, and they agree only if it is one they share. Repeating with many hash functions and counting agreements therefore estimates J: here 0.84 against a true 0.85.
-
 ## At scale: MinHash
 
 Comparing every pair of billions of documents is impossible. **MinHash** keeps a short signature per document; the fraction of matching entries estimates J:
@@ -56,6 +52,10 @@ estimated from signatures: 0.84
 ```
 
 Similar signatures are then grouped by hashing, so only likely pairs are compared. [Lee and others (2021)](https://arxiv.org/abs/2107.06499) found that deduplication reduces memorised output and improves models.
+
+## How the signature works
+
+Here is why that works. Apply a random hash function to every shingle in a document and keep the smallest value. Two documents share that smallest value with probability exactly equal to their Jaccard similarity J, because the winner is equally likely to be any shingle in the union, and they agree only if it is one they share. Repeating with many hash functions and counting agreements therefore estimates J: here 0.84 against a true 0.85.
 
 ## Practise
 

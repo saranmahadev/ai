@@ -46,6 +46,10 @@ Feedback is only as good as the measurement. If the position sensor itself reads
 
 Observations must be **real**: a test result, a file, an API reply. An agent that reports success without looking is open-loop with confident prose.
 
+## When open-loop is fine
+
+Checking costs a step each time. Skip it when the action almost never fails and a failure would be obvious later anyway, such as adding a line to a draft. Check when the action can fail silently, cannot be undone, or is something later steps depend on.
+
 ## Practise
 
 <details><summary>What is the closed-loop signal for a coding agent?</summary>

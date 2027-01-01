@@ -36,7 +36,7 @@ fallback: Step through generation and watch each new token join the input.
 
 ## Reading the training pairs
 
-One five-word sentence gives five training examples, from "the → cat" to "the cat sat on the → mat". The same sentence is computed once, with the causal mask keeping each prediction honest.
+One six-word sentence gives five training examples, from "the → cat" to "the cat sat on the → mat". The same sentence is computed once, with the causal mask keeping each prediction honest.
 
 ## Why this family took over language
 

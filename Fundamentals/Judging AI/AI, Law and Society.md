@@ -26,10 +26,11 @@ It can apply to organisations outside the EU whose systems are used there.
 | 2 February 2025 | bans, and a duty to build AI literacy |
 | 2 August 2025 | duties for providers of general-purpose AI models |
 | 2 August 2026 | most remaining rules |
+| 2 December 2026 | ban on apps that "undress" people in pictures; machine-readable marks also for generators launched before August 2026 |
 | 2 December 2027 | high-risk uses such as hiring and education |
 | 2 August 2028 | high-risk AI built into regulated products |
 
-The last two dates were moved later by an amendment known as the AI Omnibus. Check the official page before relying on any of them.
+The last three rows come from an [amendment](https://www.whitecase.com/insight-alert/eu-ai-omnibus-enters-force-amending-ai-act) known as the AI Omnibus, in force since July 2026, which added the ban and moved the high-risk dates later. Check the official page before relying on any of them.
 
 ## Frameworks you may meet
 

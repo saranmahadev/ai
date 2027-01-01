@@ -2,10 +2,6 @@ When a model and its optimiser state do not fit on one device, the **model itsel
 
 **You need:** [[Distributed and Data-Parallel Training]] and [[Measuring Memory and Latency]].
 
-## Where the 980 GB comes from
-
-The weights are 140 GB. The optimiser state here is six times that, 840 GB, because training keeps extra numbers for every weight. So a model that merely fits for use may be far too large to train on the same devices.
-
 ## Why it is needed
 
 ```python
@@ -22,6 +18,10 @@ spread over 16 devices: 61 GB each
 ```
 
 That is before activations.
+
+## Where the 980 GB comes from
+
+The weights are 140 GB. The optimiser state here is six times that, 840 GB, because training keeps extra numbers for every weight. So a model that merely fits for use may be far too large to train on the same devices.
 
 ## Ways to split
 
@@ -73,7 +73,7 @@ With one micro-batch the four stages work one after another and are busy a quart
 
 ## Saving memory instead
 
-**Activation checkpointing** stores only some activations and recomputes the rest during the backward pass: much less memory for some extra compute ([Chen and others, 2016](https://arxiv.org/abs/1604.06174)).
+[[Activation Checkpointing]] stores only some activations and recomputes the rest during the backward pass: much less memory for some extra compute ([Chen and others, 2016](https://arxiv.org/abs/1604.06174)).
 
 ## Practise
 

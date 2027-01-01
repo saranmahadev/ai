@@ -2,6 +2,8 @@ The original Transformer and a current language model share a shape, but nearly 
 
 **You need:** [[Capstone: Assembling a Tiny Transformer from the Ground Up]].
 
+*Last reviewed January 2027.*
+
 ## What changed, and why
 
 | Part | Original (2017) | Typical now | Reason |
@@ -12,7 +14,7 @@ The original Transformer and a current language model share a shape, but nearly 
 | feed-forward | two layers with ReLU | **gated (SwiGLU)** | better quality per parameter |
 | structure | encoder and decoder | **decoder only** | one stack for generation |
 
-Each has its own lesson: [[RMSNorm vs LayerNorm]], [[Relative Position and RoPE]], [[Multi-Query and Grouped-Query Attention]], [[Modern Feed-Forward Variants: SwiGLU and GeGLU]] and [[Decoder-Only Architectures]]. Large models may also use [[Mixture-of-Experts Transformer Blocks]]; this one does not.
+Each has its own lesson: [[RMSNorm vs LayerNorm]], [[Relative Position and RoPE]], [[Multi-Query and Grouped-Query Attention]], [[Modern Feed-Forward Variants: SwiGLU and GeGLU]] and [[Decoder-Only Architectures]]. Large models may also use [[Mixture-of-Experts Transformer Blocks]]; this one does not. Newer designs go further in saving memory, with [[Multi-Head Latent Attention]], [[Hybrid Attention]] or [[Looped Transformers]]. The path below stays the same.
 
 ## The path of one token
 

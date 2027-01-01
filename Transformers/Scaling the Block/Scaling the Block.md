@@ -4,4 +4,5 @@ Topics in this section:
 
 * [[Mixture-of-Experts Transformer Blocks]]: routing each token to a handful of specialist feed-forward sublayers instead of running all of them.
 * [[Counting a Transformer's Parameters and FLOPs]]: working out exactly how big and how expensive one block is.
+* [[Looped Transformers]]: more depth from the same weights.
 * [[Splitting a Transformer Across Devices]]: dividing a single block's own weight matrices and sequence dimension across hardware.

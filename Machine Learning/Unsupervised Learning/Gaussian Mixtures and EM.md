@@ -17,7 +17,7 @@ If we knew which group made each point, fitting would be easy. If we knew the gr
 
 ## Why it works
 
-For any distribution q over the hidden labels, Jensen's inequality gives a **lower bound** on the log-likelihood ([[Evidence Lower Bound]]). The E step makes the bound touch the true value; the M step raises the bound. So the likelihood never falls (Dempster, Laird and Rubin, 1977).
+For any distribution q over the hidden labels, [[Jensen's Inequality]] gives a **lower bound** on the log-likelihood ([[Evidence Lower Bound]]). The E step makes the bound touch the true value; the M step raises the bound. So the likelihood never falls (Dempster, Laird and Rubin, 1977).
 
 ## In code
 

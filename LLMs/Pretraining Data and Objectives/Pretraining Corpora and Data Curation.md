@@ -2,6 +2,8 @@ What a model can do is bounded by what it read. Building that reading list is a 
 
 **You need:** [[What Is a Language Model]].
 
+*Last reviewed January 2027.*
+
 ![Raw crawl passes through extraction, filtering, deduplication and tokenization.](_figures/pipeline.svg)
 
 ## Sizes
@@ -11,6 +13,7 @@ What a model can do is bounded by what it read. Building that reading list is a 
 | [GPT-3](https://arxiv.org/abs/2005.14165) (2020) | about 300 billion training tokens |
 | [LLaMA](https://arxiv.org/abs/2302.13971) (2023) | about 1.4 trillion tokens of data |
 | [Llama 3](https://arxiv.org/abs/2407.21783) (2024) | over 15 trillion tokens |
+| median of open models that reported it ([one count](https://magazine.sebastianraschka.com/p/the-state-of-llms-2026), 2026) | 18.8 trillion tokens |
 
 Sources: web crawls (mostly [Common Crawl](https://commoncrawl.org)), books, scientific papers, code and reference works.
 

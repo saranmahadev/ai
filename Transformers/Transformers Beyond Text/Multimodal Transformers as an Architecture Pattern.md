@@ -38,10 +38,6 @@ attention pairs 43,264, of which text to image 2,352
 
 Images usually contribute far more tokens than the text, and so most of the cost.
 
-## Reading the similarity table
-
-Rows are images and columns captions. The largest value in each row is on the diagonal, 0.81, 0.95, 0.85 and 0.91, so each image picks its own caption. Image 4 also scores 0.47 with caption 3, a near miss. Two towers allow all captions to be encoded once and compared cheaply, which is what makes search over millions of images practical.
-
 ## Two towers, contrastive
 
 CLIP trains an image encoder and a text encoder so that matching pairs are close ([Radford and others, 2021](https://arxiv.org/abs/2103.00020)):
@@ -68,6 +64,10 @@ id: multimodal-attention
 title: Across modalities
 fallback: See which image patches a word attends to in a joint sequence.
 ```
+
+## Reading the similarity table
+
+Rows are images and columns captions. The largest value in each row is on the diagonal, 0.81, 0.95, 0.85 and 0.91, so each image picks its own caption. Image 4 also scores 0.47 with caption 3, a near miss. Two towers allow all captions to be encoded once and compared cheaply, which is what makes search over millions of images practical.
 
 ## Practise
 

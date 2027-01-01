@@ -3,6 +3,7 @@ A genuinely open-ended goal can't be handled by a fixed workflow written in adva
 Topics in this section:
 
 * [[Goal Decomposition into Subtasks]]: turning one large, vague goal into an ordered list of smaller, checkable ones.
+* [[Asking Before Acting]]: when a missing detail is worth a question, and when to assume and say so.
 * [[Plan-and-Execute Agents]]: writing out the whole plan before executing any of it, instead of deciding one step at a time.
 * [[Re-Planning on Failure]]: what an agent does when a step's result doesn't match what the plan assumed.
 * [[Hierarchical Task Planning]]: a plan made of subtasks that are themselves planned separately, at a lower level of detail.

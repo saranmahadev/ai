@@ -4,6 +4,7 @@ Topics in this section:
 
 * [[Chain-of-Thought Prompting]]: asking a model to show its intermediate steps, not just its final answer.
 * [[Reasoning Models and Verifiable Rewards]]: reinforcement learning against answers a program can check.
+* [[Comparing Attempts with GRPO]]: scoring several tries at one question against each other.
 * [[Process Reward vs. Outcome Reward]]: rewarding a correct chain of reasoning versus rewarding only a correct final answer.
 * [[Tree-of-Thought and Search-Based Reasoning]]: exploring several reasoning paths instead of committing to the first one.
 * [[Self-Refinement and Iterative Critique]]: a model checking and revising its own answer before committing to it.

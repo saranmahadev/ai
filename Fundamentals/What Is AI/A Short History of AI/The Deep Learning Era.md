@@ -24,7 +24,7 @@ Image generators built on **diffusion models** became widely available in 2022, 
 
 In 2024 the Nobel Prize in Physics honoured John Hopfield and Geoffrey Hinton for foundational work on neural networks, and half of the Chemistry prize went to Demis Hassabis and John Jumper for protein structure prediction.
 
-Since late 2024, a visible direction has been **reasoning models**, which are trained to work through many intermediate steps before answering, often using reinforcement learning on problems whose answers can be checked (see [DeepSeek-R1](https://arxiv.org/abs/2501.12948), 2025). Another is **agents** that use tools and act over many steps.
+Since late 2024, a visible direction has been **reasoning models**, which are trained to work through many intermediate steps before answering, often using reinforcement learning on problems whose answers can be checked (see [DeepSeek-R1](https://arxiv.org/abs/2501.12948), 2025). Another is **agents** that use tools and act over many steps; during 2026 much of the work with language models, programming above all, moved from chat windows to such agents.
 
 This is recent history, and which of it will matter most is not yet clear. The questions that ended earlier booms are still worth asking: does it hold up outside the demonstration, what does it cost, and who is checking the results?
 

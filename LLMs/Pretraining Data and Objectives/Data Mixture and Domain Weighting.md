@@ -2,6 +2,8 @@ Not all sources are sampled equally. The **mixture weights** decide what the mod
 
 **You need:** [[Data Deduplication and Quality Filtering]].
 
+The web is enormous and books are few. Sample every source in proportion to its size, and a model that will mostly be asked about code spends 91% of its time on web pages. So developers set the shares by hand, and pay for it in another way:
+
 ```python
 available = {"web": 10_000, "code": 500, "papers": 300, "books": 200}       # billions of tokens
 budget = 3000

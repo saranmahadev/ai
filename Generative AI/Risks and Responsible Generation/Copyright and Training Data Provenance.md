@@ -2,6 +2,8 @@ Models learn from enormous amounts of text and images, much of it protected by c
 
 **You need:** [[n-gram Overlap Metrics (BLEU and ROUGE)]].
 
+*Last reviewed January 2027.*
+
 *This lesson describes the position at the end of 2026. It is not legal advice.*
 
 ## Why keep them apart

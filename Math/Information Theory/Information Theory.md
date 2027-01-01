@@ -10,3 +10,4 @@ Topics in this section:
 * [[Mutual Information]]: what one variable says about another.
 * [[Source Coding and Compression]]: why these quantities are lengths of messages.
 * [[Evidence Lower Bound]]: the objective behind variational autoencoders.
+* [[Variational Inference]]: fitting a simple belief to one that cannot be computed.
