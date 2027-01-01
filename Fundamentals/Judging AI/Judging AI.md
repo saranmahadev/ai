@@ -8,3 +8,4 @@ Read the topics in order:
 * [[An Evaluation from Start to Finish]]: one system judged properly, including what went wrong.
 * [[Anatomy of an AI System]]: pulling the whole subject together, and a map of what comes next.
 * [[AI, Law and Society]]: the rules that apply and the questions to ask.
+* [[AI and Work]]: which tasks change, for whom, and what the evidence says.

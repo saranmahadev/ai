@@ -79,7 +79,7 @@ Logarithms are used because the product of many small probabilities soon becomes
 
 ## Where the numbers come from
 
-If someone recorded the true states, count: how often did healthy become worn, how often did worn rattle? If not, they can still be learned from the sounds alone, by guessing the states, counting, and repeating until nothing changes. That is the Baum–Welch algorithm, a case of the method in [[Gaussian Mixtures and EM]]. It finds *some* good explanation, which need not be the one you had in mind.
+If someone recorded the true states, count: how often did healthy become worn, how often did worn rattle? If not, they can still be learned from the sounds alone, by guessing the states, counting, and repeating until nothing changes. That is the Baum–Welch algorithm, a case of expectation–maximisation, which [[Machine Learning]] covers. It finds *some* good explanation, which need not be the one you had in mind.
 
 ## Where it is used, and where it stops
 

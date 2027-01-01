@@ -7,4 +7,5 @@ Topics in this section:
 * [[Copyright and Training Data Provenance]]: what it means for a model to have learned from copyrighted or unconsented data.
 * [[Memorization and Training Data Leakage]]: when a generative model reproduces specific training examples instead of generalizing.
 * [[Watermarking and Synthetic Media Provenance]]: marking or detecting generated content so it can be told apart from the real thing.
+* [[Deepfakes]]: when seeing someone is no longer proof.
 * [[Content Safety and Red-Teaming]]: testing a generative model deliberately for harmful output before it ships.

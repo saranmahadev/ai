@@ -6,6 +6,7 @@ Topics in this section:
 * [[Pretraining Corpora and Data Curation]]: what actually goes into the dataset a model sees first, and why that choice matters so much.
 * [[Causal Language Modeling as a Pretraining Objective]]: the one task — predict the next token — that pretraining optimizes for.
 * [[Data Deduplication and Quality Filtering]]: removing the content that would otherwise waste training compute or get memorized outright.
+* [[Data Poisoning]]: a few planted documents, a hidden fault.
 * [[Data Mixture and Domain Weighting]]: deciding how much of the training diet should come from each source.
 * [[Multilingual Tokenization and Vocabulary Fairness]]: why the same tokenizer can treat different languages very differently.
 * [[Continued Pretraining and Domain Adaptation]]: extending an already-trained model's knowledge without starting over.
