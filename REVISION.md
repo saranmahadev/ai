@@ -1075,7 +1075,8 @@ Tools; Poisoned Memory.
 
 ## Phase 4: Programming and Tools for AI
 
-- [ ] Course
+- [x] Course, after AI Fundamentals: Python for AI; Working with Data; Working Habits
+- [x] Where they are first needed: Experiment Tracking, Testing Machine-Learning Code, Serving a Model as an API, Packing a Model with Docker (Machine Learning); Datasets and Data Loaders, Saving and Loading Models (Deep Learning)
 
 ## Phase 5: Reinforcement Learning
 
