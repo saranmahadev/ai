@@ -246,27 +246,27 @@ A lesson is ticked when it has been read against the standard and either improve
 ### Agents
 
 **Agent Environments and Action Spaces**
-- [ ] Action-Space Design and Its Failure Modes
-- [ ] Code-Execution Agents
-- [ ] Coding Agents
-- [ ] Computer-Use Agents and GUI Grounding
-- [ ] Hybrid Code-and-GUI Action Spaces
-- [ ] Simulated and Game Environments
-- [ ] Web-Browsing Agents
+- [x] Action-Space Design and Its Failure Modes
+- [x] Code-Execution Agents
+- [x] Coding Agents
+- [x] Computer-Use Agents and GUI Grounding
+- [x] Hybrid Code-and-GUI Action Spaces
+- [x] Simulated and Game Environments
+- [x] Web-Browsing Agents
 
 **Agent Safety and Governance**
-- [ ] Agent Threat Modelling
-- [ ] Autonomy Levels and Human Oversight Tiers
-- [ ] Excessive Agency and Scope Limits
-- [ ] Guardrails for Agent Actions
-- [ ] Prompt Injection in Agent Contexts
-- [ ] Sandboxing and Isolation
+- [x] Agent Threat Modelling
+- [x] Autonomy Levels and Human Oversight Tiers
+- [x] Excessive Agency and Scope Limits
+- [x] Guardrails for Agent Actions
+- [x] Prompt Injection in Agent Contexts
+- [x] Sandboxing and Isolation
 
 **Agents in Practice**
-- [ ] Capstone: A Goal, Decomposed, Executed and Verified End to End
-- [ ] Cost and Latency of Agent Loops
-- [ ] Observability and Tracing for Agent Runs
-- [ ] Production Agent Architecture
+- [x] Capstone: A Goal, Decomposed, Executed and Verified End to End
+- [x] Cost and Latency of Agent Loops
+- [x] Observability and Tracing for Agent Runs
+- [x] Production Agent Architecture
 
 **Evaluating Agents**
 - [x] Agent Benchmarks and Task Suites
@@ -277,58 +277,62 @@ A lesson is ticked when it has been read against the standard and either improve
 - [x] Trajectory-Level Evaluation
 
 **Foundations of Agentic Systems**
-- [ ] Agents vs. Assistants vs. Workflows
-- [ ] Anatomy of an Agent Architecture
-- [ ] Build an Agent from Scratch
-- [ ] From a Single Call to a Loop
-- [ ] Open-Loop vs. Closed-Loop Behavior
-- [ ] The Augmented LLM
+- [x] Agents vs. Assistants vs. Workflows
+- [x] Anatomy of an Agent Architecture
+- [x] Build an Agent from Scratch
+- [x] From a Single Call to a Loop
+- [x] Open-Loop vs. Closed-Loop Behavior
+- [x] The Augmented LLM
 
 **Memory and State Management**
-- [ ] Build an Agent Memory Store
-- [ ] Episodic Memory and Experience Logs
-- [ ] Memory Compression and Forgetting
-- [ ] Memory Retrieval as Agent-Time RAG
-- [ ] Shared State Across a Multi-Step Task
-- [ ] Short-Term vs. Long-Term Agent Memory
+- [x] Build an Agent Memory Store
+- [x] Episodic Memory and Experience Logs
+- [x] Memory Compression and Forgetting
+- [x] Memory Retrieval as Agent-Time RAG
+- [x] Shared State Across a Multi-Step Task
+- [x] Short-Term vs. Long-Term Agent Memory
 
 **Multi-Agent Systems**
-- [ ] Coordination Failures and Deadlock
-- [ ] Debate and Adversarial Multi-Agent Setups
-- [ ] Pipeline and Sequential Handoff
-- [ ] Role Specialization in Agent Teams
-- [ ] Supervisor-Orchestrator Patterns
-- [ ] Swarm and Peer-to-Peer Coordination
-- [ ] When One Agent Is Better Than Many
+- [x] Coordination Failures and Deadlock
+- [x] Debate and Adversarial Multi-Agent Setups
+- [x] Pipeline and Sequential Handoff
+- [x] Role Specialization in Agent Teams
+- [x] Supervisor-Orchestrator Patterns
+- [x] Swarm and Peer-to-Peer Coordination
+- [x] When One Agent Is Better Than Many
 
 **Planning and Task Decomposition**
-- [ ] Goal Decomposition into Subtasks
-- [ ] Hierarchical Task Planning
-- [ ] Plan-and-Execute Agents
-- [ ] Re-Planning on Failure
-- [ ] When Planning Hurts More Than It Helps
+- [x] Goal Decomposition into Subtasks
+- [x] Hierarchical Task Planning
+- [x] Plan-and-Execute Agents
+- [x] Re-Planning on Failure
+- [x] When Planning Hurts More Than It Helps
 
 **Reflection and Self-Improvement**
-- [ ] Error Attribution Across a Trajectory
-- [ ] Learning from Feedback Without Weight Updates
-- [ ] Self-Critique Loops in Agents
-- [ ] Verifier-Guided Agent Loops
+- [x] Error Attribution Across a Trajectory
+- [x] Learning from Feedback Without Weight Updates
+- [x] Self-Critique Loops in Agents
+- [x] Verifier-Guided Agent Loops
 
 **Tool Use and Function Calling**
-- [ ] Code as a Tool-Calling Interface
-- [ ] Designing Tools for Agent Reliability
-- [ ] Handling Tool Errors and Retries
-- [ ] Model Context Protocol and the Tool Ecosystem
-- [ ] Parallel vs. Sequential Tool Calls
-- [ ] Tool Result Verification
-- [ ] Tool Selection Among Many Candidates
+- [x] Code as a Tool-Calling Interface
+- [x] Designing Tools for Agent Reliability
+- [x] Handling Tool Errors and Retries
+- [x] Model Context Protocol and the Tool Ecosystem
+- [x] Parallel vs. Sequential Tool Calls
+- [x] Tool Result Verification
+- [x] Tool Selection Among Many Candidates
 
 **Workflow Patterns Before Autonomy**
-- [ ] Evaluator-Optimizer Loops
-- [ ] Orchestrator-Workers
-- [ ] Parallelization: Sectioning and Voting
-- [ ] Prompt Chaining
-- [ ] Routing Between Specialized Prompts
+- [x] Evaluator-Optimizer Loops
+- [x] Orchestrator-Workers
+- [x] Parallelization: Sectioning and Voting
+- [x] Prompt Chaining
+- [x] Routing Between Specialized Prompts
+
+Read in full. Most lessons were short and complete and were left alone. Added ideas that had no lesson: Asking
+Before Acting; Undo, Dry Runs and Reversible Actions; Agent Skills; Agent Identity and Credentials; Poisoned
+Tools; Poisoned Memory.
 
 ### Generative AI
 
@@ -1067,7 +1071,7 @@ A lesson is ticked when it has been read against the standard and either improve
 - [ ] Transformers: Multi-Head Latent Attention; Hybrid Attention; Multi-Token Prediction
 - [ ] Generative AI: Diffusion Language Models; Deepfakes
 - [ ] LLMs: Data Poisoning; Model Theft; Unlearning; Steering Vectors; ARC-AGI; Humanity's Last Exam
-- [ ] Agents: GAIA; Robot Agents
+- [x] Agents: GAIA; Robot Agents
 
 ## Phase 4: Programming and Tools for AI
 
