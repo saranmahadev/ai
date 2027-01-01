@@ -51,7 +51,7 @@ The vault is the single source of truth for a public site in `.site/` (deployed 
 
 - The note filename is the lesson title. A chapter's landing note has the same name as its folder (`Calculus/Calculus.md`); the course's landing note sits next to the folder (`Math.md`). Their link order sets the order of chapters and lessons.
 - A note with no folder or course assignment is reported by the site build as a warning; assign it in `.site/courses.json`.
-- `AGENTS.md`, `CLAUDE.md`, `README.md`, `.obsidian/`, `.agents/`, `.github/` and `.site/` are never published.
+- `AGENTS.md`, `CLAUDE.md`, `README.md`, `.obsidian/`, `.agents/`, `.claude/`, `.github/`, `.video/` and `.site/` are never published.
 
 ### Writing notes so they publish well
 
@@ -67,7 +67,13 @@ The vault is the single source of truth for a public site in `.site/` (deployed 
 - After an approved note change, run the site content check (see `CLAUDE.md`) and report any warnings it prints.
 - All guardrails above apply to `.site/`, `.github/`, and `CLAUDE.md` as well.
 
+## Topic Videos
+
+- Every topic gets one narrated motion-graphics video, made from code in `.video/`. To make, change or continue one, follow `.claude/skills/make-video/SKILL.md` and the style guide `.video/STYLE.md`; `.video/PROGRESS.md` says which topics are done and which is next.
+- **This repository never holds a video.** Renders, audio and voice models stay in gitignored folders and `.githooks/pre-commit` refuses them. Never force-add one.
+- A video takes its facts from the topic's notes and never changes them. Publishing a video anywhere needs the user's explicit approval.
+
 ## Scope
 
-- This is a Markdown knowledge vault. Its only build is the site content pipeline described in `CLAUDE.md`; there are no other build, test, or deployment commands.
+- This is a Markdown knowledge vault. Its only builds are the site content pipeline described in `CLAUDE.md` and the topic videos above; there are no other build, test, or deployment commands.
 - `AGENTS.md` is operational documentation for agents and is excluded from the Obsidian file explorer.

@@ -128,6 +128,22 @@ There is no lesson template: no required headings, section order or length. A **
 - A lesson's **You need:** prerequisites in the same course must come earlier in that course; the build warns otherwise. Cross-course links go backwards only.
 - Do not put knowledge in `.site/`. If the site needs different content, change the notes (with approval) or the pipeline.
 
+## Topic videos
+
+`.video/` holds the tools and sources of one narrated video per topic; the `make-video` skill (`.claude/skills/make-video/SKILL.md`) is the process and `.video/STYLE.md` the look, story and voice. Scenes are SVG animated by one paused GSAP timeline, rendered by HyperFrames in headless Chrome; the voice is Qwen3-TTS run locally, and its word times drive the animation. Run in `.video/`:
+
+```bash
+./setup.sh                                       # install everything locally (about 7 GB, gitignored)
+node scripts/progress.mjs                        # refresh PROGRESS.md and print the next topic
+.venv/bin/python scripts/voice.py <topic>        # narration and word times (--draft: silent, instant)
+node scripts/build.mjs <topic>                   # assemble build/<topic>/ with sound and captions
+node scripts/stills.mjs <topic>                  # contact sheets to review without rendering
+node scripts/check.mjs <topic>                   # errors, empty frames, clipped or overlapping text
+node scripts/render.mjs <topic>                  # the finished mp4, in build/, never committed
+```
+
+No video, audio or model file is ever committed: `.gitignore` covers them and `.githooks/pre-commit` refuses them on every branch. `.video/kit/` is shared by all videos, so a change there changes every later render; the site build skips `.video/` and `.claude/`.
+
 ## Migration status
 
 Delivered in order, one PR each:

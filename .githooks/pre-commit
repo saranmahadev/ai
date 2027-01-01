@@ -1,0 +1,14 @@
+#!/bin/sh
+# Keeps video and audio out of this repository, on every branch, even when force-added past .gitignore:
+# a media file in one commit stays in the history for good. Renders are published elsewhere; the repository
+# holds only what makes them. Also refuses any file over 5 MB under .video/.
+added="$(git diff --cached --name-only --diff-filter=ACMR)"
+media="$(printf '%s\n' "$added" | grep -iE '\.(mp4|webm|mov|mkv|m4v|avi|gif|m4a|mp3|wav|aac|flac|ogg|opus|m3u8|safetensors|onnx)$')"
+if [ -n "$media" ]; then
+  printf 'Refused: this repository never holds video, audio or model files.\n%s\n' "$media" >&2
+  exit 1
+fi
+printf '%s\n' "$added" | grep '^\.video/' | while IFS= read -r f; do
+  size="$(git cat-file -s ":$f")"
+  [ "$size" -le 5242880 ] || { echo "Refused: $f is larger than 5 MB." >&2; exit 1; }
+done
