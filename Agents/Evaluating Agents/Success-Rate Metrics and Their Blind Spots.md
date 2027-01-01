@@ -1,14 +1,39 @@
-"70% success" hides how **consistent** the agent is, how close the failures were and how bad they were.
+"It succeeds 70% of the time" sounds like a complete answer. It hides **which** tasks fail, **whether the same task works twice**, and **how bad** the failures are.
 
 **You need:** [[Agent Benchmarks and Task Suites]].
 
-## What an average hides
+## Two agents, both 70%
 
-Two agents at 70% may be very different. One always fails the same 30% of tasks: predictable, and you can avoid those. The other fails any task 30% of the time: nothing is safe. Repeating each task several times tells them apart.
+Each agent gets ten tasks, and tries every task ten times. Agent A can do seven of the tasks and cannot do three. Agent B has a 70% chance at anything.
 
-## One success is not reliability
+```python
+import random
+rng = random.Random(4)
+chance = {"A": [1.0] * 7 + [0.0] * 3, "B": [0.7] * 10}
 
-pass@k asks if **any** of k attempts succeeds; pass^k asks if **all** do:
+for name, tasks in chance.items():
+    wins = [sum(rng.random() < p for _ in range(10)) for p in tasks]
+    print(f"{name}: wins out of 10, per task {wins}")
+    print(f"   average {sum(wins) / 100:.0%}   tasks that worked every time: {sum(w == 10 for w in wins)} of 10")
+```
+
+```output
+A: wins out of 10, per task [10, 10, 10, 10, 10, 10, 10, 0, 0, 0]
+   average 70%   tasks that worked every time: 7 of 10
+B: wins out of 10, per task [9, 7, 8, 7, 4, 7, 5, 7, 5, 7]
+   average 66%   tasks that worked every time: 0 of 10
+```
+
+The averages are close. Living with the two is not. You can deploy A today for the seven tasks it does and send the rest to a person. B gives you no task you can rely on. A single attempt per task cannot tell them apart: **repeat each task**, and report the results per task.
+
+## Once, or every time?
+
+Two numbers describe repeated attempts:
+
+* **pass@k**: at least one of k attempts succeeds.
+* **pass^k**: all k attempts succeed.
+
+If each attempt succeeds independently with probability p, pass@k is 1 − (1 − p)ᵏ and pass^k is pᵏ.
 
 ```python
 for p in (0.9, 0.7):
@@ -25,22 +50,37 @@ per try 70%, k=4: pass@4  99.2%   pass^4  24.0%
 per try 70%, k=8: pass@8 100.0%   pass^8   5.8%
 ```
 
-(Assuming independent tries.) Customers meet pass^k. The [τ-bench](https://arxiv.org/abs/2406.12045) authors (2024) introduced it and reported pass^8 under 25% in their retail setting.
+They move in opposite directions. An agent that is right 90% of the time looks perfect by pass@8 and fails more than half the time by pass^8.
 
-## Reading the table
+Use the one that matches the job. If you can **recognise** a good result, as with code that has tests, take many attempts and keep the best: pass@k. If each attempt acts on the world, as when issuing refunds, customers meet pass^k. The authors of [τ-bench](https://arxiv.org/abs/2406.12045) (2024) introduced pass^k for this reason; in their retail setting the best agent they tested fell below 25% at k = 8.
 
-At 90% per try, which sounds good, eight tries all succeed only 43% of the time. At 70% it is under 6%. A customer service agent handles the same request type thousands of times, so the pass^k column is closer to what people experience. The pass@k column matters only when you can tell a good result from a bad one and pick it, as with code that has tests.
+## Not all failures are equal
 
-## Also hidden
+"I could not find that order" and "I deleted the wrong order" both score zero. Report severity next to the rate:
 
-A failure that did nothing and one that deleted data both count as one. Report **severity**, partial progress, and results per task type, with the number of tasks: 7 out of 10 is very uncertain ([[How Much to Trust a Test Score]]).
+| | Agent C | Agent D |
+| --- | --- | --- |
+| Success | 90% | 86% |
+| Stopped and asked for help | 2% | 13% |
+| Did harm | 8% | 1% |
+
+D has the lower success rate and is the one to deploy. An agent that knows when to stop is worth more than four points of success.
+
+## How sure is the number?
+
+Seven passes out of ten could easily come from an agent whose true rate is anywhere from about 40% to 90%. Say how many attempts are behind a rate, and do not rank two agents on a handful ([[How Much to Trust a Test Score]]).
 
 ## Practise
 
-<details><summary>Which matters for an agent that issues refunds?</summary>
-Consistency and the harm of wrong actions, not best-of-k.
+<details><summary>Which matters for an agent that issues refunds, pass@k or pass^k?</summary>
+pass^k. Every attempt has a real effect, so you cannot try eight times and keep the best.
+</details>
+
+<details><summary>An agent passes 95% of attempts. Roughly how often does it get ten in a row?</summary>
+0.95¹⁰ ≈ 60%.
 </details>
 
 ## Key terms
 
-* **pass^k:** the chance that all of k independent attempts succeed.
+* **pass@k:** the chance that at least one of k attempts succeeds.
+* **pass^k:** the chance that all k attempts succeed.

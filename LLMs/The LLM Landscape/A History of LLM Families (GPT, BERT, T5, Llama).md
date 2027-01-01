@@ -1,6 +1,6 @@
 Today's models come from a few lines of work. Knowing them explains why they differ.
 
-**You need:** [[Architectural Families|Choosing an Architecture Family for a Task]] and [[Compute-Optimal Scaling (Chinchilla)]].
+**You need:** [[Choosing an Architecture Family for a Task]] and [[Compute-Optimal Scaling (Chinchilla)]].
 
 *Last reviewed December 2026.*
 
