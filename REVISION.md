@@ -126,12 +126,6 @@ For each chapter: decide each topic's lessons; verify facts and sources; write; 
 - [x] Agent Safety and Governance
 - [x] Agents in Practice
 
-## New courses
-
-- [ ] Programming and tools for AI
-- [ ] Reinforcement Learning
-- [ ] Build projects
-
 ## Depth pass
 
 The first pass replaced the template but left many lessons too brief. This pass adds the explanation,
@@ -232,12 +226,22 @@ reasoning and failure cases each one needs, chapter by chapter, thinnest course 
 - [x] Fundamentals: Judging AI
 - [x] Math and Machine Learning: lessons inside topic folders (missed by the first round)
 
-## Depth to standard
+## The plan: little drops, mighty ocean
 
-A lesson is ticked only when a reader can: (1) say what problem it solves and why earlier ideas fall short;
-(2) follow how it works, with the reasoning or maths; (3) run or follow code on a concrete case;
-(4) see where it fails; (5) choose between it and the alternatives; (6) reach an original source.
-It also needs at least two practice questions. Lessons that cannot fit this in one page are split.
+One idea per lesson, every lesson worth the read (see the writing standard in `CLAUDE.md`). Projects and
+math problem sets are planned separately and are not part of this.
+
+1. **Set the rule and prove it:** rules, two link fixes, one chapter deepened and one topic split.
+2. **Deepen and split,** one course at a time: Agents, LLMs, Generative AI, Transformers, RAG, Deep Learning,
+   Machine Learning, Neural Networks, Math, Fundamentals. Checklist below.
+3. **Add the missing lessons.** List below.
+4. **New course:** Programming and Tools for AI.
+5. **New course:** Reinforcement Learning.
+6. **Keep it current:** review dates on lessons that age; the LLM history past 2025.
+
+## Phase 2: deepen and split
+
+A lesson is ticked when it has been read against the standard and either improved or found to meet it.
 
 ### Agents
 
@@ -265,12 +269,12 @@ It also needs at least two practice questions. Lessons that cannot fit this in o
 - [ ] Production Agent Architecture
 
 **Evaluating Agents**
-- [ ] Agent Benchmarks and Task Suites
-- [ ] Build a Task Suite
-- [ ] Cost and Reliability as Joint Metrics
-- [ ] LLM-as-Judge for Agent Trajectories
-- [ ] Success-Rate Metrics and Their Blind Spots
-- [ ] Trajectory-Level Evaluation
+- [x] Agent Benchmarks and Task Suites
+- [x] Build a Task Suite
+- [x] Cost and Reliability as Joint Metrics
+- [x] LLM-as-Judge for Agent Trajectories
+- [x] Success-Rate Metrics and Their Blind Spots
+- [x] Trajectory-Level Evaluation
 
 **Foundations of Agentic Systems**
 - [ ] Agents vs. Assistants vs. Workflows
@@ -892,7 +896,7 @@ It also needs at least two practice questions. Lessons that cannot fit this in o
 - [ ] Quantization
 
 **Generative Deep Learning**
-- [ ] Diffusion Models
+- [x] Diffusion Models (split: Adding Noise Step by Step, Learning to Remove Noise, Noise Schedules)
 - [ ] Diffusion Sampling
 - [ ] Flow Matching
 - [ ] Generative Adversarial Networks
@@ -1053,10 +1057,32 @@ It also needs at least two practice questions. Lessons that cannot fit this in o
 - [ ] Learning a Spam Filter in Python
 - [ ] The Turing Test and Its Critics
 
-## Content gaps
+## Phase 3: missing lessons
 
-Each item is ticked when its lessons are written, their code checked and the site built. Every new or
-deepened lesson meets the standard above (two or more practice questions, an original source).
+- [ ] Fundamentals: AI and Work
+- [ ] Math: Hidden Markov Models; Kalman Filters; Variational Inference
+- [ ] Machine Learning: DBSCAN; Stacking; Labelling Data; Weak Supervision; Semi-Supervised Learning; Exponential Smoothing; ARIMA
+- [ ] Deep Learning: Multi-Task Learning; Meta-Learning; Continual Learning; Muon; Pose Estimation; Graph Attention; Link Prediction
+- [ ] Deep Learning, language tasks: Sentiment Analysis; Named Entities; Translation; Summarisation
+- [ ] Transformers: Multi-Head Latent Attention; Hybrid Attention; Multi-Token Prediction
+- [ ] Generative AI: Diffusion Language Models; Deepfakes
+- [ ] LLMs: Data Poisoning; Model Theft; Unlearning; Steering Vectors; ARC-AGI; Humanity's Last Exam
+- [ ] Agents: GAIA; Robot Agents
+
+## Phase 4: Programming and Tools for AI
+
+- [ ] Course
+
+## Phase 5: Reinforcement Learning
+
+- [ ] Course
+
+## Phase 6: keep it current
+
+- [ ] Review dates on lessons about models, laws, benchmarks and tools
+- [ ] LLM history past 2025
+
+## Gaps closed earlier
 
 - [x] Agents: agent-to-agent protocols
 - [x] Agents: human approval flows
@@ -1073,15 +1099,9 @@ deepened lesson meets the standard above (two or more practice questions, an ori
 - [x] RAG: late chunking
 - [x] RAG: learned sparse retrieval
 - [x] RAG: hierarchical retrieval
-- [ ] RAG: a project on a real document set
-- [ ] New course: Reinforcement Learning (temporal difference, deep Q, actor-critic, PPO, model-based, offline)
 - [x] Machine Learning: active learning
 - [x] Machine Learning: survival analysis
 - [x] Machine Learning: conformal prediction
 - [x] AI Fundamentals: AI law and society
 - [x] AI Fundamentals: neuro-symbolic AI
 - [x] Neural Networks: evolutionary methods, and where each idea is used today
-- [ ] Deep Learning: PyTorch projects on real images and text
-- [ ] Math: a problem set per chapter
-- [ ] All courses: practice problems and one project on real data each
-- [ ] All courses: deepen the short lessons, with diagrams where they help
