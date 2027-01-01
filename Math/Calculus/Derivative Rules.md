@@ -14,10 +14,6 @@ Expand (x + h)ⁿ. The first term is xⁿ, the next n xⁿ⁻¹h, and every othe
 
 The same formula holds for negative and fractional powers: √x has derivative 1/(2√x).
 
-## Reading the check
-
-Each rule's answer matches the numerical estimate to five decimals. Get into the habit of checking a derivative you worked out by hand in exactly this way; it takes three lines and catches sign and factor errors.
-
 ## Products
 
 A rectangle with sides f and g has area fg. Grow x a little: the area gains a strip f·Δg, a strip g·Δf and a tiny corner Δf·Δg, which vanishes in the limit.
@@ -51,6 +47,10 @@ sqrt(x)    rule   0.35355  numeric   0.35355
 x^2 (x+1)  rule  16.00000  numeric  16.00000
 x/(x+1)    rule   0.11111  numeric   0.11111
 ```
+
+## Reading the check
+
+Each rule's answer matches the numerical estimate to five decimals. Get into the habit of checking a derivative you worked out by hand in exactly this way; it takes three lines and catches sign and factor errors.
 
 ## Using them
 

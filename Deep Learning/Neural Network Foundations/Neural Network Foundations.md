@@ -7,5 +7,7 @@ Topics in this section:
 * [[The Multilayer Feedforward Network]]: wiring neurons into layers and reading the forward pass.
 * [[Backpropagation in General]]: gradients for any network, built from scratch.
 * [[Your First Network in PyTorch]]: the same network with a framework.
+* [[Datasets and Data Loaders]]: fetching one example, and serving them in shuffled batches.
+* [[Saving and Loading Models]]: keeping the numbers, and the step everybody forgets.
 * [[Universal Approximation]]: how wide or deep a network needs to be to approximate (almost) any function.
 * [[Why Depth Helps]]: why stacking layers beats making one layer wider.

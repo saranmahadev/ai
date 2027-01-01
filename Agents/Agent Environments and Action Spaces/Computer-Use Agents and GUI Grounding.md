@@ -34,7 +34,7 @@ fallback: Change the target size and aiming error and see the hit rate.
 
 ## Reading the numbers
 
-The model saw an image at half the screen's size, so each coordinate must be doubled. Forget it and the click lands at a quarter of the screen's area from the true target, on something else entirely. Similar traps come from display scaling and multiple monitors. Errors like these look like poor reasoning in a trace, so check the coordinate conversion first.
+The model saw an image at half the screen's size, so each coordinate must be doubled. Forget it and the click lands half way between the target and the top-left corner, on something else entirely. Similar traps come from display scaling and multiple monitors. Errors like these look like poor reasoning in a trace, so check the coordinate conversion first.
 
 ## The loop
 

@@ -2,6 +2,8 @@ Open-weight models can run on your own computer. The first question is whether i
 
 **You need:** [[Open-Weight vs. Closed Models]] and [[Quantization]].
 
+*Last reviewed January 2027.*
+
 ## Why run it yourself
 
 Data stays on your machine, there is no per-request charge and it works offline. The limits are memory and speed, both of which you can estimate before downloading anything.

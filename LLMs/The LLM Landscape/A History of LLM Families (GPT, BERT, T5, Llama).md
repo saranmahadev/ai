@@ -1,8 +1,8 @@
 Today's models come from a few lines of work. Knowing them explains why they differ.
 
-**You need:** [[Architectural Families|Choosing an Architecture Family for a Task]] and [[Compute-Optimal Scaling (Chinchilla)]].
+**You need:** [[Choosing an Architecture Family for a Task]] and [[Compute-Optimal Scaling (Chinchilla)]].
 
-*Last reviewed December 2026.*
+*Last reviewed January 2027.*
 
 ## The thread to follow
 
@@ -20,6 +20,7 @@ Each step answered a question left by the one before: can attention replace recu
 | 2023 | [LLaMA](https://arxiv.org/abs/2302.13971), Llama 2 | strong models with downloadable weights |
 | 2024 | reasoning models (OpenAI o1) | long reasoning trained with reinforcement learning |
 | 2025 | [DeepSeek-R1](https://arxiv.org/abs/2501.12948), gpt-oss | open reasoning models |
+| 2026 | many, open and closed | hybrid attention, contexts of a million tokens, and models that work for hours with tools |
 
 ## Three shapes
 
@@ -30,6 +31,17 @@ Each step answered a question left by the one before: can attention replace recu
 ## Why decoder-only won for assistants
 
 BERT sees both sides of a word, which helps it understand a sentence, but it was not trained to write one. A decoder-only model trained to continue text can generate, and with enough scale the same ability covers tasks that used to need separate models, stated as instructions. Encoder models remain widely used where the job is classifying or searching.
+
+## What 2026 added
+
+No single model stands for the year. Several lines moved at once, as [one careful review of it](https://magazine.sebastianraschka.com/p/the-state-of-llms-2026) describes:
+
+* **Cheaper memory.** Nearly every new design attacks the cost of long texts: [[Multi-Head Latent Attention]], [[Hybrid Attention]], and, late in the year, [[Looped Transformers]].
+* **Longer context.** Of the open models released in the second half of the year, more than half accept over a million tokens. Accepting is not the same as using well ([[Context Rot and Lost-in-the-Middle Effects]]).
+* **More training by reward.** Two models with the *same* pretrained base differed widely after one had more reinforcement learning on more kinds of task ([[Reinforcement Fine-Tuning for Reasoning]]).
+* **The program around the model.** Most technical work moved from chat windows to agents that read files and run commands. The same model scored very differently in different ones.
+
+If you understand GPT-2, you still understand most of what is inside these models. The changes are about doing the same thing with less memory and less computing.
 
 ## Size is not a ranking
 

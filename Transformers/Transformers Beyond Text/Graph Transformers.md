@@ -46,7 +46,7 @@ fallback: Change the distance penalty and see how far a node's attention reaches
 
 ## Reading the three rows
 
-The graph is a ring of seven nodes, hence distances 0, 1, 2, 3, 2, 1, 3 style steps from node 0. With no bias each node gets 1/7. At bias 1, half the weight stays on node 0 and neighbours get more than distant nodes. At 3 almost everything is local. Treating distance only as a penalty would be restrictive; learning a separate value per distance lets some heads prefer far nodes.
+Nodes 0 to 5 form a ring and node 6 hangs from node 2, so the farthest nodes from node 0 are 3, straight across, and 6, at the end of the branch: both three steps away. With no bias each node gets 1/7. At bias 1, half the weight stays on node 0 and neighbours get more than distant nodes. At 3 almost everything is local. Treating distance only as a penalty would be restrictive; learning a separate value per distance lets some heads prefer far nodes.
 
 ## Trade-off
 

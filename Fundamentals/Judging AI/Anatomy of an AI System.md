@@ -52,9 +52,11 @@ It has no training data. Its rule and target were set by a person.
 
 The rest of this knowledge base takes each piece further:
 
+* [[Programming and Tools]]: the Python and the everyday tools the examples use.
 * [[Math]]: the language every model is written in: vectors, gradients, probability.
 * [[Machine Learning]]: how models learn patterns from data, and how to judge them properly.
 * [[Deep Learning]] and [[Neural Networks]]: models built from many layers of simple units, which learn their own features.
+* [[Reinforcement Learning]]: learning from rewards by trying things out.
 * [[Transformers]]: the architecture behind today's language and image models.
 * [[Generative AI]]: models that create text, images, audio and code.
 * [[LLMs]]: transformers trained to predict the next token, and the many ways they are used.

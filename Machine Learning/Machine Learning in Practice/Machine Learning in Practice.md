@@ -4,8 +4,16 @@ Topics in this section:
 
 * [[The ML Workflow]]: which step may touch which data.
 * [[Baselines and Error Analysis]]: compare, then dissect the mistakes.
+* [[Experiment Tracking]]: which run was that, with what settings, on which data?
 * [[Pipelines and Leakage]]: how noise looks like signal.
+* [[Testing Machine-Learning Code]]: what must be true whatever the model learned.
 * [[Deployment and Monitoring]]: watching a model after it ships.
+* [[Serving a Model as an API]]: letting an app ask the model a question.
+* [[Packing a Model with Docker]]: what you tested is what runs.
 * [[Time-Series Forecasting]]: predicting what comes next.
+* [[Exponential Smoothing]]: a running level that forgets the past gradually.
+* [[ARIMA]]: forecasting from past values, changes and surprises.
 * [[Capstone Classifier End to End]]: every lesson in one small project.
 * [[Active Learning]]: letting the model choose what to label.
+* [[Weak Supervision]]: many unreliable rules, weighed by how reliable each proves to be.
+* [[Semi-Supervised Learning]]: using unlabelled data, and when it backfires.

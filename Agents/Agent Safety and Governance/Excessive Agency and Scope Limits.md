@@ -14,12 +14,6 @@ Broad access is the easy path: one powerful key, one general tool, "it might nee
 | permission | an admin database account | read-only, least privilege |
 | autonomy | deletes without asking | approval |
 
-## Reading the grants
-
-Each task gets two of the five capabilities. An unknown task gets none, so the default is **refuse**, not allow. That default matters more than the table itself.
-
-In a real system the grant should come from who the user is and what they asked for, be issued for a limited time, and be enforced by the service being called, so that a bug in the agent's own code cannot widen it.
-
 ## Grant per task
 
 ```python
@@ -36,6 +30,12 @@ for task in ("answer a shipping question", "process a refund"):
 answer a shipping question: can ['read_docs', 'read_orders']; cannot 3 others
 process a refund: can ['read_orders', 'refund']; cannot 3 others
 ```
+
+## Reading the grants
+
+Each task gets two of the five capabilities. An unknown task gets none, so the default is **refuse**, not allow. That default matters more than the table itself.
+
+In a real system the grant should come from who the user is and what they asked for, be issued for a limited time, and be enforced by the service being called, so that a bug in the agent's own code cannot widen it.
 
 The agent should act with the **user's** permissions, never more.
 

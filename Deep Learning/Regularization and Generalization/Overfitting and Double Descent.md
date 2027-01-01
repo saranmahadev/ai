@@ -52,7 +52,7 @@ At p = n there is exactly one way to fit every point, noise included, and it nee
 
 ## Reading the curve
 
-Error falls to 1.13, rises to 53 at exactly 40 parameters for 40 points, then falls to 0.83 at 200, better than the small model. So "more parameters" hurt badly in one region and helped beyond it.
+Error starts at 1.13 with 5 parameters, rises to 53 at exactly 40 parameters for 40 points, then falls to 0.83 at 200, better than the small model. So "more parameters" hurt badly in one region and helped beyond it.
 
 ## What it does and does not mean
 

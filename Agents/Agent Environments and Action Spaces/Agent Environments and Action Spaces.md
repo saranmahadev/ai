@@ -7,5 +7,6 @@ Topics in this section:
 * [[Code-Execution Agents]]: writing and running code as the primary way of getting something done.
 * [[Hybrid Code-and-GUI Action Spaces]]: an agent that can both click through an interface and write code, choosing whichever fits the step.
 * [[Simulated and Game Environments]]: testing and training agents in a world built specifically to be safe to fail in.
+* [[Robot Agents]]: models whose actions are movements, and a world with no undo.
 * [[Action-Space Design and Its Failure Modes]]: how the specific set of actions an agent is given shapes what it tends to get wrong.
 * [[Coding Agents]]: explore, edit, test and repeat on a real codebase.

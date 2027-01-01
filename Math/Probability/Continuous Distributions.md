@@ -59,7 +59,7 @@ P(X > t) = e^(−λt), so P(X > s + t, given X > s) = P(X > t). Having waited al
 
 ## Changing variable
 
-If Y = g(X), densities do not simply move: they are stretched by the derivative. With U uniform on 0 to 1, X = −ln(U)/λ has the exponential distribution. This is **inverse transform sampling** ([[Sampling and Monte Carlo]]).
+If Y = g(X), densities do not simply move: they are stretched by the derivative ([[Changing Variables in a Density]]). With U uniform on 0 to 1, X = −ln(U)/λ has the exponential distribution. This is **inverse transform sampling** ([[Sampling and Monte Carlo]]).
 
 ## Practise
 

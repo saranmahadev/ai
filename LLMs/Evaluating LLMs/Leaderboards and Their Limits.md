@@ -30,6 +30,8 @@ On 500 questions the ranges 86.1 ± 3.0 and 84.8 ± 3.1 overlap widely. On 14,00
 
 ## Weights change winners
 
+A single score is an average of several tests, and somebody chose how much each one counts. Double the weight of coding and another model may come first, although no model has changed. Before you use a ranking, find out what went into it and how close that is to your work.
+
 ```bench
 id: leaderboard-reweight
 title: Change the weights

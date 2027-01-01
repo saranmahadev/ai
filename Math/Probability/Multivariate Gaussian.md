@@ -1,6 +1,6 @@
 The **multivariate Gaussian** is the normal curve for vectors. A mean vector places it and a **covariance matrix** gives its spread and tilt. It is the default model of continuous noise in machine learning.
 
-**You need:** [[Joint and Marginal Distributions]], [[Continuous Distributions]] and [[Positive Definite Matrices and Quadratic Forms]].
+**You need:** [[Covariance Matrices]], [[Continuous Distributions]] and [[Positive Definite Matrices and Quadratic Forms]].
 
 ## The density
 

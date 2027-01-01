@@ -81,7 +81,7 @@ The harder the model is allowed to chase reward, the more it concentrates on the
 
 ## PPO
 
-In practice the popular algorithm is [PPO](https://arxiv.org/abs/1707.06347). It adds two safeguards: a **value model** that predicts the expected score (a better baseline than the batch average), and **clipping**, which ignores the gain from moving a probability more than about 20% in one update:
+In practice the popular algorithm is PPO, which [[Proximal Policy Optimisation]] explains and runs ([paper](https://arxiv.org/abs/1707.06347)). It adds two safeguards: a **value model** that predicts the expected score (a better baseline than the batch average), and **clipping**, which ignores the gain from moving a probability more than about 20% in one update:
 
 $$L = \mathbb{E}\big[\min\big(\rho A,\; \mathrm{clip}(\rho, 1-\epsilon, 1+\epsilon)\, A\big)\big], \qquad \rho = \frac{\pi_{\text{new}}(y)}{\pi_{\text{old}}(y)}$$
 

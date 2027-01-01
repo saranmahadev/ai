@@ -14,4 +14,4 @@ for x in (116, 276):
     f.line(x, 98, x + 7, 103, color="orange", width=2.5)
 f.text(220, 142, "reverse: a network predicts the noise,", 13, "link")
 f.text(220, 162, "and a little of it is removed at each step", 13, "link")
-f.save("Deep Learning/Generative Deep Learning")
+f.save("Deep Learning/Generative Deep Learning/Diffusion Models")

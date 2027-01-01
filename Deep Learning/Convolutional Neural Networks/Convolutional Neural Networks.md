@@ -9,5 +9,6 @@ Topics in this section:
 * [[Residual and Skip Connections]]: the trick that let networks keep getting deeper without getting worse.
 * [[Receptive Fields and Depth]]: how much of the image a single output unit can "see".
 * [[Object Detection and Segmentation]]: finding where things are, not just what they are.
+* [[Pose Estimation]]: finding joints with heatmaps, and deciding whose elbow is whose.
 * [[Vision Tasks and Metrics]]: how detection and segmentation are scored.
 * [[Image Classification End to End]]: putting the pieces together on a real dataset.

@@ -40,7 +40,7 @@ for n in (3, 10, 100):
 
 ## What it does not say
 
-E[g(X)] is usually not g(E[X]). For a convex g it is at least as large (**Jensen's inequality**).
+E[g(X)] is usually not g(E[X]). For a convex g it is at least as large ([[Jensen's Inequality]]).
 
 ```python
 x = np.array([1.0, 2, 3, 4, 5, 6])

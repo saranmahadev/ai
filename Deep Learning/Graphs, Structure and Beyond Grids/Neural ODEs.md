@@ -41,10 +41,6 @@ fallback: Change the number of solver steps and compare the path with the exact 
 
 Accuracy is bought with computation, and can be chosen **after** training.
 
-## Reading the error column
-
-Each time the number of steps is quadrupled the error falls about fourfold (0.277, 0.080, 0.021, 0.005), which is what a first-order method does. In the stiff case 10 steps give 1.0e+06 where the truth is nearly zero: not a small error but a complete failure.
-
 ## When solvers struggle
 
 If some part of the system changes very fast (**stiff**), explicit steps that are too large explode:
@@ -62,6 +58,10 @@ dh/dt = -50h with  10 steps: h(1) = 1.0e+06   (true 1.9e-22)
 dh/dt = -50h with  40 steps: h(1) = 8.3e-25   (true 1.9e-22)
 dh/dt = -50h with 100 steps: h(1) = 7.9e-31   (true 1.9e-22)
 ```
+
+## Reading the error column
+
+Each time the number of steps is quadrupled the error falls about fourfold (0.277, 0.080, 0.021, 0.005), which is what a first-order method does. In the stiff case 10 steps give 1.0e+06 where the truth is nearly zero: not a small error but a complete failure.
 
 ## What is special
 

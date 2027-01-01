@@ -49,10 +49,6 @@ both orders     {'A': '19%', 'B': '20%', 'tie': '61%'}
 
 Swapping removes the advantage and turns order-driven verdicts into ties.
 
-## Reading the figures
-
-Asked once with A first, A wins 73% of the time. Asked in both orders, neither wins more often and most comparisons become ties, showing that the first result came from position rather than quality. Agreement of 85% sounds high; kappa of 0.70 is the share of agreement **beyond** what chance would give, which is what matters when one verdict is much more common than the others.
-
 ## Make it trustworthy
 
 Give a specific rubric, ask for one criterion at a time, and **check agreement with human labels** on a sample before relying on it.
@@ -69,6 +65,10 @@ print(f"agreement {agree:.0%}, Cohen's kappa {(agree - chance) / (1 - chance):.2
 ```output
 agreement 85%, Cohen's kappa 0.70
 ```
+
+## Reading the figures
+
+Asked once with A first, A wins 73% of the time. Asked in both orders, neither wins more often and most comparisons become ties, showing that the first result came from position rather than quality. Agreement of 85% sounds high; kappa of 0.70 is the share of agreement **beyond** what chance would give, which is what matters when one verdict is much more common than the others.
 
 ## Practise
 

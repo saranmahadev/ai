@@ -7,5 +7,6 @@ Topics in this section:
 * [[Semantic and Structure-Aware Chunking]]: splitting by meaning and document structure instead of a fixed character count.
 * [[Chunk Overlap and Size Trade-offs]]: how chunk size and overlap change what gets found and what gets missed.
 * [[Metadata Extraction and Enrichment]]: attaching the information a chunk can't carry in its own text.
+* [[Giving Chunks Their Context]]: putting back the words that were lost in the cut.
 * [[Handling Tables, Code and Structured Content]]: chunking strategies for content that isn't ordinary prose.
 * [[Late Chunking]]: keeping document context in each chunk's vector.

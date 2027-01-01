@@ -2,6 +2,8 @@ How can anyone tell that something was generated? Two approaches: hide a **signa
 
 **You need:** [[Memorization and Training Data Leakage]].
 
+*Last reviewed January 2027.*
+
 ## How detection works
 
 Without the watermark, about half of the words would fall in the green half by chance. The detector counts green words and asks how unlikely that count is. No model is needed, only the key.
@@ -63,7 +65,7 @@ Paraphrasing or translating weakens or removes it, and unmarked models exist. **
 
 ## The law
 
-In the EU, the AI Act's transparency duties for AI-generated content apply from 2 August 2026, including marking outputs in a machine-readable way.
+In the EU, the AI Act's transparency duties for AI-generated content apply from 2 August 2026, including marking outputs in a machine-readable way. Generators already on the market before that day had until 2 December 2026 to add the marks, under an [amendment](https://www.whitecase.com/insight-alert/eu-ai-omnibus-enters-force-amending-ai-act) of July 2026. Rules change, and this is not legal advice.
 
 ## Practise
 

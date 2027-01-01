@@ -2,7 +2,7 @@ With **open weights** you can download the model. With a **closed** model you se
 
 **You need:** [[A History of LLM Families (GPT, BERT, T5, Llama)]].
 
-*Last reviewed December 2026.*
+*Last reviewed January 2027.*
 
 ## The real choice
 
@@ -22,6 +22,10 @@ It is about **control** and **responsibility**. With weights you decide when the
 ## Open weights is not open source
 
 Weights alone do not let anyone rebuild or fully audit a model. The [Open Source AI Definition](https://opensource.org/ai) (2024) also asks for the code and detailed information about the data. A few projects, such as [OLMo](https://arxiv.org/abs/2402.00838), publish data, code and checkpoints.
+
+## How far behind?
+
+At the end of 2026 [one estimate](https://magazine.sebastianraschka.com/p/the-state-of-llms-2026) put the best open-weight models three to six months behind the best closed ones, and noted that models able to run on a good laptop matched the closed leaders of about a year before. Such figures depend on the tests used. The direction is steady: what is exclusive today is usually downloadable within a year or so. For many tasks that is long enough to wait, and for many others last year's level is already sufficient.
 
 ## Cost crossover
 

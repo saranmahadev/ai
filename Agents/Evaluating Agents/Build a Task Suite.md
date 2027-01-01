@@ -51,9 +51,40 @@ The simple task passes about 92% of the time and the two-step task 66%, although
 
 The script's error rates are 20% and 10%, so the true pass rates are 80% and 72%. Fifty trials gave 92% and 66%: that is the size of the noise at this sample size. Do not report a small difference between two agents from so few runs; see [[How Much to Trust a Test Score]].
 
+## Test the grader first
+
+A harness can be wrong, and a wrong harness gives confident numbers. Two fake agents expose most faults: one that does each task **perfectly**, and one that does **nothing**.
+
+```python
+def perfect(task, world, rng):
+    world.update(copy.deepcopy(task["expect"]))
+
+def nothing(task, world, rng):
+    pass
+
+for fake in (perfect, nothing):
+    scores = []
+    for task in TASKS:
+        world = copy.deepcopy(WORLD)
+        fake(task, world, None)
+        scores.append(world == task["expect"])
+    print(f"{fake.__name__:8} passes {sum(scores)} of {len(TASKS)}")
+```
+
+```output
+perfect  passes 2 of 2
+nothing  passes 0 of 2
+```
+
+Perfect must pass everything and nothing must pass nothing. If the perfect agent fails, the expected result is impossible to reach or the comparison is too strict. If the idle agent passes, the task was already done before it started. Run both whenever you add a task.
+
 ## Make it yours
 
-Start with 20 tasks from real use, including ones that should be **refused**. Add every production failure as a new task. Record cost and steps per task.
+* **Start with about 20 tasks from real use,** written the way people write them, spelling mistakes included.
+* **Include tasks that should be refused** or that need a question back. Otherwise you reward an agent that always acts.
+* **Add every production failure** as a new task, so it cannot return unnoticed.
+* **Record cost and steps** beside each result ([[Cost and Reliability as Joint Metrics]]).
+* **Keep some tasks aside.** If you tune the agent against the same 20 tasks for a month, the score measures those 20 tasks.
 
 ## Practise
 
@@ -61,6 +92,11 @@ Start with 20 tasks from real use, including ones that should be **refused**. Ad
 Otherwise one run's changes decide the next run's result.
 </details>
 
+<details><summary>The do-nothing agent passes 3 of your 20 tasks. What does that mean?</summary>
+Those tasks are satisfied by the starting world, so they test nothing. (A task where the right action is to refuse is the exception: there, doing nothing is part of the answer, so also check what the agent said.)
+</details>
+
 ## Key terms
 
 * **Harness:** the code that runs tasks and grades them.
+* **Fixture:** the fixed starting world each trial begins from.

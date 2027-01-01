@@ -3,6 +3,7 @@ Models see numbers, not the world, so how data is cleaned and represented decide
 Topics in this section:
 
 * [[Missing Values and Cleaning]]: blanks, errors, duplicates and why the reason matters.
+* [[Labelling Data]]: who decides the right answer, and whether they agree.
 * [[Scaling and Normalisation]]: putting features on comparable footing.
 * [[Encoding Categories]]: turning names into numbers without inventing facts.
 * [[Feature Engineering]]: making the pattern easier to see.

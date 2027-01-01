@@ -2,7 +2,7 @@ Downloading a model does not mean you may do anything with it. The **licence** s
 
 **You need:** [[Open-Weight vs. Closed Models]].
 
-*Last reviewed December 2026. Licences and laws change: read the current text. This is not legal advice.*
+*Last reviewed January 2027. Licences and laws change: read the current text. This is not legal advice.*
 
 ## Why it cannot be skipped
 
@@ -14,10 +14,10 @@ A team can build a product on a model and later find that commercial use, its si
 | --- | --- | --- |
 | standard permissive | gpt-oss (Apache 2.0, plus a usage policy), DeepSeek-R1 (MIT) | keep the notices |
 | custom community | [Llama](https://www.llama.com/llama4/license/): attribution, an acceptable-use policy, and a separate licence above 700 million monthly users | conditions passed on to your users and derivatives |
-| custom terms | Gemma 3 (Google's Gemma terms) | prohibited uses |
+| custom terms | Gemma 3 (Google's Gemma terms; its successor [Gemma 4](https://opensource.googleblog.com/2026/03/gemma-4-expanding-the-gemmaverse-with-apache-20.html) moved to Apache 2.0) | prohibited uses |
 | API terms | closed providers | no weights; rules on use of outputs |
 
-Licences vary **between models from the same maker**, so check the exact one.
+Licences vary **between models from the same maker**, and between versions of one model, as Gemma shows. Check the exact one.
 
 ## A check you can automate
 

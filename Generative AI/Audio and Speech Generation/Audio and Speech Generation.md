@@ -4,6 +4,7 @@ Topics in this section:
 
 * [[Sound as a Signal]]: samples, frequencies and the spectrogram.
 * [[Vocoders and Neural Audio Synthesis]]: from a spectrogram back to a waveform.
+* [[Neural Audio Codecs]]: turning sound into a short row of tokens.
 * [[Text-to-Speech Pipelines]]: from text to sounds to audio.
 * [[Voice Cloning and Speaker Adaptation]]: describing a voice as a vector, and why consent matters.
 * [[Music Generation]]: notes or audio tokens.

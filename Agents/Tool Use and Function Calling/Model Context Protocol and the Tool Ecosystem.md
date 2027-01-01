@@ -2,6 +2,8 @@ The **Model Context Protocol** (MCP) is an open standard for connecting AI appli
 
 **You need:** [[Designing Tools for Agent Reliability]].
 
+*Last reviewed January 2027.*
+
 ![An application talks to several MCP servers, each wrapping a system.](_figures/mcp.svg)
 
 ## The problem it solves

@@ -2,6 +2,8 @@ A longer context lets a model read a whole contract or code base at once. Two th
 
 **You need:** [[Sparse and Local (Windowed) Attention]] and [[IO-Aware Attention Computation]].
 
+*Last reviewed January 2027.*
+
 ## Why length is expensive
 
 In attention every token looks at every earlier one. Twice the text means four times the pairs. The cache grows only in step with the length, but it is held in fast memory for as long as the conversation lasts.
@@ -45,17 +47,17 @@ This often limits how many users a server can handle before arithmetic does.
 | --- | --- |
 | speed of exact attention | [[IO-Aware Attention Computation|FlashAttention]] |
 | too many pairs | windows and sparse patterns, mixed with a few full layers |
-| cache size | [[Multi-Query and Grouped-Query Attention]], compressed or latent caches ([DeepSeek-V2](https://arxiv.org/abs/2405.04434)) |
+| cache size | [[Multi-Query and Grouped-Query Attention]], compressed caches ([[Multi-Head Latent Attention]]) |
 | one device is not enough | split the sequence across devices ([Ring Attention](https://arxiv.org/abs/2310.01889)) |
-| cost growing at all | [[State-Space Models and Mamba]] |
+| cost growing at all | [[State-Space Models and Mamba]], usually mixed with some attention ([[Hybrid Attention]]) |
 
 ## Reading the figures
 
-From 1,000 to 128,000 tokens the length grows 128-fold and the pairs about 16,000-fold. The cache at 128,000 tokens is 41.9 GB for **one** conversation, at about 0.33 MB per token in this shape, so a 80 GB accelerator already holding model weights could serve very few such users at once. This is why long requests are often priced higher.
+From 1,000 to 128,000 tokens the length grows 128-fold and the pairs about 16,000-fold. The cache at 128,000 tokens is 41.9 GB for **one** conversation, at about 0.33 MB per token in this shape, so an 80 GB accelerator already holding model weights could serve very few such users at once. This is why long requests are often priced higher.
 
 ## Accepting is not using
 
-A model that takes a million tokens does not necessarily use them all well. Test that separately: [[Context Rot and Lost-in-the-Middle Effects]].
+In 2025 a limit of 128,000 tokens was common. In the second half of 2026 more than half of new open models [accepted over a million](https://magazine.sebastianraschka.com/p/the-state-of-llms-2026). A model that takes a million tokens does not necessarily use them all well. Test that separately: [[Context Rot and Lost-in-the-Middle Effects]].
 
 ## Practise
 

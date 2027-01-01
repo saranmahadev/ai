@@ -4,7 +4,7 @@ Image networks grew from a few layers to hundreds. Each landmark contributed an 
 
 | Network | Year | Idea |
 | --- | --- | --- |
-| [LeNet-5](http://yann.lecun.com/exdb/publis/pdf/lecun-01a.pdf) | 1998 | convolution and pooling, trained end to end, reading digits |
+| [LeNet-5](https://doi.org/10.1109/5.726791) | 1998 | convolution and pooling, trained end to end, reading digits |
 | AlexNet | 2012 | depth, ReLU, dropout, GPUs; a large jump on ImageNet |
 | [VGG](https://arxiv.org/abs/1409.1556) | 2014 | only small 3×3 filters, stacked |
 | [GoogLeNet](https://arxiv.org/abs/1409.4842) | 2014 | several filter sizes in parallel, 1×1 to save compute |

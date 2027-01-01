@@ -4,6 +4,8 @@ A straight boundary in a richer feature space can be curved in the original one.
 
 ## Lifting
 
+Put red points on a line near zero and blue points on both sides of them. No single cut separates the colours. Now give each point a second number, its square. The line bends into a U, the blue points rise up its arms, and one straight cut divides them.
+
 ```bench
 id: kernel-lift
 title: Lift the data one dimension up

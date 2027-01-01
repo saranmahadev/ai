@@ -10,4 +10,4 @@ By the end you will be able to take any AI system, from a thermostat to a chatbo
 4. [[Classic AI]]: search, heuristics, logic, planning and expert systems, the methods AI used before learning took over.
 5. [[Judging AI]]: how to measure a system, whether it generalises, where it fails, and how the whole picture fits together.
 
-Next come [[Math]], the language every model is written in, and then [[Machine Learning]].
+Next comes [[Programming and Tools]], enough Python to run every example, then [[Math]], the language every model is written in, and [[Machine Learning]].
