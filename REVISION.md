@@ -241,7 +241,9 @@ math problem sets are planned separately and are not part of this.
 
 ## Phase 2: deepen and split
 
-A lesson is ticked when it has been read against the standard and either improved or found to meet it.
+A lesson is ticked when it has been read against the standard and either improved or found to meet it. Word count turned out to be a poor guide: most short lessons read in
+full were complete. What reading finds is defects, lessons holding several ideas, and ideas with no lesson.
+All lessons were also scanned for explanations placed before the output they describe (14 fixed).
 
 ### Agents
 
@@ -363,11 +365,11 @@ Tools; Poisoned Memory.
 - [ ] Temperature and Nucleus (Top-p) Sampling
 
 **Evaluating Generative Models**
-- [ ] Distributional Metrics (FID, Inception Score and CLIP Score)
-- [ ] Diversity and Mode Collapse in Generation
-- [ ] Human Evaluation of Generated Content
-- [ ] Perplexity as a Generation Metric
-- [ ] n-gram Overlap Metrics (BLEU and ROUGE)
+- [x] Distributional Metrics (FID, Inception Score and CLIP Score)
+- [x] Diversity and Mode Collapse in Generation
+- [x] Human Evaluation of Generated Content
+- [x] Perplexity as a Generation Metric
+- [x] n-gram Overlap Metrics (BLEU and ROUGE)
 
 **Generative AI in Practice**
 - [ ] Building a Generative Product
@@ -384,10 +386,10 @@ Tools; Poisoned Memory.
 - [ ] U-Net and Diffusion Transformer Backbones
 
 **Multimodal Generation**
-- [ ] Any-to-Any Generative Models
-- [ ] Contrastive Image-Text Training
-- [ ] Unified Multimodal Generation
-- [ ] Vision-Language Models
+- [x] Any-to-Any Generative Models
+- [x] Contrastive Image-Text Training
+- [x] Unified Multimodal Generation
+- [x] Vision-Language Models
 
 **Risks and Responsible Generation**
 - [ ] Bias and Representational Harm in Generation
@@ -406,10 +408,10 @@ Tools; Poisoned Memory.
 ### Transformers
 
 **Architectural Families**
-- [ ] Choosing an Architecture Family for a Task
-- [ ] Decoder-Only Architectures
-- [ ] Encoder-Decoder Architectures as a Pattern
-- [ ] Encoder-Only Architectures
+- [x] Choosing an Architecture Family for a Task
+- [x] Decoder-Only Architectures
+- [x] Encoder-Decoder Architectures as a Pattern
+- [x] Encoder-Only Architectures
 
 **Efficient and Scaled Attention**
 - [ ] Batching and Serving Engines
@@ -1011,10 +1013,10 @@ Tools; Poisoned Memory.
 - [ ] Self-Organizing Maps
 
 **Spiking and Neuromorphic Computing**
-- [ ] Neuromorphic Hardware
-- [ ] Rate and Temporal Coding
-- [ ] Spike-Timing-Dependent Plasticity
-- [ ] Spiking Neural Networks
+- [x] Neuromorphic Hardware
+- [x] Rate and Temporal Coding
+- [x] Spike-Timing-Dependent Plasticity
+- [x] Spiking Neural Networks
 
 ### Fundamentals
 
@@ -1084,8 +1086,9 @@ Tools; Poisoned Memory.
 
 ## Phase 6: keep it current
 
-- [ ] Review dates on lessons about models, laws, benchmarks and tools
-- [ ] LLM history past 2025
+- [x] LLM history, licences, context lengths and benchmarks brought to the end of 2026
+- [x] Review dates on the lessons checked in that pass
+- [ ] Review the remaining lessons that name models or tools, as Phase 2 reaches them
 
 ## Gaps closed earlier
 
