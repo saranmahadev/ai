@@ -1063,14 +1063,14 @@ Tools; Poisoned Memory.
 
 ## Phase 3: missing lessons
 
-- [ ] Fundamentals: AI and Work
+- [x] Fundamentals: AI and Work
 - [x] Math: Hidden Markov Models; Kalman Filters; Variational Inference
 - [x] Machine Learning: DBSCAN; Stacking; Labelling Data; Weak Supervision; Semi-Supervised Learning; Exponential Smoothing; ARIMA
 - [x] Deep Learning: Multi-Task Learning; Meta-Learning; Continual Learning; Graph Attention; Link Prediction (Muon and Pose Estimation done)
 - [x] Deep Learning, language tasks: Sentiment Analysis; Named Entities; Translation; Summarisation
-- [ ] Transformers: Multi-Head Latent Attention; Hybrid Attention; Multi-Token Prediction
-- [ ] Generative AI: Diffusion Language Models; Deepfakes
-- [ ] LLMs: Data Poisoning; Model Theft; Unlearning; Steering Vectors; ARC-AGI; Humanity's Last Exam
+- [x] Transformers: Multi-Head Latent Attention; Hybrid Attention; Multi-Token Prediction (also added: Looped Transformers)
+- [x] Generative AI: Diffusion Language Models; Deepfakes
+- [x] LLMs: Data Poisoning; Model Theft; Unlearning; Steering Vectors; ARC-AGI; Humanity's Last Exam (also added: Decision Models)
 - [x] Agents: GAIA; Robot Agents
 
 ## Phase 4: Programming and Tools for AI
