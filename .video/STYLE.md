@@ -22,7 +22,7 @@ The aim: a learner understands one idea better from five minutes of this than fr
 - **Orange means "look here".** One orange thing at a time where possible. If everything is orange, nothing is.
 - **Type:** Newsreader for titles and ideas (60 to 200), Inter for labels (36 or more), JetBrains Mono for code, numbers and dates. Nothing under 30. Nothing important in the outer 90 pixels.
 - **Composition:** one focus, generous space, aligned edges. Fill the frame enough that it holds on a phone: main objects are 250 pixels or more. No frame stays empty for a second.
-- **Drawing:** flat shapes with a darker bottom edge, rounded corners, thick even lines. Objects are two browns lighter than the background furniture. No stock icons, no clip art, no emoji, no gradients except the soft light behind everything.
+- **Drawing:** flat shapes with a darker bottom edge, rounded corners, thick even lines. Objects are two browns lighter than the background furniture. No stock icons, no clip art, no emoji, no gradients anywhere (dark ones break into visible bands in video).
 - **The orange dot** runs through every video: it points, chooses, travels and carries one scene into the next, and at the end it becomes the site's mark. Let it do a job; hide it when it has none.
 
 ## Motion

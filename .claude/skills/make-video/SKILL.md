@@ -45,5 +45,6 @@ Read `.video/STYLE.md` before writing anything: it holds the look, the storytell
 - *A download fails with 429 or stops:* run `./setup.sh` again; finished files are kept.
 - *`"word" is not in line`:* the script changed. Fix the word in `scenes.js`.
 - *`check by ear`:* the voice said something other than the script, usually a name or an abbreviation. Give that line a `say` spelling, or split it.
+- *`render_cancelled_parent_exited`:* the renderer stops when the shell that started it exits, so `nohup … &` does not work. Use your tool's own background option.
 - *A render finishes but is blank:* a script failed to load. HyperFrames reports success anyway; `check.mjs` and `render.mjs` catch it.
 - *A 3D scene:* possible with Three.js drawn from the timeline, but about 12 times slower than real time without a GPU. Use it only when depth explains something, and vendor the library into the build.

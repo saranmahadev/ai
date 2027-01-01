@@ -118,11 +118,10 @@ function scene(name, build) {
 
 // ---------- background ----------
 function backdrop(svg) {
-  const defs = el(svg, "defs"), light = el(defs, "radialGradient", { id: "light", cx: "50%", cy: "42%", r: "75%" });
-  el(light, "stop", { offset: "0", "stop-color": "#2b1c12" }); el(light, "stop", { offset: "1", "stop-color": "#150d08" });
-  const dots = el(defs, "pattern", { id: "dots", width: 60, height: 60, patternUnits: "userSpaceOnUse" });
-  circle(dots, 30, 30, 1.8, C.crust);
-  rect(svg, 0, 0, 1920, 1080, 0, "url(#light)");
+  // Flat on purpose: a soft dark gradient shows visible colour bands once it is encoded as 8-bit video.
+  const defs = el(svg, "defs"), dots = el(defs, "pattern", { id: "dots", width: 60, height: 60, patternUnits: "userSpaceOnUse" });
+  circle(dots, 30, 30, 2, C.crust);
+  rect(svg, 0, 0, 1920, 1080, 0, C.bg);
   const field = rect(svg, -120, -120, 2160, 1320, 0, "url(#dots)", { opacity: 0.55 });
   tl.to(field, { x: 60, y: 60, duration: TIMING.duration, ease: "none" }, 0);
 }
