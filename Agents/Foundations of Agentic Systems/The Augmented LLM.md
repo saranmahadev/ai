@@ -8,6 +8,8 @@ The basic building block is a model with three additions: **retrieval** to read,
 
 A model alone has three gaps. It does not know facts that are private or newer than its training, which **retrieval** supplies. It cannot change anything or compute reliably, which **tools** supply. And it forgets everything between calls, which **memory** supplies. All three work the same way underneath: your program puts text into the context, or reads the model's request and does something.
 
+Each addition is also a new way to go wrong: retrieval can bring back the wrong page, a tool can do damage, and memory can keep a mistake for months. Add one when the task needs it, not because the diagram has a box for it. The name and the picture come from Anthropic's [Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents) (2024).
+
 ## The model only asks
 
 The model never runs anything. It **requests**; your code executes and returns the result:
