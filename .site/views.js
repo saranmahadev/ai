@@ -38,7 +38,7 @@ export function siteHeader({ home, glossary, progress, search }) {
 }
 export function siteFooter() {
   return `<footer class="site-foot"><div class="wrap">
-  <span>AI Base. Written as an open Obsidian vault, MIT licensed.</span>
+  <span>AI Base. Curated by <a href="https://saranmahadev.in">Saran Mahadev</a>, MIT licensed.</span>
   <span class="foot-links"><a href="${REPO}">GitHub</a><a href="/feed.xml">Feed</a><a href="${REPO}/blob/main/CONTRIBUTING.md">Contributing</a></span>
 </div></footer>`;
 }
