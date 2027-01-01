@@ -35,10 +35,6 @@ convolution: [1.    0.5   0.25  2.125 1.062 0.531]
 
 [S4](https://arxiv.org/abs/2111.00396) (2021) showed how to choose the matrices so that such models remember over very long ranges.
 
-## Reading the two numbers
-
-The task is to keep 5.00 through a run of noise. A fixed decay must forget the value at the same rate as the noise, ending at 0.73. A gate that depends on the input can close during the noise and keep 5.00. Here the gate was set by hand; in Mamba it is learned.
-
 ## Selectivity
 
 A fixed a forgets everything at the same rate. **[Mamba](https://arxiv.org/abs/2312.00752)** (2023) computes the recurrence's settings **from the current input**, so the model can decide what to keep and what to ignore.
@@ -67,6 +63,10 @@ value to remember 5.00   fixed decay: 0.73   selective: 5.00
 ```
 
 Input-dependent settings rule out the simple convolution trick; Mamba uses a parallel **scan** instead.
+
+## Reading the two numbers
+
+The task is to keep 5.00 through a run of noise. A fixed decay must forget the value at the same rate as the noise, ending at 0.73. A gate that depends on the input can close during the noise and keep 5.00. Here the gate was set by hand; in Mamba it is learned.
 
 ## Compared with attention
 

@@ -35,10 +35,6 @@ ReLU slope    [0 0 0 1 1]
 
 A sigmoid **saturates**: far from zero its slope is nearly nothing, so little gradient gets through.
 
-## Reading the slopes
-
-The sigmoid's slope is at most 0.25, reached only at zero, and about 0 at the ends. Multiply 0.25 by itself 20 times and a gradient of 1 arrives as 9.1e-13, too small to change anything. This is the arithmetic that made deep sigmoid networks hard to train.
-
 ## Why that matters in depth
 
 Gradients are multiplied by a slope at every layer.
@@ -61,6 +57,10 @@ id: activation-zoo
 title: Shapes and slopes
 fallback: Move the input and compare each activation function and its slope.
 ```
+
+## Reading the slopes
+
+The sigmoid's slope is at most 0.25, reached only at zero, and about 0 at the ends. Multiply 0.25 by itself 20 times and a gradient of 1 arrives as 9.1e-13, too small to change anything. This is the arithmetic that made deep sigmoid networks hard to train.
 
 ## Output layers
 

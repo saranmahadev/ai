@@ -2,6 +2,8 @@
 
 **You need:** [[Agent Benchmarks and Task Suites]].
 
+*Last reviewed January 2027.*
+
 ## Turning the usual idea around
 
 Most tests of AI go looking for harder and harder knowledge: graduate physics, olympiad mathematics. In 2023 a team from Meta, Hugging Face and AutoGPT went the other way ([Mialon and others](https://arxiv.org/abs/2311.12983)). Their questions need no special knowledge. They need **many small steps without a slip**, in the style of:

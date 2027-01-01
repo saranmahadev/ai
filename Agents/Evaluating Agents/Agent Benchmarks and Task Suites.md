@@ -2,6 +2,8 @@ An agent benchmark is a set of tasks, a world to do them in, and a way to **chec
 
 **You need:** [[Anatomy of an Agent Architecture]].
 
+*Last reviewed January 2027.*
+
 ## What makes agents harder to evaluate
 
 To test a model that answers questions, you compare its answer with the right one. An agent asked to cancel an order has no "right answer" to compare. It **changes things**, it can take many routes to the same result, and it may take a different one each time.

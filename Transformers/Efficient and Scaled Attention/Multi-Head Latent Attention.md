@@ -2,6 +2,8 @@ Long conversations fill a model's memory with keys and values. Sharing them betw
 
 **You need:** [[Multi-Query and Grouped-Query Attention]] and [[KV-Caching for Autoregressive Inference]].
 
+*Last reviewed January 2027.*
+
 ## What is being stored
 
 To write the next word, a model looks back at all earlier ones. So that it need not recompute them, each layer keeps a **key** and a **value** for every earlier word and every head. That is the KV cache. In a long conversation it can outgrow the model itself.

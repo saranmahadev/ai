@@ -38,10 +38,6 @@ title: Fill the gap
 fallback: Choose a missing region and see how it is filled from its surroundings.
 ```
 
-## Reading the errors
-
-On a gradient, the average of the neighbours is exactly right. On stripes it produces grey mush, error 0.523, because the average of light and dark is neither. The diffusion result has a mean of 1.00 with spread 0.22: it does not give one answer but **samples** plausible ones, so running again gives a different fill. What it invents is not evidence of what was there.
-
 ## With a diffusion model
 
 At every denoising step, overwrite the **known** region with a noised copy of the original; only the unknown region is free ([RePaint, 2022](https://arxiv.org/abs/2201.09865)). Dedicated models instead take the mask and the masked image as extra inputs.
@@ -81,6 +77,10 @@ filled-in y: mean 1.00, spread 0.22
 ```
 
 The data lie near y = x, so given x = 1 the sensible fill is near 1.
+
+## Reading the errors
+
+On a gradient, the average of the neighbours is exactly right. On stripes it produces grey mush, error 0.523, because the average of light and dark is neither. The diffusion result has a mean of 1.00 with spread 0.22: it does not give one answer but **samples** plausible ones, so running again gives a different fill. What it invents is not evidence of what was there.
 
 ## Practise
 

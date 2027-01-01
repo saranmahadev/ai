@@ -67,10 +67,6 @@ fallback: Move points and watch the fitted line, residuals and R squared respond
 
 Squared error lets a single distant point swing the line. Inspect it; if it is real, consider a loss that grows more slowly, such as absolute error or Huber's.
 
-## Reading the two fits
-
-Both runs give a sum near 2, yet the separate weights are 3.7 and −1.7 in one and 9.8 and −7.8 in the other. Predictions barely differ. Do not read a meaning into a single weight when features move together.
-
 ## Correlated features
 
 When two features nearly duplicate each other, their sum is well determined and their split is not.
@@ -91,6 +87,10 @@ weights [ 9.8 -7.8]  sum 2.03
 ```
 
 [[Ridge and Lasso]] tames this.
+
+## Reading the two fits
+
+Both runs give a sum near 2, yet the separate weights are 3.7 and −1.7 in one and 9.8 and −7.8 in the other. Predictions barely differ. Do not read a meaning into a single weight when features move together.
 
 ## Practise
 

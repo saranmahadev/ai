@@ -2,6 +2,8 @@ A robot agent's actions are movements. A **vision-language-action model** takes 
 
 **You need:** [[Simulated and Game Environments]] and [[Vision-Language Models]].
 
+*Last reviewed January 2027.*
+
 ![The camera image and the instruction go into one model; out comes a small movement, and then the camera looks again.](_figures/robot.svg)
 
 ## What was wrong with the old way

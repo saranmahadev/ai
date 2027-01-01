@@ -2,6 +2,8 @@ Much of what we ask of language models is not writing. It is choosing: which tea
 
 **You need:** [[Structured Output and Tool-Calling APIs]] and [[Probability Calibration]].
 
+*Last reviewed January 2027.*
+
 ## Between two extremes
 
 | | Trained classifier | Chat model | Decision model |

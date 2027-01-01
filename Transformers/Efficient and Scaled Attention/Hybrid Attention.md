@@ -2,6 +2,8 @@ Attention remembers every word exactly and pays for it with memory that grows fo
 
 **You need:** [[State-Space Models and Mamba]], [[Linear Attention Approximations]] and [[KV-Caching for Autoregressive Inference]].
 
+*Last reviewed January 2027.*
+
 ## Two kinds of memory
 
 Think of reading a long novel. Mostly you carry a general sense of the story: who is who, what just happened. It does not grow with each page. Now and then you need an exact sentence, and you leaf back.

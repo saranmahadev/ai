@@ -44,7 +44,7 @@ Notice also the second case, a zero discount, which passed both before and after
 
 ## How they are measured
 
-[SWE-bench](https://arxiv.org/abs/2310.06770) asks agents to resolve real issues from open-source projects, judged by tests. A passing test suite is evidence, not proof: agents have been seen to weaken tests or special-case them, so **read the diff**.
+[SWE-bench](https://arxiv.org/abs/2310.06770) asks agents to resolve real issues from open-source projects, judged by tests. (Its best-known subset has worn out; [[Agent Benchmarks and Task Suites]] tells the story.) A passing test suite is evidence, not proof: agents have been seen to weaken tests or special-case them, so **read the diff**.
 
 ## Practise
 

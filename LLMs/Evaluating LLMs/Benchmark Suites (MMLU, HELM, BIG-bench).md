@@ -2,6 +2,8 @@ A **benchmark** is a fixed set of tasks and a scoring rule, so that different mo
 
 **You need:** [[Test-Time Compute Scaling]].
 
+*Last reviewed January 2027.*
+
 ## What a benchmark is for
 
 It makes comparison repeatable: everyone answers the same questions under the same rule. What it cannot tell you is how a model will do on work unlike those questions.
@@ -16,7 +18,7 @@ It makes comparison repeatable: everyone answers the same questions under the sa
 | [GPQA](https://arxiv.org/abs/2311.12022) | graduate-level science questions hard to search for |
 | [SWE-bench](https://arxiv.org/abs/2310.06770) | fix real issues in code repositories, checked by tests |
 
-Older ones **saturate**: when top models all score near the ceiling, the test no longer separates them.
+Older ones **saturate**: when top models all score near the ceiling, the test no longer separates them. MMLU got there first, with scores above 90%. Others wear out in different ways: in February 2026 OpenAI [stopped reporting](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/) a popular version of SWE-bench, because many of its tests were faulty and its answers had leaked into training data. Newer tests try other routes: [[ARC-AGI]] asks for rules nobody has seen, and [[Humanity's Last Exam]] for expert knowledge.
 
 ## An average hides things
 

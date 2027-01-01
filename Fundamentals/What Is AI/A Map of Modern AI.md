@@ -24,9 +24,11 @@ Pretraining is years of general cooking school, tuning is learning this restaura
 | Question | Course |
 | --- | --- |
 | What is an intelligent system at all? | AI Fundamentals (this course) |
+| How do I read and run the examples? | [[Programming and Tools]] |
 | What language are models written in? | [[Math]] |
 | How does anything learn from data? | [[Machine Learning]] |
 | How do many-layered networks learn? | [[Deep Learning]] |
+| How does anything learn from trial and error? | [[Reinforcement Learning]] |
 | What other kinds of neural computing are there? | [[Neural Networks]] |
 | What is the architecture inside language models? | [[Transformers]] |
 | How are text, images and sound generated? | [[Generative AI]] |
@@ -37,7 +39,7 @@ Pretraining is years of general cooking school, tuning is learning this restaura
 ## Choosing a route
 
 * **To understand AI without building it:** this course, then the opening chapters of Machine Learning, LLMs and Agents.
-* **To build applications on existing models:** this course, then LLMs, RAG and Agents, dipping into Math as needed.
+* **To build applications on existing models:** this course and Programming and Tools, then LLMs, RAG and Agents, dipping into Math as needed.
 * **To understand how models work inside:** every course in order. Do not skip linear algebra, calculus and probability.
 
 ## Questions to test yourself

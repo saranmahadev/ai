@@ -2,6 +2,8 @@ A tool lets an agent **do** something. A **skill** teaches it **how** something 
 
 **You need:** [[Model Context Protocol and the Tool Ecosystem]] and [[Tool Selection Among Many Candidates]].
 
+*Last reviewed January 2027.*
+
 ## The problem
 
 Every team has ways of working that no model was trained on: how invoices are checked, which template a report uses, what to do when the numbers disagree. You can put all that in the system prompt. Then every request, including "what time is it in Tokyo?", carries fifty pages of instructions, which cost tokens and compete for the model's attention.

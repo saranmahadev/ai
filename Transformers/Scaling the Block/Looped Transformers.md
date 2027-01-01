@@ -2,6 +2,8 @@ A deeper model thinks longer about each word, and needs more memory for its weig
 
 **You need:** [[Counting a Transformer's Parameters and FLOPs]] and [[Residual Connections in Transformers]].
 
+*Last reviewed January 2027.*
+
 ## Reading the same page twice
 
 When a sentence is hard you do not buy a new brain. You read it again, now knowing what you understood the first time.

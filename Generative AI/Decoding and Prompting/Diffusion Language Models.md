@@ -2,6 +2,8 @@ Ordinary language models write from left to right, one word at a time, and never
 
 **You need:** [[Diffusion Models]] and [[Greedy and Beam Search Decoding]].
 
+*Last reviewed January 2027.*
+
 ## Noise, for words
 
 Image diffusion adds a little noise to every pixel and learns to remove it. You cannot add "a little" to a word: there is nothing one per cent of the way from *cat* to *dog*.

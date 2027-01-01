@@ -44,10 +44,6 @@ P(new is better) 0.729
 
 That sentence, "the probability that new is better", is what people usually want, and what a p-value does not give.
 
-## Reading the priors
-
-With a strong prior at 0.5, three successes out of three move the estimate only to 0.535. With 300 out of 500 all priors land near 0.6 to 0.63: enough data overrules the starting belief.
-
 ## The price
 
 It depends on the prior. With much data the prior hardly matters; with little it matters a lot.
@@ -66,6 +62,10 @@ prior Beta(20,20)  300/500  posterior mean 0.593
 prior Beta(80,20)  3/3  posterior mean 0.806
 prior Beta(80,20)  300/500  posterior mean 0.633
 ```
+
+## Reading the priors
+
+With a strong prior at 0.5, three successes out of three move the estimate only to 0.535. With 300 out of 500 all priors land near 0.6 to 0.63: enough data overrules the starting belief.
 
 ## Side by side
 
