@@ -491,17 +491,17 @@ Tools; Poisoned Memory.
 - [ ] Supervised Fine-Tuning (SFT)
 
 **LLMs in Practice**
-- [ ] Capstone: Pretraining to Aligned Assistant, Traced End to End
-- [ ] Catastrophic Forgetting in Fine-Tuning
-- [ ] Choosing a Model for a Task
-- [ ] Context Engineering
-- [ ] Cost and Latency of LLM APIs
-- [ ] Fine-Tuning for a Specific Task
-- [ ] Guardrails and Deployment-Time Safety Filters
-- [ ] Model Merging and Weight Averaging
-- [ ] Running a Model Locally
-- [ ] Structured Output and Tool-Calling APIs
-- [ ] System Prompts and Prompt Templates
+- [x] Capstone: Pretraining to Aligned Assistant, Traced End to End
+- [x] Catastrophic Forgetting in Fine-Tuning
+- [x] Choosing a Model for a Task
+- [x] Context Engineering
+- [x] Cost and Latency of LLM APIs
+- [x] Fine-Tuning for a Specific Task
+- [x] Guardrails and Deployment-Time Safety Filters
+- [x] Model Merging and Weight Averaging
+- [x] Running a Model Locally
+- [x] Structured Output and Tool-Calling APIs
+- [x] System Prompts and Prompt Templates
 
 **Pretraining Data and Objectives**
 - [ ] Causal Language Modeling as a Pretraining Objective
@@ -531,11 +531,11 @@ Tools; Poisoned Memory.
 - [ ] The Bitter Lesson: Scale vs. Hand-Engineering
 
 **The LLM Landscape**
-- [ ] A History of LLM Families (GPT, BERT, T5, Llama)
-- [ ] Licensing and Model Governance
-- [ ] Model Cards and Responsible Release
-- [ ] Open-Weight vs. Closed Models
-- [ ] Responsible Scaling Policies and Frontier Safety
+- [x] A History of LLM Families (GPT, BERT, T5, Llama)
+- [x] Licensing and Model Governance
+- [x] Model Cards and Responsible Release
+- [x] Open-Weight vs. Closed Models
+- [x] Responsible Scaling Policies and Frontier Safety
 
 ### RAG
 
@@ -592,7 +592,7 @@ Tools; Poisoned Memory.
 - [ ] Hypothetical Document Embeddings (HyDE)
 - [ ] Multi-Hop and Iterative Retrieval
 - [ ] Query Expansion and Rewriting
-- [ ] Sparse Retrieval with TF-IDF and BM25
+- [x] Sparse Retrieval with TF-IDF and BM25 (split: TF-IDF, BM25, Where Word Matching Fails)
 
 **Vector Search and Indexing**
 - [ ] Approximate Nearest Neighbor Search with HNSW
@@ -874,7 +874,7 @@ Tools; Poisoned Memory.
 - [ ] CNN Architectures: From LeNet to ResNet
 - [ ] Filters, Feature Maps and Channels
 - [ ] Image Classification End to End
-- [ ] Object Detection and Segmentation
+- [x] Object Detection and Segmentation (split: Box Overlap (IoU), Removing Duplicate Boxes, Three Families of Detectors, Labelling Every Pixel)
 - [ ] Padding, Stride and Pooling
 - [ ] Receptive Fields and Depth
 - [ ] Residual and Skip Connections
@@ -897,7 +897,7 @@ Tools; Poisoned Memory.
 - [ ] Measuring Memory and Latency
 - [ ] Model Pruning
 - [ ] Neural Architecture Search
-- [ ] Quantization
+- [x] Quantization (split: Zero Points and Calibration, Outliers and Clipping, How Few Bits Are Enough)
 
 **Generative Deep Learning**
 - [x] Diffusion Models (split: Adding Noise Step by Step, Learning to Remove Noise, Noise Schedules)
@@ -960,7 +960,7 @@ Tools; Poisoned Memory.
 - [ ] Gradient Clipping
 - [ ] Learning Rate Schedules and Warmup
 - [ ] Loss Functions for Deep Networks
-- [ ] Optimisers for Deep Networks
+- [x] Optimisers for Deep Networks (split: Adam, Step by Step; AdamW and Weight Decay; Muon)
 - [ ] Second-Order and Natural Gradient Ideas
 - [ ] Vanishing and Exploding Gradients
 - [ ] Weight Initialization
@@ -1066,7 +1066,7 @@ Tools; Poisoned Memory.
 - [ ] Fundamentals: AI and Work
 - [ ] Math: Hidden Markov Models; Kalman Filters; Variational Inference
 - [ ] Machine Learning: DBSCAN; Stacking; Labelling Data; Weak Supervision; Semi-Supervised Learning; Exponential Smoothing; ARIMA
-- [ ] Deep Learning: Multi-Task Learning; Meta-Learning; Continual Learning; Muon; Pose Estimation; Graph Attention; Link Prediction
+- [ ] Deep Learning: Multi-Task Learning; Meta-Learning; Continual Learning; Graph Attention; Link Prediction (Muon and Pose Estimation done)
 - [ ] Deep Learning, language tasks: Sentiment Analysis; Named Entities; Translation; Summarisation
 - [ ] Transformers: Multi-Head Latent Attention; Hybrid Attention; Multi-Token Prediction
 - [ ] Generative AI: Diffusion Language Models; Deepfakes
