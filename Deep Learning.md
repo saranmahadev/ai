@@ -18,4 +18,4 @@ Topics are as long as they need to be: the reasoning, worked examples and, where
 12. [[Training at Scale]]: the engineering of training on real hardware, not just a laptop.
 13. [[Deep Learning in Practice]]: choosing an architecture, reading what it learned, where it breaks, and a capstone that ties the subject together.
 
-From here, this knowledge base continues with [[Neural Networks]], [[Transformers]], [[Generative AI]], [[LLMs]], [[RAG]] and [[Agents]].
+From here, this knowledge base continues with [[Reinforcement Learning]], [[Neural Networks]], [[Transformers]], [[Generative AI]], [[LLMs]], [[RAG]] and [[Agents]].

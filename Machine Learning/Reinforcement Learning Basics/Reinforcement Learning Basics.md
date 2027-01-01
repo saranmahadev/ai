@@ -8,3 +8,5 @@ Topics in this section:
 * [[Bandits and Exploration]]: try new things or stick with what works.
 * [[Q-Learning]]: learning action values from experience.
 * [[Policy Gradients]]: nudging the policy toward what paid.
+
+The [[Reinforcement Learning]] course, after Deep Learning, continues from here.
