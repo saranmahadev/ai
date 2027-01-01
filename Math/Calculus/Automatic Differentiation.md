@@ -82,7 +82,7 @@ z = x·y + x² with x = 3 and y = 4 gives 21. The two gradients, 10 and 3, come 
 
 **Forward mode** carries derivatives along with values, one input at a time: cheap when there are few inputs. **Reverse mode** goes backwards from one output and gets every input's derivative in one pass: ideal for a loss with millions of parameters. Backpropagation is reverse mode.
 
-The price is memory for the recorded values. **Checkpointing** stores some and recomputes the rest.
+The price is memory for the recorded values. **Checkpointing** stores some and recomputes the rest, as the [[Deep Learning]] course shows.
 
 ## Sources
 

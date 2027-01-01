@@ -4,7 +4,7 @@ Two ways of reasoning from data. A **frequentist** treats the parameter as fixed
 
 ## Updating a rate
 
-Start with a **Beta(a, b)** prior over a success rate. After k successes and m failures the posterior is Beta(a + k, b + m): multiply prior by likelihood and the exponents simply add.
+Start with a **Beta(a, b)** prior over a success rate. After k successes and m failures the posterior is Beta(a + k, b + m): multiply prior by likelihood and the exponents simply add ([[Learning a Rate with a Beta Prior]]).
 
 ```bench
 id: prior-posterior

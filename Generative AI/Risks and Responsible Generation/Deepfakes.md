@@ -63,7 +63,7 @@ If you build tools that generate people, this is the abuse to plan for first. Re
 
 ## The law
 
-*Checked January 2027; rules change, and this is not legal advice.* In the EU, those who publish deepfakes have had to [label them](https://artificialintelligenceact.eu/article/50/) since 2 August 2026, with lighter duties for clearly artistic or satirical work. Generators must mark their output in a way machines can read. In the United States, the Take It Down Act (2025) makes it a crime to publish intimate images without consent, including generated ones, and requires platforms to remove them within 48 hours of a request. Many other countries have their own rules.
+*Checked January 2027; rules change, and this is not legal advice.* In the EU, those who publish deepfakes have had to [label them](https://artificialintelligenceact.eu/article/50/) since 2 August 2026, with lighter duties for clearly artistic or satirical work. Generators must mark their output in a way machines can read, and an [amendment](https://www.whitecase.com/insight-alert/eu-ai-omnibus-enters-force-amending-ai-act) of July 2026 bans apps made for "undressing" people in pictures, from 2 December 2026. In the United States, the Take It Down Act (2025) makes it a crime to publish intimate images without consent, including generated ones, and requires platforms to remove them within 48 hours of a request. Many other countries have their own rules.
 
 ## Practise
 

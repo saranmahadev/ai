@@ -69,7 +69,7 @@ Random phase gives 0.616. Griffin–Lim reaches 0.078 after 100 rounds by repeat
 
 A network learns the mapping from real recordings. [WaveNet](https://arxiv.org/abs/1609.03499) (2016) predicted one sample at a time with great quality and very slowly; GAN vocoders such as [HiFi-GAN](https://arxiv.org/abs/2010.05646) generate whole stretches at once, far faster than real time.
 
-Newer systems use a **neural codec**, which encodes audio into discrete tokens and decodes them again ([SoundStream](https://arxiv.org/abs/2107.03312)).
+Newer systems use a [[Neural Audio Codecs|neural codec]], which encodes audio into discrete tokens and decodes them again ([SoundStream](https://arxiv.org/abs/2107.03312)).
 
 ## Practise
 

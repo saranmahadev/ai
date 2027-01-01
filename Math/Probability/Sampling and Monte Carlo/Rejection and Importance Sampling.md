@@ -48,10 +48,6 @@ print(f"true {truth:.3e}   plain {plain:.3e}   importance {np.mean((y > 4) * wei
 true 3.167e-05   plain 4.000e-05   importance 3.188e-05
 ```
 
-## Reading the effective sample size
-
-With a proposal centred correctly all 100,000 draws count. Shift it by 2 and they are worth about 1,900; by 5 about 4. The estimate then rests on a handful of points.
-
 ## The danger
 
 If q is thin where p is not, a few draws get enormous weights and the estimate becomes unreliable. Watch the **effective sample size**, (Σw)²/Σw².
@@ -68,6 +64,10 @@ for centre in (0.0, 2.0, 5.0):
 2.0 1893
 5.0 4
 ```
+
+## Reading the effective sample size
+
+With a proposal centred correctly all 100,000 draws count. Shift it by 2 and they are worth about 1,900; by 5 about 4. The estimate then rests on a handful of points.
 
 ## In AI
 

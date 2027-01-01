@@ -1,6 +1,6 @@
 A **normalizing flow** turns noise into data through a chain of **invertible** steps. Because each step can be undone and its volume change computed, the exact probability of any data point is available.
 
-**You need:** [[Variational Autoencoders]] and [[Jacobian]].
+**You need:** [[Variational Autoencoders]], [[Jacobian]] and [[Changing Variables in a Density]].
 
 ## Why the determinant appears
 

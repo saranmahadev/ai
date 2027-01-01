@@ -6,6 +6,7 @@ Topics in this section:
 * [[Mixed Precision Training]]: computing in lower precision without losing the training signal.
 * [[Distributed and Data-Parallel Training]]: splitting one training run across many devices.
 * [[Model and Pipeline Parallelism]]: splitting a model that does not fit on one device.
+* [[Activation Checkpointing]]: forgetting most of the forward pass, and working it out again.
 * [[Hyperparameter Tuning for Deep Networks]]: searching a much larger, more expensive space of settings than a classic model's.
 * [[Debugging a Training Run]]: reading loss curves and gradients to find out why training is failing.
 * [[A Debugging Casebook]]: broken runs, their symptoms and their causes.

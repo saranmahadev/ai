@@ -73,7 +73,7 @@ With one micro-batch the four stages work one after another and are busy a quart
 
 ## Saving memory instead
 
-**Activation checkpointing** stores only some activations and recomputes the rest during the backward pass: much less memory for some extra compute ([Chen and others, 2016](https://arxiv.org/abs/1604.06174)).
+[[Activation Checkpointing]] stores only some activations and recomputes the rest during the backward pass: much less memory for some extra compute ([Chen and others, 2016](https://arxiv.org/abs/1604.06174)).
 
 ## Practise
 

@@ -8,7 +8,7 @@ In a table of people, 190 cm is not strange and 50 kg is not strange, but both a
 
 ## Distance that knows the shape
 
-Height and weight move together. A tall, light person is unusual even if each number alone is ordinary. The **Mahalanobis distance** accounts for this:
+Height and weight move together. A tall, light person is unusual even if each number alone is ordinary. The **Mahalanobis distance** accounts for this, with the [[Covariance Matrices|covariance matrix]] Σ:
 
 $$d(x)^2 = (x-\mu)^{\mathsf T}\Sigma^{-1}(x-\mu)$$
 

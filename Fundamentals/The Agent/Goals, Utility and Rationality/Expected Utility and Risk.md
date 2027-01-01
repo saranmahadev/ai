@@ -44,10 +44,6 @@ An agent with this utility is **risk-averse**: the coin flip is worth only 25 in
 
 That is a statement about consistent choosers. Real people often break the rules, so expected utility is a good design principle for machines and an imperfect description of humans.
 
-## Where the camera's value comes from
-
-The camera does not clear the corridor. It only lets the robot choose differently in the 30% of cases where it is blocked, saving 45 − 35.5 = 9.5 seconds then. Thirty percent of 9.5 is the 2.85 seconds.
-
 ## What is information worth?
 
 Back to the time-only robot. Suppose that before leaving it could check a camera that says whether the main corridor is blocked.
@@ -66,6 +62,10 @@ with the camera: 28.15 s, saving 2.85 s
 ```
 
 So checking the camera is worth it if it takes less than 2.85 seconds. This is the **value of information**. Information that could not change your choice is worth nothing, however interesting it is.
+
+## Where the camera's value comes from
+
+The camera does not clear the corridor. It only lets the robot choose differently in the 30% of cases where it is blocked, saving 45 − 35.5 = 9.5 seconds then. Thirty percent of 9.5 is the 2.85 seconds.
 
 ## Quick check
 

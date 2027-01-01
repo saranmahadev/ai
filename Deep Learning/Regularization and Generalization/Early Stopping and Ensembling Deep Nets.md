@@ -60,7 +60,7 @@ limit with endless members: 0.893
 
 Averaging removes the errors the members **do not** share, and cannot touch the rest.
 
-**Deep ensembles** also give better-calibrated uncertainty ([Lakshminarayanan and others, 2016](https://arxiv.org/abs/1612.01474)). The price is K times the training and serving cost; [[Knowledge Distillation]] can compress an ensemble into one model. Averaging the weights of checkpoints along one run is a cheaper relative.
+**Deep ensembles** also give better-calibrated uncertainty ([Lakshminarayanan and others, 2016](https://arxiv.org/abs/1612.01474)). The price is K times the training and serving cost; [[Knowledge Distillation]] can compress an ensemble into one model. [[Averaging Weights During Training]] is a cheaper relative.
 
 ## Why averaging helps here
 

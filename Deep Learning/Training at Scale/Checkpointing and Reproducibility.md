@@ -59,10 +59,6 @@ False
 
 Frameworks offer deterministic modes, at some cost in speed ([PyTorch notes](https://pytorch.org/docs/stable/notes/randomness.html)). Record versions and hardware, and report results over several seeds.
 
-## Reading the interval
-
-With a few minutes to save and a day or two between failures, the rule gives about 76 minutes. Saving more often wastes time writing; less often risks redoing more work. The formula is an approximation that assumes saving is quick compared with the time between failures.
-
 ## How often to save
 
 Saving costs time; not saving risks lost work. For save time C and mean time between failures M, a good interval is about √(2CM) (Young, 1974).
@@ -83,6 +79,10 @@ fallback: Change the run length and the cost of saving and watch the total overh
 ```
 
 Write to a new file and rename it when complete, so a crash during saving cannot destroy the last good checkpoint.
+
+## Reading the interval
+
+With a few minutes to save and a day or two between failures, the rule gives about 76 minutes. Saving more often wastes time writing; less often risks redoing more work. The formula is an approximation that assumes saving is quick compared with the time between failures.
 
 ## Practise
 

@@ -6,6 +6,7 @@ Topics in this section:
 * [[KV-Caching for Autoregressive Inference]]: avoiding recomputation by storing keys and values as generation proceeds.
 * [[Multi-Head Latent Attention]]: storing one small summary per word instead of every head's keys and values.
 * [[Sparse and Local (Windowed) Attention]]: letting each token attend to only a limited neighbourhood.
+* [[Attention Sinks]]: why every head stares at the first token, and what happens if you delete it.
 * [[Linear Attention Approximations]]: reformulating attention to scale linearly instead of quadratically.
 * [[Hybrid Attention]]: a fixed-size memory for most layers, exact recall in a few.
 * [[IO-Aware Attention Computation]]: computing exact attention faster by minimizing slow memory traffic, not by approximating it.
