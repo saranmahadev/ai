@@ -243,6 +243,12 @@ math problem sets are planned separately and are not part of this.
 
 A lesson is ticked when it has been read against the standard and either improved or found to meet it. Word count turned out to be a poor guide: most short lessons read in
 full were complete. What reading finds is defects, lessons holding several ideas, and ideas with no lesson.
+Every lesson has now been read. The last round (Math, Machine Learning, Deep Learning, Neural Networks, Transformers,
+Generative AI, LLMs, RAG, Fundamentals) fixed explanations out of order and wrong or stale statements, and added eleven
+lessons for ideas that several lessons lean on: Jensen's Inequality; Covariance Matrices; Changing Variables in a Density;
+Learning a Rate with a Beta Prior; Activation Checkpointing; Averaging Weights During Training; Attention Sinks;
+Neural Audio Codecs; Comparing Attempts with GRPO; Giving Chunks Their Context; Searching Files Without an Index.
+
 All lessons were also scanned for explanations placed before the output they describe (14 fixed).
 
 ### Agents
@@ -339,30 +345,30 @@ Tools; Poisoned Memory.
 ### Generative AI
 
 **Audio and Speech Generation**
-- [ ] Music Generation
-- [ ] Sound as a Signal
-- [ ] Speech Recognition
-- [ ] Text-to-Speech Pipelines
-- [ ] Vocoders and Neural Audio Synthesis
-- [ ] Voice Cloning and Speaker Adaptation
+- [x] Music Generation
+- [x] Sound as a Signal
+- [x] Speech Recognition
+- [x] Text-to-Speech Pipelines
+- [x] Vocoders and Neural Audio Synthesis
+- [x] Voice Cloning and Speaker Adaptation
 
 **Conditioning and Guidance**
-- [ ] Classifier Guidance
-- [ ] Classifier-Free Guidance
-- [ ] ControlNet-Style Structural Conditioning
-- [ ] Cross-Attention Conditioning for Generation
-- [ ] Latent Space Interpolation and Manipulation
+- [x] Classifier Guidance
+- [x] Classifier-Free Guidance
+- [x] ControlNet-Style Structural Conditioning
+- [x] Cross-Attention Conditioning for Generation
+- [x] Latent Space Interpolation and Manipulation
 
 **Decoding and Prompting**
-- [ ] Constrained and Structured Generation
-- [ ] Evaluating Prompts
-- [ ] Few-Shot and Zero-Shot Generation
-- [ ] Greedy and Beam Search Decoding
-- [ ] Prompt Design in Practice
-- [ ] Prompting and In-Context Learning
-- [ ] Repetition and Length Control
-- [ ] Self-Consistency and Best-of-N Sampling
-- [ ] Temperature and Nucleus (Top-p) Sampling
+- [x] Constrained and Structured Generation
+- [x] Evaluating Prompts
+- [x] Few-Shot and Zero-Shot Generation
+- [x] Greedy and Beam Search Decoding
+- [x] Prompt Design in Practice
+- [x] Prompting and In-Context Learning
+- [x] Repetition and Length Control
+- [x] Self-Consistency and Best-of-N Sampling
+- [x] Temperature and Nucleus (Top-p) Sampling
 
 **Evaluating Generative Models**
 - [x] Distributional Metrics (FID, Inception Score and CLIP Score)
@@ -372,18 +378,18 @@ Tools; Poisoned Memory.
 - [x] n-gram Overlap Metrics (BLEU and ROUGE)
 
 **Generative AI in Practice**
-- [ ] Building a Generative Product
-- [ ] Capstone: A Tiny Multimodal Generator with Decoding and Guidance
-- [ ] Compute and Environmental Costs of Generative AI
-- [ ] Parameter-Efficient Adaptation for Generation
+- [x] Building a Generative Product
+- [x] Capstone: A Tiny Multimodal Generator with Decoding and Guidance
+- [x] Compute and Environmental Costs of Generative AI
+- [x] Parameter-Efficient Adaptation for Generation
 
 **Image Generation and Editing**
-- [ ] Image-to-Image Translation and Style Transfer
-- [ ] Inpainting and Outpainting
-- [ ] Instruction-Based Image Editing
-- [ ] Super-Resolution and Upscaling
-- [ ] Text-to-Image Pipelines
-- [ ] U-Net and Diffusion Transformer Backbones
+- [x] Image-to-Image Translation and Style Transfer
+- [x] Inpainting and Outpainting
+- [x] Instruction-Based Image Editing
+- [x] Super-Resolution and Upscaling
+- [x] Text-to-Image Pipelines
+- [x] U-Net and Diffusion Transformer Backbones
 
 **Multimodal Generation**
 - [x] Any-to-Any Generative Models
@@ -392,18 +398,18 @@ Tools; Poisoned Memory.
 - [x] Vision-Language Models
 
 **Risks and Responsible Generation**
-- [ ] Bias and Representational Harm in Generation
-- [ ] Content Safety and Red-Teaming
-- [ ] Copyright and Training Data Provenance
-- [ ] Hallucination and Factuality
-- [ ] Memorization and Training Data Leakage
-- [ ] Watermarking and Synthetic Media Provenance
+- [x] Bias and Representational Harm in Generation
+- [x] Content Safety and Red-Teaming
+- [x] Copyright and Training Data Provenance
+- [x] Hallucination and Factuality
+- [x] Memorization and Training Data Leakage
+- [x] Watermarking and Synthetic Media Provenance
 
 **Video, 3D and Code Generation**
-- [ ] 3D Asset and Scene Generation
-- [ ] Code Generation and Program Synthesis
-- [ ] Video Editing and Interpolation
-- [ ] Video Generation and Temporal Consistency
+- [x] 3D Asset and Scene Generation
+- [x] Code Generation and Program Synthesis
+- [x] Video Editing and Interpolation
+- [x] Video Generation and Temporal Consistency
 
 ### Transformers
 
@@ -414,83 +420,83 @@ Tools; Poisoned Memory.
 - [x] Encoder-Only Architectures
 
 **Efficient and Scaled Attention**
-- [ ] Batching and Serving Engines
-- [ ] IO-Aware Attention Computation
-- [ ] KV-Caching for Autoregressive Inference
-- [ ] Linear Attention Approximations
-- [ ] Multi-Query and Grouped-Query Attention
-- [ ] Sparse and Local (Windowed) Attention
-- [ ] Speculative Decoding
+- [x] Batching and Serving Engines
+- [x] IO-Aware Attention Computation
+- [x] KV-Caching for Autoregressive Inference
+- [x] Linear Attention Approximations
+- [x] Multi-Query and Grouped-Query Attention
+- [x] Sparse and Local (Windowed) Attention
+- [x] Speculative Decoding
 
 **Embeddings and Masking**
-- [ ] Attention Masks: Padding and Causal Masking
-- [ ] Token Embeddings and Embedding Scaling
-- [ ] Weight Tying
+- [x] Attention Masks: Padding and Causal Masking
+- [x] Token Embeddings and Embedding Scaling
+- [x] Weight Tying
 
 **Positional Information Beyond Sinusoids**
-- [ ] ALiBi and Length Extrapolation
-- [ ] Learned Positional Embeddings
-- [ ] Relative Position and RoPE
+- [x] ALiBi and Length Extrapolation
+- [x] Learned Positional Embeddings
+- [x] Relative Position and RoPE
 
 **Scaling the Block**
-- [ ] Counting a Transformer's Parameters and FLOPs
-- [ ] Mixture-of-Experts Transformer Blocks
-- [ ] Splitting a Transformer Across Devices
+- [x] Counting a Transformer's Parameters and FLOPs
+- [x] Mixture-of-Experts Transformer Blocks
+- [x] Splitting a Transformer Across Devices
 
 **The Transformer Block**
-- [ ] Assembling One Transformer Block
-- [ ] Layer Normalization Placement: Pre-Norm vs Post-Norm
-- [ ] Modern Feed-Forward Variants: SwiGLU and GeGLU
-- [ ] RMSNorm vs LayerNorm
-- [ ] Residual Connections in Transformers
-- [ ] The Feed-Forward Sublayer
-- [ ] The Transformer Paper, End to End
-- [ ] Training a Transformer
+- [x] Assembling One Transformer Block
+- [x] Layer Normalization Placement: Pre-Norm vs Post-Norm
+- [x] Modern Feed-Forward Variants: SwiGLU and GeGLU
+- [x] RMSNorm vs LayerNorm
+- [x] Residual Connections in Transformers
+- [x] The Feed-Forward Sublayer
+- [x] The Transformer Paper, End to End
+- [x] Training a Transformer
 
 **Tokenization**
-- [ ] Byte Pair Encoding
-- [ ] Tokenizing Beyond Text
-- [ ] Vocabulary Size and Out-of-Vocabulary Trade-offs
-- [ ] WordPiece and SentencePiece
+- [x] Byte Pair Encoding
+- [x] Tokenizing Beyond Text
+- [x] Vocabulary Size and Out-of-Vocabulary Trade-offs
+- [x] WordPiece and SentencePiece
 
 **Transformers Beyond Text**
-- [ ] Graph Transformers
-- [ ] Multimodal Transformers as an Architecture Pattern
-- [ ] Vision Transformers
+- [x] Graph Transformers
+- [x] Multimodal Transformers as an Architecture Pattern
+- [x] Vision Transformers
 
 **Transformers in Practice**
-- [ ] Capstone: Assembling a Tiny Transformer from the Ground Up
-- [ ] Inference Serving Trade-offs
+- [x] Capstone: Assembling a Tiny Transformer from the Ground Up
+- [x] Inference Serving Trade-offs
 
 ### LLMs
 
 **Context, Memory and Long-Range Behavior**
-- [ ] Context Rot and Lost-in-the-Middle Effects
-- [ ] Context Window Extension Techniques
-- [ ] KV-Cache Reuse Across Sessions
-- [ ] Long-Context Transformers
-- [ ] Multi-Turn Conversation State and Memory
+- [x] Context Rot and Lost-in-the-Middle Effects
+- [x] Context Window Extension Techniques
+- [x] KV-Cache Reuse Across Sessions
+- [x] Long-Context Transformers
+- [x] Multi-Turn Conversation State and Memory
 
 **Evaluating LLMs**
-- [ ] Adversarial and Jailbreak Evaluation
-- [ ] Benchmark Contamination and Leakage
-- [ ] Benchmark Suites (MMLU, HELM, BIG-bench)
-- [ ] Building Your Own Eval Set
-- [ ] Capability Evaluation vs. Safety Evaluation
-- [ ] LLM-as-Judge Evaluation
-- [ ] Leaderboards and Their Limits
+- [x] Adversarial and Jailbreak Evaluation
+- [x] Benchmark Contamination and Leakage
+- [x] Benchmark Suites (MMLU, HELM, BIG-bench)
+- [x] Building Your Own Eval Set
+- [x] Capability Evaluation vs. Safety Evaluation
+- [x] LLM-as-Judge Evaluation
+- [x] Leaderboards and Their Limits
 
 **Instruction Tuning and Alignment**
-- [ ] A Fine-Tuning Walkthrough
-- [ ] Constitutional AI and RLAIF
-- [ ] Direct Preference Optimization (DPO)
-- [ ] Instruction Dataset Construction
-- [ ] LoRA and QLoRA
-- [ ] Reinforcement Learning from Human Feedback (RLHF)
-- [ ] Rejection Sampling and Best-of-N Fine-Tuning
-- [ ] Reward Hacking and Sycophancy
-- [ ] Reward Modeling
-- [ ] Supervised Fine-Tuning (SFT)
+- [x] A Fine-Tuning Walkthrough
+- [x] Constitutional AI and RLAIF
+- [x] Direct Preference Optimization (DPO)
+- [x] Instruction Dataset Construction
+- [x] LoRA and QLoRA
+- [x] Reinforcement Learning from Human Feedback (RLHF)
+- [x] Rejection Sampling and Best-of-N Fine-Tuning
+- [x] Reward Hacking and Sycophancy
+- [x] Reward Modeling
+- [x] Supervised Fine-Tuning (SFT)
 
 **LLMs in Practice**
 - [x] Capstone: Pretraining to Aligned Assistant, Traced End to End
@@ -506,31 +512,31 @@ Tools; Poisoned Memory.
 - [x] System Prompts and Prompt Templates
 
 **Pretraining Data and Objectives**
-- [ ] Causal Language Modeling as a Pretraining Objective
-- [ ] Continued Pretraining and Domain Adaptation
-- [ ] Data Deduplication and Quality Filtering
-- [ ] Data Mixture and Domain Weighting
-- [ ] Multilingual Tokenization and Vocabulary Fairness
-- [ ] Pretraining Corpora and Data Curation
-- [ ] Synthetic Data for Pretraining
-- [ ] What Is a Language Model
+- [x] Causal Language Modeling as a Pretraining Objective
+- [x] Continued Pretraining and Domain Adaptation
+- [x] Data Deduplication and Quality Filtering
+- [x] Data Mixture and Domain Weighting
+- [x] Multilingual Tokenization and Vocabulary Fairness
+- [x] Pretraining Corpora and Data Curation
+- [x] Synthetic Data for Pretraining
+- [x] What Is a Language Model
 
 **Reasoning**
-- [ ] Chain-of-Thought Prompting
-- [ ] Distilling Reasoning into Smaller Models
-- [ ] Process Reward vs. Outcome Reward
-- [ ] Reasoning Models and Verifiable Rewards
-- [ ] Self-Refinement and Iterative Critique
-- [ ] Test-Time Compute Scaling
-- [ ] Tool-Augmented Reasoning (ReAct-Style)
-- [ ] Tree-of-Thought and Search-Based Reasoning
+- [x] Chain-of-Thought Prompting
+- [x] Distilling Reasoning into Smaller Models
+- [x] Process Reward vs. Outcome Reward
+- [x] Reasoning Models and Verifiable Rewards
+- [x] Self-Refinement and Iterative Critique
+- [x] Test-Time Compute Scaling
+- [x] Tool-Augmented Reasoning (ReAct-Style)
+- [x] Tree-of-Thought and Search-Based Reasoning
 
 **Scaling, Capacity and Emergence**
-- [ ] Compute-Optimal Scaling (Chinchilla)
-- [ ] Emergent Abilities and Capability Jumps
-- [ ] Grokking and Delayed Generalization
-- [ ] Scaling Laws Beyond Chinchilla: Data-Constrained and Overtrained Regimes
-- [ ] The Bitter Lesson: Scale vs. Hand-Engineering
+- [x] Compute-Optimal Scaling (Chinchilla)
+- [x] Emergent Abilities and Capability Jumps
+- [x] Grokking and Delayed Generalization
+- [x] Scaling Laws Beyond Chinchilla: Data-Constrained and Overtrained Regimes
+- [x] The Bitter Lesson: Scale vs. Hand-Engineering
 
 **The LLM Landscape**
 - [x] A History of LLM Families (GPT, BERT, T5, Llama)
@@ -542,475 +548,475 @@ Tools; Poisoned Memory.
 ### RAG
 
 **Advanced RAG Patterns**
-- [ ] Agentic Retrieval
-- [ ] Corrective RAG
-- [ ] Graph-Based RAG
-- [ ] Multimodal RAG
-- [ ] Re-Ranking Retrieved Results
-- [ ] Retrieval over Structured Data
-- [ ] Self-RAG and Reflective Retrieval
+- [x] Agentic Retrieval
+- [x] Corrective RAG
+- [x] Graph-Based RAG
+- [x] Multimodal RAG
+- [x] Re-Ranking Retrieved Results
+- [x] Retrieval over Structured Data
+- [x] Self-RAG and Reflective Retrieval
 
 **Document Processing and Chunking**
-- [ ] Chunk Overlap and Size Trade-offs
-- [ ] Fixed-Size and Recursive Chunking
-- [ ] Handling Tables, Code and Structured Content
-- [ ] Metadata Extraction and Enrichment
-- [ ] Parsing Documents for Retrieval
-- [ ] Semantic and Structure-Aware Chunking
+- [x] Chunk Overlap and Size Trade-offs
+- [x] Fixed-Size and Recursive Chunking
+- [x] Handling Tables, Code and Structured Content
+- [x] Metadata Extraction and Enrichment
+- [x] Parsing Documents for Retrieval
+- [x] Semantic and Structure-Aware Chunking
 
 **Embeddings for Retrieval**
-- [ ] Bi-Encoders and Dense Embeddings
-- [ ] Cross-Encoders and Re-Rankers
-- [ ] Domain-Adapting Embedding Models
-- [ ] Embedding Quantization for Retrieval
-- [ ] Multi-Vector and Late-Interaction Retrieval
+- [x] Bi-Encoders and Dense Embeddings
+- [x] Cross-Encoders and Re-Rankers
+- [x] Domain-Adapting Embedding Models
+- [x] Embedding Quantization for Retrieval
+- [x] Multi-Vector and Late-Interaction Retrieval
 
 **Evaluating RAG Systems**
-- [ ] A-B and Online Evaluation of RAG
-- [ ] Common RAG Failure Modes
-- [ ] End-to-End RAG Evaluation Frameworks
-- [ ] Faithfulness and Answer Relevancy Metrics
-- [ ] Retrieval Metrics: Precision, Recall, MRR and NDCG
-- [ ] Synthetic Test-Set Generation for RAG
+- [x] A-B and Online Evaluation of RAG
+- [x] Common RAG Failure Modes
+- [x] End-to-End RAG Evaluation Frameworks
+- [x] Faithfulness and Answer Relevancy Metrics
+- [x] Retrieval Metrics: Precision, Recall, MRR and NDCG
+- [x] Synthetic Test-Set Generation for RAG
 
 **Generation with Retrieved Context**
-- [ ] Citation and Source Attribution
-- [ ] Context Assembly and Ordering
-- [ ] Context-Window Budgeting for RAG
-- [ ] Grounded Generation and Faithfulness
-- [ ] Handling Noisy or Conflicting Retrieved Context
+- [x] Citation and Source Attribution
+- [x] Context Assembly and Ordering
+- [x] Context-Window Budgeting for RAG
+- [x] Grounded Generation and Faithfulness
+- [x] Handling Noisy or Conflicting Retrieved Context
 
 **RAG in Practice**
-- [ ] Build a RAG System, Step by Step
-- [ ] Caching and Incremental Indexing
-- [ ] Capstone: A Question Answered, Traced from Query to Grounded Answer
-- [ ] Cost and Latency of RAG Systems
-- [ ] Production RAG Pipeline Architecture
-- [ ] Security and Data Leakage in RAG
+- [x] Build a RAG System, Step by Step
+- [x] Caching and Incremental Indexing
+- [x] Capstone: A Question Answered, Traced from Query to Grounded Answer
+- [x] Cost and Latency of RAG Systems
+- [x] Production RAG Pipeline Architecture
+- [x] Security and Data Leakage in RAG
 
 **Retrieval Strategies**
-- [ ] Dense Retrieval
-- [ ] Hybrid Retrieval Fusion
-- [ ] Hypothetical Document Embeddings (HyDE)
-- [ ] Multi-Hop and Iterative Retrieval
-- [ ] Query Expansion and Rewriting
+- [x] Dense Retrieval
+- [x] Hybrid Retrieval Fusion
+- [x] Hypothetical Document Embeddings (HyDE)
+- [x] Multi-Hop and Iterative Retrieval
+- [x] Query Expansion and Rewriting
 - [x] Sparse Retrieval with TF-IDF and BM25 (split: TF-IDF, BM25, Where Word Matching Fails)
 
 **Vector Search and Indexing**
-- [ ] Approximate Nearest Neighbor Search with HNSW
-- [ ] Approximate Nearest Neighbor Search with IVF and Product Quantization
-- [ ] Exact Nearest Neighbor Search
-- [ ] Metadata Filtering and Hybrid Indexes
-- [ ] Vector Databases and Index Management
+- [x] Approximate Nearest Neighbor Search with HNSW
+- [x] Approximate Nearest Neighbor Search with IVF and Product Quantization
+- [x] Exact Nearest Neighbor Search
+- [x] Metadata Filtering and Hybrid Indexes
+- [x] Vector Databases and Index Management
 
 **Why Retrieval and Grounding**
-- [ ] Anatomy of a RAG Pipeline
-- [ ] Hallucination and Knowledge Cutoff
-- [ ] Parametric vs. Non-Parametric Knowledge
-- [ ] RAG vs. Fine-Tuning vs. Long-Context
+- [x] Anatomy of a RAG Pipeline
+- [x] Hallucination and Knowledge Cutoff
+- [x] Parametric vs. Non-Parametric Knowledge
+- [x] RAG vs. Fine-Tuning vs. Long-Context
 
 ### Math
 
 **Algebra and Functions**
-- [ ] Composition and Inverses
-- [ ] Equations and Solving
-- [ ] Exponential and Logarithmic Functions
-- [ ] Why Depth Needs Non-Linearity
-- [ ] Functions
-- [ ] Graphs and Transformations
-- [ ] Inequalities
-- [ ] Linear Functions
-- [ ] Polynomials and Quadratics
-- [ ] Sequences and Series
-- [ ] Sums and Products
-- [ ] Variables and Expressions
+- [x] Composition and Inverses
+- [x] Equations and Solving
+- [x] Exponential and Logarithmic Functions
+- [x] Why Depth Needs Non-Linearity
+- [x] Functions
+- [x] Graphs and Transformations
+- [x] Inequalities
+- [x] Linear Functions
+- [x] Polynomials and Quadratics
+- [x] Sequences and Series
+- [x] Sums and Products
+- [x] Variables and Expressions
 
 **Arithmetic and Number Sense**
-- [ ] Arithmetic Placement Check
-- [ ] Estimation and Sanity Checks
-- [ ] Exponents and Roots
-- [ ] Fractions, Ratios and Percentages
-- [ ] Working with Log Probabilities
-- [ ] Numbers and Their Kinds
-- [ ] Order of Operations and Properties
-- [ ] Reading Math Notation
-- [ ] Rounding, Absolute Value and Modulo
-- [ ] Scientific Notation and Scale
+- [x] Arithmetic Placement Check
+- [x] Estimation and Sanity Checks
+- [x] Exponents and Roots
+- [x] Fractions, Ratios and Percentages
+- [x] Working with Log Probabilities
+- [x] Numbers and Their Kinds
+- [x] Order of Operations and Properties
+- [x] Reading Math Notation
+- [x] Rounding, Absolute Value and Modulo
+- [x] Scientific Notation and Scale
 
 **Calculus**
-- [ ] Automatic Differentiation
-- [ ] Chain Rule
-- [ ] Computational Graphs
-- [ ] Continuity
-- [ ] Derivative Rules
-- [ ] Derivatives of Exp, Log and Sigmoid
-- [ ] Derivatives
-- [ ] Gradients
-- [ ] Hessian
-- [ ] Higher Derivatives and Curvature
-- [ ] Integrals
-- [ ] Jacobian
-- [ ] Limits
-- [ ] Matrix Calculus for Machine Learning
-- [ ] Partial Derivatives
-- [ ] Rate of Change
-- [ ] Taylor Approximation
+- [x] Automatic Differentiation
+- [x] Chain Rule
+- [x] Computational Graphs
+- [x] Continuity
+- [x] Derivative Rules
+- [x] Derivatives of Exp, Log and Sigmoid
+- [x] Derivatives
+- [x] Gradients
+- [x] Hessian
+- [x] Higher Derivatives and Curvature
+- [x] Integrals
+- [x] Jacobian
+- [x] Limits
+- [x] Matrix Calculus for Machine Learning
+- [x] Partial Derivatives
+- [x] Rate of Change
+- [x] Taylor Approximation
 
 **Geometry and Trigonometry**
-- [ ] Angles and Radians
-- [ ] Areas, Volumes and Scaling
-- [ ] Coordinates and Distance
-- [ ] Distance and Angle Between Embeddings
-- [ ] Lines, Planes and Circles
-- [ ] Waves and Periodicity
-- [ ] Waves as Position Codes
+- [x] Angles and Radians
+- [x] Areas, Volumes and Scaling
+- [x] Coordinates and Distance
+- [x] Distance and Angle Between Embeddings
+- [x] Lines, Planes and Circles
+- [x] Waves and Periodicity
+- [x] Waves as Position Codes
 
 **Information Theory**
-- [ ] Cross-Entropy
-- [ ] Entropy
-- [ ] Evidence Lower Bound
-- [ ] Joint and Conditional Entropy
-- [ ] KL Divergence
-- [ ] Mutual Information
-- [ ] Huffman Coding
-- [ ] Surprise and Information
+- [x] Cross-Entropy
+- [x] Entropy
+- [x] Evidence Lower Bound
+- [x] Joint and Conditional Entropy
+- [x] KL Divergence
+- [x] Mutual Information
+- [x] Huffman Coding
+- [x] Surprise and Information
 
 **Linear Algebra**
-- [ ] Cosine Similarity
-- [ ] Determinant
-- [ ] Dot Product
-- [ ] Eigenvalues and Eigenvectors
-- [ ] Least Squares
-- [ ] Linear Combinations and Span
-- [ ] Linear Independence and Basis
-- [ ] Matrices as Transformations
-- [ ] Matrix Multiplication
-- [ ] Norms and Distance
-- [ ] Orthogonality and Projection
-- [ ] Positive Definite Matrices and Quadratic Forms
-- [ ] Rank and Null Space
-- [ ] Low-Rank Approximation and Matrix Factorisation
-- [ ] Principal Component Analysis
-- [ ] Scalars and Vectors
-- [ ] Solving Linear Systems
-- [ ] Broadcasting and Einsum
-- [ ] Transpose, Identity and Inverse
-- [ ] Vector Operations
+- [x] Cosine Similarity
+- [x] Determinant
+- [x] Dot Product
+- [x] Eigenvalues and Eigenvectors
+- [x] Least Squares
+- [x] Linear Combinations and Span
+- [x] Linear Independence and Basis
+- [x] Matrices as Transformations
+- [x] Matrix Multiplication
+- [x] Norms and Distance
+- [x] Orthogonality and Projection
+- [x] Positive Definite Matrices and Quadratic Forms
+- [x] Rank and Null Space
+- [x] Low-Rank Approximation and Matrix Factorisation
+- [x] Principal Component Analysis
+- [x] Scalars and Vectors
+- [x] Solving Linear Systems
+- [x] Broadcasting and Einsum
+- [x] Transpose, Identity and Inverse
+- [x] Vector Operations
 
 **Math in AI**
-- [ ] A Forward Pass by Hand
-- [ ] A Neural Network from Scratch
-- [ ] Attention as Dot Products
-- [ ] Backpropagation by Hand
-- [ ] Bias, Variance and the Whole Picture
-- [ ] Embeddings and Similarity Search
-- [ ] Linear Regression End to End
-- [ ] Logistic Regression and the Sigmoid
-- [ ] Softmax and Cross-Entropy in Practice
+- [x] A Forward Pass by Hand
+- [x] A Neural Network from Scratch
+- [x] Attention as Dot Products
+- [x] Backpropagation by Hand
+- [x] Bias, Variance and the Whole Picture
+- [x] Embeddings and Similarity Search
+- [x] Linear Regression End to End
+- [x] Logistic Regression and the Sigmoid
+- [x] Softmax and Cross-Entropy in Practice
 
 **Numerical Computing**
-- [ ] Conditioning
-- [ ] Floating Point
-- [ ] Number Formats for Machine Learning
-- [ ] Accurate Sums
-- [ ] Overflow and Underflow
-- [ ] Random Numbers and Seeds
+- [x] Conditioning
+- [x] Floating Point
+- [x] Number Formats for Machine Learning
+- [x] Accurate Sums
+- [x] Overflow and Underflow
+- [x] Random Numbers and Seeds
 
 **Optimization**
-- [ ] Constraints and Lagrange Multipliers
-- [ ] Convex vs Non-Convex
-- [ ] Gradient Descent
-- [ ] Learning Rate
-- [ ] Loss Functions
-- [ ] Minima, Maxima and Saddle Points
-- [ ] Momentum and Adam
-- [ ] Regularization as a Constraint
-- [ ] Second-Order and Adaptive Methods
-- [ ] Stochastic Gradient Descent
+- [x] Constraints and Lagrange Multipliers
+- [x] Convex vs Non-Convex
+- [x] Gradient Descent
+- [x] Learning Rate
+- [x] Loss Functions
+- [x] Minima, Maxima and Saddle Points
+- [x] Momentum and Adam
+- [x] Regularization as a Constraint
+- [x] Second-Order and Adaptive Methods
+- [x] Stochastic Gradient Descent
 
 **Probability**
-- [ ] Bayes Theorem
-- [ ] Central Limit Theorem
-- [ ] Conditional Probability
-- [ ] Continuous Distributions
-- [ ] Discrete Distributions
-- [ ] Events and Sample Spaces
-- [ ] Expectation
-- [ ] Independence
-- [ ] Joint and Marginal Distributions
-- [ ] Law of Large Numbers
-- [ ] Markov Chains
-- [ ] Multivariate Gaussian
-- [ ] Probability Problem Set
-- [ ] Probability Rules
-- [ ] Random Variables
-- [ ] Markov Chain Monte Carlo
-- [ ] Rejection and Importance Sampling
-- [ ] Variance and Standard Deviation
+- [x] Bayes Theorem
+- [x] Central Limit Theorem
+- [x] Conditional Probability
+- [x] Continuous Distributions
+- [x] Discrete Distributions
+- [x] Events and Sample Spaces
+- [x] Expectation
+- [x] Independence
+- [x] Joint and Marginal Distributions
+- [x] Law of Large Numbers
+- [x] Markov Chains
+- [x] Multivariate Gaussian
+- [x] Probability Problem Set
+- [x] Probability Rules
+- [x] Random Variables
+- [x] Markov Chain Monte Carlo
+- [x] Rejection and Importance Sampling
+- [x] Variance and Standard Deviation
 
 **Sets, Logic and Counting**
-- [ ] Counting Rules
-- [ ] Walks and Adjacency Matrices
-- [ ] Growth Rates and Big-O
-- [ ] Logic and Truth Tables
-- [ ] Permutations and Combinations
-- [ ] Proof by Induction
-- [ ] Sets and Operations
-- [ ] Trees and Hierarchies
+- [x] Counting Rules
+- [x] Walks and Adjacency Matrices
+- [x] Growth Rates and Big-O
+- [x] Logic and Truth Tables
+- [x] Permutations and Combinations
+- [x] Proof by Induction
+- [x] Sets and Operations
+- [x] Trees and Hierarchies
 
 **Statistics**
-- [ ] Bayesian vs Frequentist
-- [ ] Permutation Tests
-- [ ] Causal Inference Basics
-- [ ] Common Test Mistakes
-- [ ] Confidence Intervals
-- [ ] Correlation vs Causation
-- [ ] Covariance and Correlation
-- [ ] Data Distributions and Outliers
-- [ ] Describing Data
-- [ ] Estimation and Bias
-- [ ] Choosing a Statistical Test
-- [ ] Power and Sample Size
-- [ ] Maximum Likelihood
-- [ ] Overfitting in Statistics
-- [ ] Sampling and Bias
+- [x] Bayesian vs Frequentist
+- [x] Permutation Tests
+- [x] Causal Inference Basics
+- [x] Common Test Mistakes
+- [x] Confidence Intervals
+- [x] Correlation vs Causation
+- [x] Covariance and Correlation
+- [x] Data Distributions and Outliers
+- [x] Describing Data
+- [x] Estimation and Bias
+- [x] Choosing a Statistical Test
+- [x] Power and Sample Size
+- [x] Maximum Likelihood
+- [x] Overfitting in Statistics
+- [x] Sampling and Bias
 
 ### Machine Learning
 
 **Bias, Fairness and Failure**
-- [ ] Bias in Data
-- [ ] Distribution Shift
-- [ ] The Impossibility of Fairness
-- [ ] Interpreting Models
-- [ ] Learning Curves
-- [ ] Privacy and Differential Privacy
+- [x] Bias in Data
+- [x] Distribution Shift
+- [x] The Impossibility of Fairness
+- [x] Interpreting Models
+- [x] Learning Curves
+- [x] Privacy and Differential Privacy
 
 **Data and Features**
-- [ ] Class Imbalance
-- [ ] Encoding Categories
-- [ ] Feature Engineering
-- [ ] Feature Selection
-- [ ] Cleaning a Messy Table
-- [ ] Scaling and Normalisation
-- [ ] The Curse of Dimensionality
-- [ ] Time-Series Data and Leakage
+- [x] Class Imbalance
+- [x] Encoding Categories
+- [x] Feature Engineering
+- [x] Feature Selection
+- [x] Cleaning a Messy Table
+- [x] Scaling and Normalisation
+- [x] The Curse of Dimensionality
+- [x] Time-Series Data and Leakage
 
 **Evaluation**
-- [ ] Accuracy and the Confusion Matrix
-- [ ] Comparing Models Honestly
-- [ ] Cross-Validation
-- [ ] Hyperparameter Tuning
-- [ ] Precision, Recall and F1
-- [ ] Probability Calibration
-- [ ] ROC and AUC
-- [ ] Regression Metrics
+- [x] Accuracy and the Confusion Matrix
+- [x] Comparing Models Honestly
+- [x] Cross-Validation
+- [x] Hyperparameter Tuning
+- [x] Precision, Recall and F1
+- [x] Probability Calibration
+- [x] ROC and AUC
+- [x] Regression Metrics
 
 **Instance and Probability Methods**
-- [ ] Gaussian Processes
-- [ ] Generative vs Discriminative Models
-- [ ] Kernel Methods
-- [ ] Naive Bayes
-- [ ] Text Classification with Naive Bayes
-- [ ] k-Nearest Neighbours
+- [x] Gaussian Processes
+- [x] Generative vs Discriminative Models
+- [x] Kernel Methods
+- [x] Naive Bayes
+- [x] Text Classification with Naive Bayes
+- [x] k-Nearest Neighbours
 
 **Linear Models**
-- [ ] Linear Regression in Practice
-- [ ] Logistic Regression as a Classifier
-- [ ] Ridge and Lasso
-- [ ] Softmax Regression
-- [ ] The SVM Dual
-- [ ] The Perceptron
+- [x] Linear Regression in Practice
+- [x] Logistic Regression as a Classifier
+- [x] Ridge and Lasso
+- [x] Softmax Regression
+- [x] The SVM Dual
+- [x] The Perceptron
 
 **Machine Learning in Practice**
-- [ ] Baselines and Error Analysis
-- [ ] Capstone Classifier End to End
-- [ ] Deployment and Monitoring
-- [ ] Pipelines and Leakage
-- [ ] The ML Workflow
-- [ ] Time-Series Forecasting
+- [x] Baselines and Error Analysis
+- [x] Capstone Classifier End to End
+- [x] Deployment and Monitoring
+- [x] Pipelines and Leakage
+- [x] The ML Workflow
+- [x] Time-Series Forecasting
 
 **Reinforcement Learning Basics**
-- [ ] Bandits and Exploration
-- [ ] Markov Decision Processes
-- [ ] Policy Gradients
-- [ ] Q-Learning
-- [ ] Rewards, States and Policies
-- [ ] Value Functions
+- [x] Bandits and Exploration
+- [x] Markov Decision Processes
+- [x] Policy Gradients
+- [x] Q-Learning
+- [x] Rewards, States and Policies
+- [x] Value Functions
 
 **The Learning Problem**
-- [ ] Datasets, Features and Labels
-- [ ] Kinds of Learning
-- [ ] The Learning Loop
-- [ ] Train, Validation and Test Sets
-- [ ] What Is Machine Learning
-- [ ] Why Learning Generalises
+- [x] Datasets, Features and Labels
+- [x] Kinds of Learning
+- [x] The Learning Loop
+- [x] Train, Validation and Test Sets
+- [x] What Is Machine Learning
+- [x] Why Learning Generalises
 
 **Trees and Ensembles**
-- [ ] Decision Trees
-- [ ] Boosting in Practice
-- [ ] Impurity and Splits
-- [ ] Pruning and Overfitting
-- [ ] Random Forests
+- [x] Decision Trees
+- [x] Boosting in Practice
+- [x] Impurity and Splits
+- [x] Pruning and Overfitting
+- [x] Random Forests
 
 **Unsupervised Learning**
-- [ ] Anomaly Detection
-- [ ] Association Rules
-- [ ] Choosing the Number of Clusters
-- [ ] t-SNE and UMAP
-- [ ] Gaussian Mixtures and EM
-- [ ] Hierarchical Clustering
-- [ ] Recommendation and Matrix Factorisation
-- [ ] k-Means Clustering
+- [x] Anomaly Detection
+- [x] Association Rules
+- [x] Choosing the Number of Clusters
+- [x] t-SNE and UMAP
+- [x] Gaussian Mixtures and EM
+- [x] Hierarchical Clustering
+- [x] Recommendation and Matrix Factorisation
+- [x] k-Means Clustering
 
 ### Deep Learning
 
 **Attention and the Road to Transformers**
-- [ ] Building and Training a Small GPT
-- [ ] Encoder-Decoder Architectures with Attention
-- [ ] Multi-Head Attention
-- [ ] Positional Encoding
-- [ ] Self-Attention by Hand
-- [ ] Why Attention Replaced Recurrence
+- [x] Building and Training a Small GPT
+- [x] Encoder-Decoder Architectures with Attention
+- [x] Multi-Head Attention
+- [x] Positional Encoding
+- [x] Self-Attention by Hand
+- [x] Why Attention Replaced Recurrence
 
 **Convolutional Neural Networks**
-- [ ] CNN Architectures: From LeNet to ResNet
-- [ ] Filters, Feature Maps and Channels
-- [ ] Image Classification End to End
+- [x] CNN Architectures: From LeNet to ResNet
+- [x] Filters, Feature Maps and Channels
+- [x] Image Classification End to End
 - [x] Object Detection and Segmentation (split: Box Overlap (IoU), Removing Duplicate Boxes, Three Families of Detectors, Labelling Every Pixel)
-- [ ] Padding, Stride and Pooling
-- [ ] Receptive Fields and Depth
-- [ ] Residual and Skip Connections
-- [ ] The Convolution Operation
-- [ ] Vision Tasks and Metrics
+- [x] Padding, Stride and Pooling
+- [x] Receptive Fields and Depth
+- [x] Residual and Skip Connections
+- [x] The Convolution Operation
+- [x] Vision Tasks and Metrics
 
 **Deep Learning in Practice**
-- [ ] Adversarial Examples and Robustness
-- [ ] Capstone: Designing a Deep Learning System End to End
-- [ ] Choosing an Architecture for a Problem
-- [ ] Deep Learning Across Modalities
-- [ ] Ethics and Safety of Deep Systems
-- [ ] Interpretability and Attribution
-- [ ] Mechanistic Interpretability
-- [ ] Scaling Laws and Model Capacity
+- [x] Adversarial Examples and Robustness
+- [x] Capstone: Designing a Deep Learning System End to End
+- [x] Choosing an Architecture for a Problem
+- [x] Deep Learning Across Modalities
+- [x] Ethics and Safety of Deep Systems
+- [x] Interpretability and Attribution
+- [x] Mechanistic Interpretability
+- [x] Scaling Laws and Model Capacity
 
 **Efficiency and Deployment**
-- [ ] Edge and On-Device Deep Learning
-- [ ] Knowledge Distillation
-- [ ] Measuring Memory and Latency
-- [ ] Model Pruning
-- [ ] Neural Architecture Search
+- [x] Edge and On-Device Deep Learning
+- [x] Knowledge Distillation
+- [x] Measuring Memory and Latency
+- [x] Model Pruning
+- [x] Neural Architecture Search
 - [x] Quantization (split: Zero Points and Calibration, Outliers and Clipping, How Few Bits Are Enough)
 
 **Generative Deep Learning**
 - [x] Diffusion Models (split: Adding Noise Step by Step, Learning to Remove Noise, Noise Schedules)
-- [ ] Diffusion Sampling
-- [ ] Flow Matching
-- [ ] Generative Adversarial Networks
-- [ ] Latent Diffusion
-- [ ] Normalizing Flows
-- [ ] Training Instabilities in GANs
-- [ ] Variational Autoencoders
+- [x] Diffusion Sampling
+- [x] Flow Matching
+- [x] Generative Adversarial Networks
+- [x] Latent Diffusion
+- [x] Normalizing Flows
+- [x] Training Instabilities in GANs
+- [x] Variational Autoencoders
 
 **Graphs, Structure and Beyond Grids**
-- [ ] Graph Neural Networks
-- [ ] Mixture of Experts
-- [ ] Neural ODEs
-- [ ] State-Space Models and Mamba
+- [x] Graph Neural Networks
+- [x] Mixture of Experts
+- [x] Neural ODEs
+- [x] State-Space Models and Mamba
 
 **Neural Network Foundations**
-- [ ] Backpropagation in General
-- [ ] From Linear Models to Neural Networks
-- [ ] The Artificial Neuron and Activation Functions
-- [ ] The Multilayer Feedforward Network
-- [ ] Universal Approximation
-- [ ] Why Depth Helps
-- [ ] Your First Network in PyTorch
+- [x] Backpropagation in General
+- [x] From Linear Models to Neural Networks
+- [x] The Artificial Neuron and Activation Functions
+- [x] The Multilayer Feedforward Network
+- [x] Universal Approximation
+- [x] Why Depth Helps
+- [x] Your First Network in PyTorch
 
 **Regularization and Generalization**
-- [ ] Batch Normalization
-- [ ] Data Augmentation
-- [ ] Dropout
-- [ ] Early Stopping and Ensembling Deep Nets
-- [ ] Layer Normalization
-- [ ] Overfitting and Double Descent
-- [ ] Regularisation Ablations
+- [x] Batch Normalization
+- [x] Data Augmentation
+- [x] Dropout
+- [x] Early Stopping and Ensembling Deep Nets
+- [x] Layer Normalization
+- [x] Overfitting and Double Descent
+- [x] Regularisation Ablations
 
 **Representation Learning**
-- [ ] Autoencoders
-- [ ] CLIP and Shared Embedding Spaces
-- [ ] Contrastive Learning
-- [ ] Feature Visualization
-- [ ] Probing Representations
-- [ ] Self-Supervised Learning
-- [ ] Transfer Learning and Fine-Tuning
-- [ ] What Deep Networks Learn
+- [x] Autoencoders
+- [x] CLIP and Shared Embedding Spaces
+- [x] Contrastive Learning
+- [x] Feature Visualization
+- [x] Probing Representations
+- [x] Self-Supervised Learning
+- [x] Transfer Learning and Fine-Tuning
+- [x] What Deep Networks Learn
 
 **Sequence Models**
-- [ ] Backpropagation Through Time
-- [ ] Bidirectional and Stacked RNNs
-- [ ] Gated Recurrent Units
-- [ ] Language Models from N-grams to Networks
-- [ ] Long Short-Term Memory
-- [ ] Recurrent Neural Networks
-- [ ] Sequence-to-Sequence Models
-- [ ] Training a Character-Level RNN
-- [ ] Word Embeddings
+- [x] Backpropagation Through Time
+- [x] Bidirectional and Stacked RNNs
+- [x] Gated Recurrent Units
+- [x] Language Models from N-grams to Networks
+- [x] Long Short-Term Memory
+- [x] Recurrent Neural Networks
+- [x] Sequence-to-Sequence Models
+- [x] Training a Character-Level RNN
+- [x] Word Embeddings
 
 **Training Deep Networks**
-- [ ] Batch Size and Training Dynamics
-- [ ] Diagnosing Training
-- [ ] Gradient Clipping
-- [ ] Learning Rate Schedules and Warmup
-- [ ] Loss Functions for Deep Networks
+- [x] Batch Size and Training Dynamics
+- [x] Diagnosing Training
+- [x] Gradient Clipping
+- [x] Learning Rate Schedules and Warmup
+- [x] Loss Functions for Deep Networks
 - [x] Optimisers for Deep Networks (split: Adam, Step by Step; AdamW and Weight Decay; Muon)
-- [ ] Second-Order and Natural Gradient Ideas
-- [ ] Vanishing and Exploding Gradients
-- [ ] Weight Initialization
+- [x] Second-Order and Natural Gradient Ideas
+- [x] Vanishing and Exploding Gradients
+- [x] Weight Initialization
 
 **Training at Scale**
-- [ ] A Debugging Casebook
-- [ ] Checkpointing and Reproducibility
-- [ ] Debugging a Training Run
-- [ ] Distributed and Data-Parallel Training
-- [ ] Hyperparameter Tuning for Deep Networks
-- [ ] Mixed Precision Training
-- [ ] Model and Pipeline Parallelism
-- [ ] Profiling a Training Step
-- [ ] Why GPUs and Accelerators
+- [x] A Debugging Casebook
+- [x] Checkpointing and Reproducibility
+- [x] Debugging a Training Run
+- [x] Distributed and Data-Parallel Training
+- [x] Hyperparameter Tuning for Deep Networks
+- [x] Mixed Precision Training
+- [x] Model and Pipeline Parallelism
+- [x] Profiling a Training Step
+- [x] Why GPUs and Accelerators
 
 ### Neural Networks
 
 **Alternative Architectures**
-- [ ] Extreme Learning Machines
-- [ ] Radial Basis Function Networks
-- [ ] Reservoir Computing and Liquid State Machines
+- [x] Extreme Learning Machines
+- [x] Radial Basis Function Networks
+- [x] Reservoir Computing and Liquid State Machines
 
 **Biological and Historical Foundations**
-- [ ] Hebbian Learning
-- [ ] Learning Without Backpropagation
-- [ ] The Biological Neuron
-- [ ] The McCulloch-Pitts Neuron
+- [x] Hebbian Learning
+- [x] Learning Without Backpropagation
+- [x] The Biological Neuron
+- [x] The McCulloch-Pitts Neuron
 
 **Energy-Based Networks**
-- [ ] Boltzmann Machines
-- [ ] Content-Addressable Memory and Capacity
-- [ ] Energy Functions and Attractor Dynamics
-- [ ] Hopfield Networks
-- [ ] Restricted Boltzmann Machines
+- [x] Boltzmann Machines
+- [x] Content-Addressable Memory and Capacity
+- [x] Energy Functions and Attractor Dynamics
+- [x] Hopfield Networks
+- [x] Restricted Boltzmann Machines
 
 **Layer-Wise and Unsupervised Pretraining**
-- [ ] Contrastive Divergence
-- [ ] Deep Belief Networks
-- [ ] Stacked Autoencoders Before End-to-End Training
+- [x] Contrastive Divergence
+- [x] Deep Belief Networks
+- [x] Stacked Autoencoders Before End-to-End Training
 
 **Neural Networks in Practice**
-- [ ] Capstone: Where Classical Neural Computing Meets Modern Deep Learning
-- [ ] Choosing Classical vs Modern Approaches
-- [ ] Modern Hopfield Networks and Attention
+- [x] Capstone: Where Classical Neural Computing Meets Modern Deep Learning
+- [x] Choosing Classical vs Modern Approaches
+- [x] Modern Hopfield Networks and Attention
 
 **Self-Organization and Competitive Learning**
-- [ ] Competitive Learning and Vector Quantization
-- [ ] Self-Organizing Maps
+- [x] Competitive Learning and Vector Quantization
+- [x] Self-Organizing Maps
 
 **Spiking and Neuromorphic Computing**
 - [x] Neuromorphic Hardware
@@ -1021,47 +1027,47 @@ Tools; Poisoned Memory.
 ### Fundamentals
 
 **Classic AI**
-- [ ] Alpha-Beta Pruning
-- [ ] Constraint Satisfaction
-- [ ] Expert Systems and Their Limits
-- [ ] Why A-star Is Optimal
-- [ ] Proof by Resolution
-- [ ] Planning
-- [ ] Reasoning Under Uncertainty
-- [ ] Uniform-Cost and Iterative Deepening
+- [x] Alpha-Beta Pruning
+- [x] Constraint Satisfaction
+- [x] Expert Systems and Their Limits
+- [x] Why A-star Is Optimal
+- [x] Proof by Resolution
+- [x] Planning
+- [x] Reasoning Under Uncertainty
+- [x] Uniform-Cost and Iterative Deepening
 
 **Data and Models**
-- [ ] A Model Is a Function
-- [ ] Where Data Goes Wrong
-- [ ] Features and Labels
-- [ ] Your First Model in Python
-- [ ] Types of Tasks
+- [x] A Model Is a Function
+- [x] Where Data Goes Wrong
+- [x] Features and Labels
+- [x] Your First Model in Python
+- [x] Types of Tasks
 
 **Judging AI**
-- [ ] An Evaluation from Start to Finish
-- [ ] Anatomy of an AI System
-- [ ] How Much to Trust a Test Score
-- [ ] Thresholds, Costs and Trade-offs
-- [ ] Where AI Goes Wrong
+- [x] An Evaluation from Start to Finish
+- [x] Anatomy of an AI System
+- [x] How Much to Trust a Test Score
+- [x] Thresholds, Costs and Trade-offs
+- [x] Where AI Goes Wrong
 
 **The Agent**
-- [ ] Five Agent Designs
-- [ ] Expected Utility and Risk
-- [ ] When Goals Go Wrong
-- [ ] Kinds of Environments
-- [ ] PDA Loop
-- [ ] Partial Observability and Belief States
+- [x] Five Agent Designs
+- [x] Expected Utility and Risk
+- [x] When Goals Go Wrong
+- [x] Kinds of Environments
+- [x] PDA Loop
+- [x] Partial Observability and Belief States
 
 **What Is AI**
-- [ ] A Map of Modern AI
-- [ ] Expert Systems and AI Winters
-- [ ] The Deep Learning Era
-- [ ] The First AI Boom
-- [ ] The Rise of Machine Learning
-- [ ] AI, ML, DL and Generative AI
-- [ ] Narrow, General and Super AI
-- [ ] Learning a Spam Filter in Python
-- [ ] The Turing Test and Its Critics
+- [x] A Map of Modern AI
+- [x] Expert Systems and AI Winters
+- [x] The Deep Learning Era
+- [x] The First AI Boom
+- [x] The Rise of Machine Learning
+- [x] AI, ML, DL and Generative AI
+- [x] Narrow, General and Super AI
+- [x] Learning a Spam Filter in Python
+- [x] The Turing Test and Its Critics
 
 ## Phase 3: missing lessons
 
@@ -1088,7 +1094,7 @@ Tools; Poisoned Memory.
 
 - [x] LLM history, licences, context lengths and benchmarks brought to the end of 2026
 - [x] Review dates on the lessons checked in that pass
-- [ ] Review the remaining lessons that name models or tools, as Phase 2 reaches them
+- [x] Lessons that state laws, rulings or model facts checked again in January 2027 (years in citations do not age and need no date)
 
 ## Gaps closed earlier
 
