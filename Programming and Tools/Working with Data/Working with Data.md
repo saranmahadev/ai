@@ -1,0 +1,9 @@
+Data reaches you as numbers in a grid, or as a table with named columns. This section covers the two tools that hold them, and the habit of looking before you calculate.
+
+Topics in this section:
+
+* [[NumPy Arrays]]: whole grids of numbers in one go.
+* [[Broadcasting]]: how arrays of different shapes combine, and the silent mistake it allows.
+* [[Tables with pandas]]: loading, looking, filtering and grouping.
+* [[Joining Tables]]: combining two sources without losing or doubling rows.
+* [[Plots That Answer a Question]]: choosing the picture, and what an average hides.
