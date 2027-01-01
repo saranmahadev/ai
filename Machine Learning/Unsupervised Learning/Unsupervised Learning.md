@@ -5,6 +5,7 @@ Topics in this section:
 * [[k-Means Clustering]]: assign, move, repeat.
 * [[Choosing the Number of Clusters]]: the elbow and the silhouette.
 * [[Hierarchical Clustering]]: a merge tree cut at any height.
+* [[DBSCAN]]: crowds of any shape, and points that belong to none.
 * [[Gaussian Mixtures and EM]]: soft clusters with bell curves.
 * [[Dimensionality Reduction in Practice]]: keeping the components that matter.
 * [[Anomaly Detection]]: modelling normal to find the unusual.

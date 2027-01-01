@@ -7,3 +7,4 @@ Topics in this section:
 * [[Pruning and Overfitting]]: how big a tree should be.
 * [[Random Forests]]: many different trees voting.
 * [[Gradient Boosting]]: trees that fix each other's mistakes.
+* [[Stacking]]: learning which model to believe.

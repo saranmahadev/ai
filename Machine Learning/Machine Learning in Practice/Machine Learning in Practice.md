@@ -7,5 +7,9 @@ Topics in this section:
 * [[Pipelines and Leakage]]: how noise looks like signal.
 * [[Deployment and Monitoring]]: watching a model after it ships.
 * [[Time-Series Forecasting]]: predicting what comes next.
+* [[Exponential Smoothing]]: a running level that forgets the past gradually.
+* [[ARIMA]]: forecasting from past values, changes and surprises.
 * [[Capstone Classifier End to End]]: every lesson in one small project.
 * [[Active Learning]]: letting the model choose what to label.
+* [[Weak Supervision]]: many unreliable rules, weighed by how reliable each proves to be.
+* [[Semi-Supervised Learning]]: using unlabelled data, and when it backfires.
