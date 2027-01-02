@@ -1,7 +1,7 @@
 // The gate before a render: node scripts/check.mjs <topic>
 // 1. The scenes run without an error or a missing file.
 // 2. Every half second: no empty frame, no text outside the frame, no two pieces of text on top of each other.
-// 3. HyperFrames' own check (layout, motion, contrast), whose findings are printed for a person to judge.
+// 3. HyperFrames' own check (layout, motion, contrast): stillness and unreadable labels count, the rest is printed to judge.
 // It cannot tell whether a frame is beautiful or true: look at the stills and read the numbers as well.
 import { execFile } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
@@ -37,11 +37,16 @@ for (let t = 1; t < duration - 0.5; t += 0.5) {
 await film.close();
 for (const e of film.errors) say(e, 0);
 
+const own = await theirs;
+// Of their findings, two have always been right: a picture that stands still while the voice talks, and a label gone
+// before it can be read. Those stop the render; the rest are for judgement.
+for (const [, n, a, b] of own.matchAll(/dead_stretch: Nothing on screen changes for ([\d.]+) s \(([\d.]+).([\d.]+) s\)/g)) if (+n > 3.5) problems.set(`nothing moves for ${n}s`, [+a, +b]);
+for (const [, what, n, need] of own.matchAll(/line_unread: "(.*?)" .*? on screen ([\d.]+) s .*?under its ([\d.]+) s/g)) if (+n < +need * 0.95) problems.set(`"${what}" is gone after ${n}s`, [0, 0]);
+
 // Something caught in only one sample is passing through, usually on its way in.
 const report = [...problems].filter(([k, [a, b]]) => b > a || !/^text/.test(k)).map(([k, [a, b]]) => `  ${a.toFixed(1)}-${b.toFixed(1)}s  ${k}`);
 console.log(report.length ? `to fix:\n${report.join("\n")}` : `ok: ${lines.length} lines, ${duration}s, no empty frames, no clipped or overlapping text`);
 
-const own = await theirs;
 console.log(`\nHyperFrames (judge each one; container_overflow is usually something entering or leaving):\n${own.split("\n").filter((l) => /^\s*[⚠✗✖]|error\(s\)|errors,|pass WCAG/.test(l)).map((l) => l.slice(0, 220)).join("\n")}`);
 if (statSync(join(out, "mix.wav")).size < 1e6) { console.log("the sound is missing"); process.exit(1); }
 process.exit(report.length ? 1 : 0);

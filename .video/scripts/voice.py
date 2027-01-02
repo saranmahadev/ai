@@ -7,7 +7,7 @@ real time on a 4-core machine with AMX), and cached by text, voice and direction
 line. Every take is transcribed and compared with the script: the lines that drop a word or rush are recorded
 again together, slower, two takes each. The same transcription gives the word times the scenes are animated to.
 """
-import argparse, atexit, hashlib, json, pathlib, re, subprocess, sys, time
+import argparse, atexit, hashlib, json, pathlib, re, signal, subprocess, sys, time
 from difflib import SequenceMatcher
 import numpy as np
 import soundfile as sf
@@ -70,7 +70,10 @@ class Voice:
             kind = torch.bfloat16 if gpu or "amx_bf16" in flags or "avx512_bf16" in flags else torch.float32
             self.tts = Qwen3TTSModel.from_pretrained(str(ROOT / ".models/qwen-tts"), device_map="cuda:0" if gpu else "cpu", dtype=kind)
         torch.manual_seed(seed)
-        wavs, rate = self.tts.generate_custom_voice(text=[t for t, _ in jobs], language="English", speaker=speaker, instruct=[d for _, d in jobs])
+        # Now and then a line never stops talking and would hold its whole batch for minutes: cap it at a slow
+        # reading of the longest line (the model makes 12.5 steps a second). The transcript check then rejects it.
+        longest = int((max(len(t.split()) for t, _ in jobs) / 1.5 + 5) * 12.5)
+        wavs, rate = self.tts.generate_custom_voice(text=[t for t, _ in jobs], language="English", speaker=speaker, instruct=[d for _, d in jobs], max_new_tokens=longest)
         assert rate == RATE, rate
         return [trim(np.asarray(w, dtype=np.float32)) for w in wavs]
 
@@ -130,6 +133,7 @@ def log_time(topic):
     began = time.time()
     path = ROOT / "build" / topic / "times.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))  # an interrupted recording counts too
     atexit.register(lambda: path.open("a").write(json.dumps({"step": "voice", "at": int(began * 1000), "s": round(time.time() - began, 1), "ok": True}) + "\n"))
 
 

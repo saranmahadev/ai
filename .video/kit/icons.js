@@ -89,3 +89,13 @@ function robot(p, color = C.cocoa) {
   rect(p, -56, -72, 112, 84, 24, color); circle(p, -24, -30, 10, C.bg); circle(p, 24, -30, 10, C.bg);
   return rect(p, -76, 24, 152, 68, 22, color);
 }
+
+/** A layered network w by h, centred: network(p, [4, 5, 3], 600, 300). grow() draws it, pulse() sends activity through it. */
+function network(p, layers, w, h, { r = 17, line = B.edge, fill = C.cocoa } = {}) {
+  const at = (l, i) => [(l / (layers.length - 1) - 0.5) * w, layers[l] === 1 ? 0 : (i / (layers[l] - 1) - 0.5) * h * Math.min(1, layers[l] / Math.max(...layers) + 0.15)];
+  const edges = layers.slice(1).map((n, l) => Array.from({ length: layers[l] * n }, (_, k) => { const [x, y] = at(l, k % layers[l]), [u, v] = at(l + 1, Math.floor(k / layers[l])); return path(p, `M${x} ${y}L${u} ${v}`, line, 3, { opacity: 0.55 }); }));
+  const nodes = layers.map((n, l) => Array.from({ length: n }, (_, i) => circle(p, ...at(l, i), r, fill)));
+  return { nodes, edges, at,
+    grow(t, step = 0.16) { layers.forEach((_, l) => { pop(nodes[l], t + l * step, { d: 0.4, stagger: 0.03 }); if (l) { gsap.set(edges[l - 1], { opacity: 0 }); tl.to(edges[l - 1], { opacity: 0.55, duration: 0.35 }, t + l * step); } }); },
+    pulse(t, step = 0.22) { layers.forEach((_, l) => { tl.to(nodes[l], { fill: C.orange, duration: 0.14, stagger: 0.02 }, t + l * step); tl.to(nodes[l], { fill, duration: 0.5 }, t + l * step + 0.4); }); cue("tick", t, 0.6); } };
+}

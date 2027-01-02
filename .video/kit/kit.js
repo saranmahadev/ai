@@ -66,6 +66,17 @@ function drive(t, d, from, to, fn, ease = "power2.inOut") {
   const s = { v: from };
   tl.to(s, { v: to, duration: d, ease, onUpdate: () => fn(s.v) }, t);
 }
+/** Put a group at x, y, zoom and move it later: to = pose(g, 0, 0, 1); to(t, 300, 200, 1.5). Writes the transform
+    itself: GSAP's own origin handling shifts a group that is scaled and moved at once. The group must come from
+    group() and not be animated in any other way. */
+function pose(g, x, y, zoom = 1) {
+  let now = [x, y, zoom]; const set = (v) => g.setAttribute("transform", `translate(${v[0].toFixed(2)} ${v[1].toFixed(2)}) scale(${v[2].toFixed(4)})`); set(now);
+  return (t, ...next) => { const d = next[3] ?? 1.2, from = now, to = [next[0], next[1], next[2] ?? 1]; now = to; const s = { v: 0 }; tl.to(s, { v: 1, duration: d, ease: "power2.inOut", onUpdate: () => set(from.map((a, i) => a + (to[i] - a) * s.v)) }, t); };
+}
+/** A camera over a group: cam(t, x, y, zoom) brings that point of the drawing to the middle of the frame. */
+function camera(g) { const to = pose(g, 0, 0, 1); return (t, x, y, zoom, d = 1.4) => { to(t, 960 - x * zoom, 540 - y * zoom, zoom, d); cue("sweep", t); }; }
+/** Type a line of text letter by letter. */
+function type(e, str, t, d = str.length * 0.045) { e.textContent = ""; drive(t, d, 0, str.length, (v) => { e.textContent = str.slice(0, Math.round(v)); }, "none"); }
 /** Sounds: "tick" small contact, "note" something good appears, "sweep" a big move, "low" a refusal. */
 function cue(kind, t, gain = 1) { CUES.push({ kind, t: +t.toFixed(3), gain }); }
 
