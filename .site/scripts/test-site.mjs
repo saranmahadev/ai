@@ -86,7 +86,7 @@ try {
   check("a text result opens at its section", (await hash()).endsWith("?at=four-families-of-definition"), await hash());
 
   // cross-course prerequisite tag
-  await page.goto(`${base}#/fundamentals/a-model-is-a-function`);
+  await page.goto(`${base}#/deep-learning/the-artificial-neuron-and-activation-functions`);  // needs Dot Product, from Math
   await page.waitForSelector(".lesson .prose");
   const tags = await page.locator(".needs .xc").allInnerTexts();
   check("a prerequisite in another course names that course", tags.includes("Math"), tags.join(","));

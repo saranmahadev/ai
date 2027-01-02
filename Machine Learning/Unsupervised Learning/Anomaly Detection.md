@@ -55,7 +55,7 @@ fallback: Move the threshold and compare which points are flagged.
 
 ## Other methods
 
-* **Isolation forest** (Liu and others, 2008): anomalies need few random splits to isolate.
+* **Isolation forest** ([Liu and others, 2008](https://doi.org/10.1109/ICDM.2008.17)): anomalies need few random splits to isolate.
 * **Density and neighbours:** far from the nearest points.
 * **Reconstruction:** a model trained on normal data rebuilds the unusual badly.
 

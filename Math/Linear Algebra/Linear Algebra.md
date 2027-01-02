@@ -19,5 +19,7 @@ Read the topics in order:
 * [[Least Squares]]: the best fit when equations do not quite agree.
 * [[Eigenvalues and Eigenvectors]]: directions a transformation only stretches.
 * [[Positive Definite Matrices and Quadratic Forms]]: bowls, saddles and why they matter to training.
+* [[QR and Cholesky]]: two ways of taking a matrix apart that make solving easy.
 * [[SVD and PCA]]: breaking a matrix into its most important directions.
+* [[Fourier Transform]]: which waves a signal is made of.
 * [[Tensors and Shapes]]: grids with any number of dimensions.

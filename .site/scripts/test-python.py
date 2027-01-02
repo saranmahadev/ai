@@ -4,6 +4,12 @@
 Within one note, ```python blocks run in order in one shared namespace. A ```output block must equal what
 the python block just before it printed. Mark a block ```python no-run to skip it (long training runs,
 network access). Run from .site/: `npm run test:python`; pass note names to check only those.
+
+Notes are checked in parallel, one worker per core; set LESSON_CHECK_WORKERS to change that. If a
+worker is killed by the machine rather than by an error in a lesson (seen on shared CI runners),
+the notes it was holding are checked again in this process, one at a time, each named before it
+runs. So a transient kill costs time instead of failing the build, and a reproducible one is
+reported with the note that caused it.
 """
 import concurrent.futures, contextlib, io, os, pathlib, platform, re, sys, traceback
 
@@ -37,7 +43,7 @@ def check(path):
             try:
                 with contextlib.redirect_stdout(out):
                     exec(compile(body, f"{path.name}:{line}", "exec"), ns)
-            except Exception:
+            except BaseException:  # SystemExit too: a lesson must not be able to end the worker
                 failures.append(f"line {line}: raised\n{traceback.format_exc(limit=2)}")
                 break
             printed, ran = clean(out.getvalue()), ran + 1
@@ -53,13 +59,37 @@ def check(path):
     return ran, failures
 
 
+def in_workers(notes, done):
+    """Check the notes in parallel, adding to `done`. A worker that dies costs only its own note."""
+    workers = int(os.environ.get("LESSON_CHECK_WORKERS", "0")) or None
+    try:
+        # Not max_tasks_per_child: it switches the pool to "spawn", and re-importing numpy and
+        # scikit-learn in every fresh worker costs more than the memory it saves.
+        with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as pool:
+            futures = {pool.submit(check, p): p for p in notes}
+            for future in concurrent.futures.as_completed(futures):
+                done[futures[future]] = future.result()
+    except concurrent.futures.process.BrokenProcessPool as e:
+        # A worker was killed by the operating system, not by an error in a lesson: no Python
+        # traceback reaches us, and which note it was holding is unknown. Seen on shared CI
+        # machines. The caller retries what is missing, one note at a time, and names each.
+        print(f"warning: a worker process died ({e}); falling back for the unfinished notes", flush=True)
+
+
 def main(only):
     notes = [p for p in sorted(VAULT.rglob("*.md"))
              if not SKIP & set(p.relative_to(VAULT).parts) and p.name not in DOCS and (not only or p.stem in only)]
-    blocks, bad = 0, 0
-    with concurrent.futures.ProcessPoolExecutor() as pool:  # one worker per core; a note stays in one worker
-        results = list(pool.map(check, notes))
-    for p, (ran, failures) in zip(notes, results):
+    blocks, bad, done = 0, 0, {}
+    in_workers(notes, done)
+    missing = [p for p in notes if p not in done]
+    if missing:
+        print(f"warning: {len(missing)} of {len(notes)} notes did not finish; checking them one at a time", flush=True)
+        for p in missing:
+            print(f"  checking {p.relative_to(VAULT)}", flush=True)  # flushed, so a crash still names the note
+            done[p] = check(p)
+        print("warning: the parallel pass was incomplete, and the notes above were checked in this process.", flush=True)
+    for p in notes:
+        ran, failures = done[p]
         blocks += ran
         for f in failures:
             bad += 1

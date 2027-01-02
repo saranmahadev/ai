@@ -10,3 +10,5 @@ Topics in this section:
 * [[Robot Agents]]: models whose actions are movements, and a world with no undo.
 * [[Action-Space Design and Its Failure Modes]]: how the specific set of actions an agent is given shapes what it tends to get wrong.
 * [[Coding Agents]]: explore, edit, test and repeat on a real codebase.
+* [[Data Analysis Agents]]: questions in plain words, answers from a table.
+* [[Voice Agents]]: when silence is an answer and every second counts.

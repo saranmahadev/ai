@@ -40,6 +40,12 @@ A random rate code needs a long window, and many spikes, to be precise. A timing
 
 Both appear: firing rates track stimulus strength in many sensory neurons, while some auditory and visual processing depends on millisecond timing. Which code dominates where is still studied.
 
+## How much of this is settled
+
+Less than the neat division suggests. Both codes are present in real brains, and which one a particular circuit relies on is an **interpretation** of recordings, not something read off directly. An experimenter who averages over 100 ms will find rate codes; one who looks at millisecond precision will find timing. Neither measurement rules the other out.
+
+What is not in doubt is the constraint that started the argument: some decisions are made faster than a rate code could deliver. That is a fact about speed, and it leaves open how the brain actually does it.
+
 ## Practise
 
 <details><summary>Why is a rate code robust?</summary>

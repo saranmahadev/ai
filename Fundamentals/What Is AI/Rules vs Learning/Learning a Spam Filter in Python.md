@@ -72,7 +72,7 @@ pass 4: 0 mistakes
 learned  train 1.00   test 0.67
 ```
 
-Nobody said which words matter. After four passes the filter makes no mistakes on the training messages, and it does twice as well as the rule on unseen ones. This update method is the [[The Perceptron|perceptron]], one of the oldest learning algorithms.
+Nobody said which words matter. After four passes the filter makes no mistakes on the training messages, and it does twice as well as the rule on unseen ones. This update method is called the **perceptron**, one of the oldest learning algorithms, and the [[Machine Learning]] course returns to it.
 
 ## Why nudging works
 

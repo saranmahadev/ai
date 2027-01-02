@@ -4,6 +4,7 @@ Topics in this section:
 
 * [[Greedy and Beam Search Decoding]]: always taking the single most likely continuation, or tracking several at once.
 * [[Temperature and Nucleus (Top-p) Sampling]]: injecting controlled randomness instead of always taking the most likely token.
+* [[Min-p Sampling]]: a cut-off that moves with how sure the model is.
 * [[Repetition and Length Control]]: stopping a model from looping on itself, and controlling how long its output runs.
 * [[Constrained and Structured Generation]]: forcing output into a required shape, like valid JSON or a fixed grammar.
 * [[Self-Consistency and Best-of-N Sampling]]: generating several candidate answers and picking (or combining) the best one.

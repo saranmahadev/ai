@@ -5,6 +5,9 @@ Topics in this section:
 * [[Linear Regression in Practice]]: fitting a line and reading its residuals.
 * [[Logistic Regression as a Classifier]]: probabilities, thresholds and the two kinds of error.
 * [[Softmax Regression]]: one linear score for each of many classes.
+* [[Several Labels at Once]]: when more than one answer is right.
+* [[Predicting Counts]]: how many calls, goals or accidents to expect.
+* [[Quantile Regression]]: predicting the bad day, and not the average one.
 * [[Ridge and Lasso]]: penalties that shrink weights and select features.
 * [[The Perceptron]]: learning from mistakes.
 * [[Support Vector Machines]]: the widest street between two classes.

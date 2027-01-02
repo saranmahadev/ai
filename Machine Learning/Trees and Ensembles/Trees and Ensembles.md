@@ -8,3 +8,4 @@ Topics in this section:
 * [[Random Forests]]: many different trees voting.
 * [[Gradient Boosting]]: trees that fix each other's mistakes.
 * [[Stacking]]: learning which model to believe.
+* [[Tabular Foundation Models]]: a model that has already practised on millions of made-up tables.

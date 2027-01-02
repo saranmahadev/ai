@@ -12,6 +12,8 @@ The bracket is the **temporal-difference error**: the surprise. If things turn o
 
 It feels like cheating. We improve a guess using another guess, which may itself be wrong. This is called **bootstrapping**. It works because the later guess is a little better: it is one step closer to the truth, and it contains one real reward.
 
+![Learning from the next guess happens at once; waiting for the end means one lesson per journey.](_figures/bootstrap.svg)
+
 ## The same walk, two learners
 
 Five squares, two doors, as before. Each learner gets the same hundred walks. We repeat it with 100 different sets of walks and show the average error.

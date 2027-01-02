@@ -6,8 +6,12 @@ Topics in this section:
 * [[Choosing the Number of Clusters]]: the elbow and the silhouette.
 * [[Hierarchical Clustering]]: a merge tree cut at any height.
 * [[DBSCAN]]: crowds of any shape, and points that belong to none.
+* [[Spectral Clustering]]: groups of points that are connected, whatever their shape.
 * [[Gaussian Mixtures and EM]]: soft clusters with bell curves.
 * [[Dimensionality Reduction in Practice]]: keeping the components that matter.
+* [[Independent Component Analysis]]: unmixing voices that were recorded together.
+* [[Non-Negative Matrix Factorisation]]: building things only by adding parts.
+* [[Topic Models]]: finding out what ten thousand documents are about.
 * [[Anomaly Detection]]: modelling normal to find the unusual.
 * [[Recommendation and Matrix Factorisation]]: predicting what someone will like.
 * [[Association Rules]]: which items turn up together.

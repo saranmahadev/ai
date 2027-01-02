@@ -18,7 +18,7 @@ Take the simplest possible case: one house, size 1 (in hundreds of m²), price 2
 * Move against the slope, scaled by a small **learning rate** of 0.25: `w` = 0 − 0.25 × (−4) = **1**.
 * New loss: (1 − 2)² = **1**. One step cut it from 4 to 1.
 
-That is **gradient descent**. The slope comes from the derivative (see [[Derivatives]] and [[Optimization]]).
+That is **gradient descent**. The slope comes from the derivative, which the [[Math]] course covers.
 
 The learning rate matters. Too small and training crawls; too large and each step overshoots further than the last:
 

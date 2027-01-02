@@ -9,5 +9,7 @@ Topics in this section:
 * [[Regression Metrics]]: MAE, RMSE and R².
 * [[Cross-Validation]]: rotating the validation fold.
 * [[Hyperparameter Tuning]]: choosing settings within a budget.
+* [[Bayesian Optimisation]]: choosing the next experiment wisely when each one is expensive.
 * [[Comparing Models Honestly]]: telling a real difference from luck.
 * [[Conformal Prediction]]: sets of answers with a guaranteed hit rate.
+* [[Two Kinds of Uncertainty]]: what more data would cure, and what it never will.

@@ -11,7 +11,7 @@ This course covered networks that mostly did not win. Their **ideas** did better
 | **Boltzmann machines** | historical step in pretraining; studied in physics and probabilistic computing |
 | **Layer-wise pretraining** | replaced, but "pretrain, then fine-tune" became standard |
 | **Self-organising maps** | exploring and visualising high-dimensional data |
-| **Competitive learning** | codebooks that turn images and audio into tokens ([[Competitive Learning and Vector Quantization]], [[Tokenizing Beyond Text]]) |
+| **Competitive learning** | codebooks that turn images and audio into tokens ([[Competitive Learning and Vector Quantization]]; [[Transformers]] shows where they go) |
 | **Radial basis functions** | kernels in [[Kernel Methods]] and [[Gaussian Processes]] |
 | **Reservoir computing** | forecasting small dynamical systems; hardware where a physical system is the reservoir |
 | **Spiking networks** | low-power neuromorphic chips and event cameras, mainly in research and niche products |

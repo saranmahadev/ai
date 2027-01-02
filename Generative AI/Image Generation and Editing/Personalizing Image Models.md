@@ -12,7 +12,7 @@ You can describe your dog for a paragraph and still get a different dog. Words a
 | --- | --- | --- |
 | [Textual inversion](https://arxiv.org/abs/2208.01618) | one new word embedding; model frozen | a few kilobytes |
 | [DreamBooth](https://arxiv.org/abs/2208.12242) | the model's weights | a whole model |
-| DreamBooth with [[LoRA and QLoRA|LoRA]] | small add-on weight matrices | a few megabytes |
+| DreamBooth with **LoRA**, a small low-rank correction | small add-on weight matrices | a few megabytes |
 
 ## A new word, model frozen
 

@@ -6,6 +6,8 @@ Where information sits in a long prompt can change whether the model uses it.
 
 [Liu and others (2023)](https://arxiv.org/abs/2307.03172) gave models several documents, one containing the answer, and moved it around. Accuracy was often highest with it at the **start or end** and lowest in the **middle**. In one setting, GPT-3.5-Turbo with the answer in the middle did **worse than with no documents at all** (56.1% closed-book).
 
+![Accuracy against the answer's position: high at both ends, lowest in the middle.](_figures/middle.svg)
+
 Those are 2023 models. Newer ones have improved, but the size of the effect varies by model and task, so measure yours.
 
 ## Why this matters in practice

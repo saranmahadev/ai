@@ -64,7 +64,7 @@ for lam in (0.0, 0.1, 10.0):
 
 ## Practicalities
 
-Scale features first, or the penalty falls unevenly. Usually leave the intercept out. Choose λ on held-out data. L2 is **ridge** (and weight decay); L1 is the **lasso** (Tibshirani, 1996).
+Scale features first, or the penalty falls unevenly. Usually leave the intercept out. Choose λ on held-out data. L2 is **ridge** (and weight decay); L1 is the **lasso** ([Tibshirani, 1996](https://doi.org/10.1111/j.2517-6161.1996.tb02080.x)).
 
 ## Practise
 

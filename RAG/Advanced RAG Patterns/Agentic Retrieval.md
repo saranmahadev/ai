@@ -4,7 +4,7 @@ In **agentic** retrieval the model controls the search: it chooses a source, wri
 
 ## What changes
 
-A pipeline runs the same steps for every question. An agent chooses: which source, what query, whether to search again, when to stop. It is [[From a Single Call to a Loop]] applied to looking things up.
+A pipeline runs the same steps for every question. An agent chooses: which source, what query, whether to search again, when to stop. It is a single call turned into a loop, applied to looking things up, which is where the [[Agents]] course begins.
 
 ## A loop with several tools
 

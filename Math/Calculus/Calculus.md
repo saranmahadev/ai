@@ -17,5 +17,6 @@ Read the topics in order:
 * [[Matrix Calculus for Machine Learning]]: gradients of vector and matrix expressions.
 * [[Integrals]]: accumulation and area.
 * [[Taylor Approximation]]: simple functions that mimic complicated ones.
+* [[Differential Equations]]: rules for how things change, and how to follow them.
 * [[Computational Graphs]]: a calculation drawn as a graph.
 * [[Automatic Differentiation]]: how software computes derivatives exactly.

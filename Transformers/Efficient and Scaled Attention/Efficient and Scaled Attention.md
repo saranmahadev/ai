@@ -13,3 +13,4 @@ Topics in this section:
 * [[Speculative Decoding]]: a small model drafts, the large one checks, with the same output distribution.
 * [[Multi-Token Prediction]]: training a model to look several words ahead.
 * [[Batching and Serving Engines]]: how many requests share one model efficiently.
+* [[Separating Prefill from Decoding]]: two jobs with opposite needs, sharing one machine.

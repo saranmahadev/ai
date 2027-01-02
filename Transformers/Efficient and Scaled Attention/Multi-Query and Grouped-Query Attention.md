@@ -51,6 +51,12 @@ print(keys.shape, "→", repeated.shape)
 
 Grouped-query attention keeps quality close to multi-head at much less memory ([Ainslie and others, 2023](https://arxiv.org/abs/2305.13245)); multi-query was proposed by [Shazeer (2019)](https://arxiv.org/abs/1911.02150).
 
+## What it costs
+
+Sharing is not free. Each key–value head now serves several query heads, so the heads in a group can no longer look for different things in different ways: they must agree on what to store. With one shared head, multi-query, the loss in quality is measurable and training can become less stable. Grouped-query with 4 or 8 groups is the usual compromise because it recovers most of that quality while keeping most of the memory saving.
+
+The choice is also **baked into the weights**. You cannot switch a trained multi-head model to grouped-query for free; the key and value projections have to be merged and the model given further training to recover. Decide before the long training run, not after.
+
 ## Practise
 
 <details><summary>Which gets smaller, the arithmetic or the memory traffic?</summary>
