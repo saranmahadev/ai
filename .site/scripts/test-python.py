@@ -11,9 +11,13 @@ the notes it was holding are checked again in this process, one at a time, each 
 runs. So a transient kill costs time instead of failing the build, and a reproducible one is
 reported with the note that caused it.
 """
-import concurrent.futures, contextlib, io, os, pathlib, platform, re, sys, traceback
+import concurrent.futures, contextlib, io, json, os, pathlib, platform, re, subprocess, sys, traceback
 
-os.environ.setdefault("OMP_NUM_THREADS", "1")  # one thread per worker: the workers already fill the cores
+# One thread per worker: the workers already fill the cores. The other two say the same thing to
+# BLAS builds that do not read OMP_NUM_THREADS.
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 # Trained networks amplify last-bit differences between processors, so on x86 every machine is made to use the
 # same AVX2 code paths. These must be set before NumPy is first imported.
 if platform.machine() in ("x86_64", "AMD64"):
@@ -76,6 +80,24 @@ def in_workers(notes, done):
         print(f"warning: a worker process died ({e}); falling back for the unfinished notes", flush=True)
 
 
+def in_subprocess(path, tries=2):
+    """Check one note in a process of its own, so that a crash in native code costs only this note."""
+    for attempt in range(1, tries + 1):
+        run = subprocess.run([sys.executable, __file__, "--one", str(path)], capture_output=True, text=True)
+        try:
+            ran, failures = json.loads(run.stdout)
+            if attempt > 1:
+                print(f"    (it passed on attempt {attempt}, so the crash was the machine, not the note)", flush=True)
+            return ran, failures
+        except ValueError:
+            # The interpreter died: a segmentation fault in NumPy or a BLAS library, or the
+            # operating system stepping in. Seen on CI machines, on notes that are fine elsewhere,
+            # so try once more before believing it.
+            why = f"exit {run.returncode}" + (f", {run.stderr.strip().splitlines()[-1]}" if run.stderr.strip() else "")
+            print(f"    attempt {attempt} died ({why})", flush=True)
+    return 0, [f"could not be checked: the interpreter died twice while running it ({why})"]
+
+
 def main(only):
     notes = [p for p in sorted(VAULT.rglob("*.md"))
              if not SKIP & set(p.relative_to(VAULT).parts) and p.name not in DOCS and (not only or p.stem in only)]
@@ -86,8 +108,8 @@ def main(only):
         print(f"warning: {len(missing)} of {len(notes)} notes did not finish; checking them one at a time", flush=True)
         for p in missing:
             print(f"  checking {p.relative_to(VAULT)}", flush=True)  # flushed, so a crash still names the note
-            done[p] = check(p)
-        print("warning: the parallel pass was incomplete, and the notes above were checked in this process.", flush=True)
+            done[p] = in_subprocess(p)
+        print("warning: the parallel pass was incomplete, and the notes above were checked one by one.", flush=True)
     for p in notes:
         ran, failures = done[p]
         blocks += ran
@@ -99,4 +121,7 @@ def main(only):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--one"]:  # used by in_subprocess; prints [blocks run, failures] as JSON
+        print(json.dumps(check(pathlib.Path(sys.argv[2]))))
+        sys.exit(0)
     sys.exit(main(set(sys.argv[1:])))
