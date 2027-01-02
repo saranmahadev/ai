@@ -27,6 +27,8 @@ const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM 
 const errors = [], results = [];
 const check = (name, ok, detail = "") => { results.push(ok); console.log(`${ok ? "ok  " : "FAIL"} ${name}${detail ? " · " + detail : ""}`); };
 const LESSON = "#/math/derivatives";
+const content = JSON.parse(readFileSync(join(SITE, "content.json"), "utf8"));
+const chapterSize = content.courses.find((c) => c.id === "math").chapters.find((ch) => ch.title === "Calculus").lessons.length; // grows as lessons are added
 
 async function open(width, height, hash = LESSON, extra = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce", colorScheme: "light", permissions: ["clipboard-read", "clipboard-write"], ...extra });
@@ -51,7 +53,7 @@ try {
   const cols = await page.evaluate(() => ["lesson-side", "lesson-main", "lesson-toc"].map((c) => Math.round(document.querySelector("." + c).getBoundingClientRect().left)));
   check("three columns: chapter, article, on this page", cols[0] < cols[1] && cols[1] < cols[2], cols.join(" < "));
   check("the chapter list marks the current lesson", (await page.locator(".lesson-side a[aria-current]").innerText()).trim() === "Derivatives");
-  check("the eyebrow places the lesson in its chapter", /^Topic 4 of 17 · \d+ min read$/.test((await page.locator(".lesson-head .eyebrow").innerText()).trim()), await page.locator(".lesson-head .eyebrow").innerText());
+  check("the eyebrow places the lesson in its chapter", new RegExp(`^Topic 4 of ${chapterSize} · \\d+ min read$`).test((await page.locator(".lesson-head .eyebrow").innerText()).trim()), await page.locator(".lesson-head .eyebrow").innerText());
   check("prerequisites are a row of links", (await page.locator(".needs .chip").count()) === 3);
   check("previous and next lessons are offered", (await page.locator(".step.prev b").innerText()).trim() === "Continuity" && (await page.locator(".step.next b").innerText()).trim() === "Derivative Rules");
   await shot(page, "reader-top");
@@ -110,7 +112,7 @@ try {
   check("a lesson starts unread", (await page.locator("[data-mark-read]").innerText()).trim() === "Mark as read");
   await page.click("[data-mark-read]");
   let read = await page.evaluate(() => JSON.parse(localStorage.getItem("ai-base-read") || "[]"));
-  check("Mark as read records the lesson", read.includes("math/derivatives") && (await page.locator("[data-mark-read]").innerText()).trim() === "Mark as unread" && (await page.locator(".side-count").innerText()).trim() === "1 of 17 read");
+  check("Mark as read records the lesson", read.includes("math/derivatives") && (await page.locator("[data-mark-read]").innerText()).trim() === "Mark as unread" && (await page.locator(".side-count").innerText()).trim() === `1 of ${chapterSize} read`);
   await page.click("[data-mark-read]");
   read = await page.evaluate(() => JSON.parse(localStorage.getItem("ai-base-read") || "[]"));
   check("Mark as unread clears it", !read.includes("math/derivatives"));
