@@ -16,11 +16,6 @@ title: Add terms one at a time
 fallback: Add terms of a Taylor polynomial and watch it hug the true curve over a wider range.
 ```
 
-**Try this**
-
-1. Add terms of the sine series one at a time.
-2. Move far from the centre. Does more always help nearby first?
-
 ## eˣ near 0
 
 All derivatives of eˣ are 1 at 0, so eˣ = 1 + x + x²/2 + x³/6 + …

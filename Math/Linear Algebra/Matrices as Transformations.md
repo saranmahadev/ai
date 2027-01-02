@@ -52,12 +52,6 @@ title: Warp the grid with a matrix
 fallback: Sliders for the four numbers of a 2 by 2 matrix draw the original and the transformed grid; presets give stretch, rotation, shear and flip.
 ```
 
-**Try this**
-
-1. Change only the first column and watch where (1, 0) lands.
-2. Make the columns point along one line.
-3. Find a matrix that changes shape but not area.
-
 ## Between different dimensions
 
 A 3 × 2 matrix takes 2 numbers and gives 3; a 2 × 3 one does the reverse and must lose something. A **layer** of a neural network is such a matrix, followed by a shift and a non-linear function.

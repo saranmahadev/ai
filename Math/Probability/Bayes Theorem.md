@@ -24,13 +24,6 @@ title: 1,000 people, one test
 fallback: Change the prior, sensitivity and false positive rate and see how many positive results are real.
 ```
 
-**Try this**
-
-1. Raise the prior from 1% to 30% without touching the test.
-2. Lower the false positive rate to 1% and compare with raising sensitivity to 100%.
-
-**What you should notice**
-
 For a rare condition, false positives matter far more than sensitivity.
 
 ## Updating again and again

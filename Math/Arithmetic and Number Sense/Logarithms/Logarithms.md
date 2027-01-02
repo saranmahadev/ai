@@ -60,14 +60,7 @@ title: Logarithm and exponent as mirrors
 fallback: A slider picks a number; the bench shows how many doublings reach it, the matching logarithm in several bases, and a plot on a linear and a logarithmic axis.
 ```
 
-**Try this**
-
-1. Move to 8, 16 and 1,024, and read the number of doublings.
-2. Switch the base between 2, 10 and e. By what factor do the answers differ?
-3. Turn on the logarithmic axis. What happens to the curve?
-4. Try a number below 1.
-
-**What you should notice:** equal *ratios* become equal *steps*. On a log axis exponential growth is a straight line, which is why training losses and model sizes are often plotted that way.
+Equal *ratios* become equal *steps*. On a log axis exponential growth is a straight line, which is why training losses and model sizes are often plotted that way.
 
 ## In AI
 

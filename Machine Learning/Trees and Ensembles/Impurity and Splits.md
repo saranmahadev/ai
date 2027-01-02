@@ -75,8 +75,6 @@ They usually choose the same splits; Gini avoids a logarithm. Measures based on 
 
 Features with many distinct values, such as IDs, offer many cuts and can win by chance.
 
-
-
 ## Seeing the bias
 
 Features that are pure noise, shuffled at random against the same ten labels:

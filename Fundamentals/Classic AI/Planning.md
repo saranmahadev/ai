@@ -32,20 +32,13 @@ Notice the order matters: A can only move once B has left it, and B can only mov
 
 ## Bench
 
+A state's legal moves depend on its preconditions, and the planner finds the shortest sequence by exploring arrangements, exactly as the maze searches explored squares.
+
 ```bench
 id: blocks-world
 title: Planning: a sequence of moves to a goal
 fallback: Four blocks on a table. You can make legal moves yourself, or press Plan from here to search for the shortest sequence to the goal tower and step through it. Counters show moves made and the number of states the planner examined.
 ```
-
-**Try this**
-
-1. Try to solve it yourself. Notice which moves the buttons offer, and which are missing (why?).
-2. Press **Plan from here**. How many moves is the shortest plan, and how many states did the planner examine?
-3. Make a poor move, such as putting D back on A, and plan again. How does the shortest plan change?
-4. Compare your solution's length with the planner's.
-
-**What you should notice:** a state's legal moves depend on preconditions, and the planner finds the shortest plan by exploring arrangements, exactly like the maze searches but with arrangements as states.
 
 ## Why the first idea fails
 

@@ -95,14 +95,7 @@ title: Searching for a path
 fallback: A grid maze with a start and a goal. Breadth-first or depth-first search spreads across it step by step, and you can draw walls to change the problem. Counters show cells explored, frontier size and path length.
 ```
 
-**Try this**
-
-1. Choose **Wall with a gap** and step through BFS. Describe the shape of the explored region.
-2. Switch to DFS on the same maze. How does the region differ, and how long is the path it finds?
-3. Draw a wall that completely blocks the goal. What does each algorithm do?
-4. Try **Zig-zag walls**. Which algorithm's path length is closest to the shortest?
-
-**What you should notice:** BFS spreads evenly like a ripple. DFS dives. The one that explores less is not the one that finds the best answer.
+BFS spreads evenly like a ripple. DFS dives. The one that explores less is not the one that finds the best answer.
 
 ## The real problem: too many possibilities
 

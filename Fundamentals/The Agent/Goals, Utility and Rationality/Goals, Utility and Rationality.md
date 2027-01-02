@@ -74,14 +74,6 @@ fallback: Three routes are scored from sliders for how much the agent cares abou
 
 The bench tells the same story as a commute, with a highway, back roads and a train in place of the robot's three routes, and the same numbers.
 
-**Try this**
-
-1. Press **In a hurry**, **On a budget** and **Hates surprises**. Which route wins each time?
-2. Set time to 5 and cost to 0, and slide risk from 0 to 10. When does the winner change?
-3. Find priorities where the three routes score nearly the same. What does that say about the choice?
-
-**What you should notice:** the decision is made jointly by what the agent can do and what it values.
-
 ## Going further
 
 An average can hide what matters most. [[Expected Utility and Risk]] shows when the route with the best average is the wrong one, and what information is worth. [[When Goals Go Wrong]] shows what happens when the number being maximised is not quite what you meant.

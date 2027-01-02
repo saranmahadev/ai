@@ -83,13 +83,7 @@ title: Which features separate apples from oranges?
 fallback: A scatter plot of 90 fruits on any two of four features (redness, bumpiness, weight, seeds). A simple classifier reports how many fruits land on the correct side of the dividing line.
 ```
 
-**Try this**
-
-1. Start with **weight** against **seeds**. Do the two colours overlap?
-2. Switch to **redness** against **bumpiness**. What changed?
-3. Find a pair that gets above 95%, and one that gets below 65%.
-
-**What you should notice:** with weight and seeds only about 63% of fruits come out right, while redness with bumpiness reaches about 98%. The method and the fruit are the same. Only the features changed.
+With weight and seeds only about 63% of fruits come out right, while redness with bumpiness reaches about 98%. The method and the fruit are the same. Only the features changed.
 
 Choosing and building features by hand is **feature engineering**. It still matters greatly for tables of data. For images, sound and text, [[Deep Learning]] largely learns the features itself from the raw numbers.
 

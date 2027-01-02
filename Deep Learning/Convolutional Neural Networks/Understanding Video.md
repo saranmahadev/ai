@@ -56,7 +56,7 @@ Other ways lead to the same place:
 
 On many collections of short clips, the first row does surprisingly well. Swimming happens in a pool, and football on grass. The **background** gives it away, and the movement is never needed.
 
-So a good score doesn't show that your network understands movement. Try this: play the test clips **in a random order of frames**. If the score doesn't fall, it was looking at the scenery. And if your task is about movement, such as "pretending to open a bottle", choose data in which every action happens in the same kinds of place.
+So a good score doesn't show that your network understands movement. The check is to play the test clips **in a random order of frames**: if the score doesn't fall, it was looking at the scenery. And if your task is about movement, such as "pretending to open a bottle", choose data in which every action happens in the same kinds of place.
 
 ## It's a matter of size
 

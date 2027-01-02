@@ -27,13 +27,7 @@ title: Shift, stretch, flip
 fallback: A base curve with sliders for the stretch a, the horizontal shift h and the vertical shift k, showing a·f(x − h) + k.
 ```
 
-**Try this**
-
-1. Move h alone, and check which way a positive h goes.
-2. Make a negative.
-3. Switch the base curve and confirm the same three sliders behave the same way.
-
-**What you should notice:** the moves do not depend on the shape. Learn them once.
+The moves do not depend on the shape. Learn them once.
 
 ## Why models care
 

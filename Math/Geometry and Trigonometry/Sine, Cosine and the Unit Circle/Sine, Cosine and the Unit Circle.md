@@ -21,13 +21,7 @@ title: Trace the unit circle
 fallback: A slider sets an angle; the bench shows the point on the unit circle with its cosine and sine, and draws the two waves as the angle grows.
 ```
 
-**Try this**
-
-1. Find every angle where the sine is 0.5.
-2. Find where sine and cosine are equal.
-3. Go past 180°. Which of the two changes sign first?
-
-**What you should notice:** the cosine wave is the sine wave started a quarter turn early.
+The cosine wave is the sine wave started a quarter turn early.
 
 ## The shadow of a turning point
 

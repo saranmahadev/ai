@@ -21,11 +21,6 @@ title: Growth-rate race
 fallback: A slider sets the input size and the bench plots and tabulates log n, n, n log n, n squared and 2 to the n.
 ```
 
-**Try this**
-
-1. Slide n from 1 to 20. Which curves cross, and where?
-2. Switch on the logarithmic axis. What shape does 2ⁿ take?
-
 ## Why constants are dropped
 
 We care what happens as inputs grow. Whether a step takes 1 or 5 microseconds changes the time by a fixed factor. Whether the number of steps grows as n or n² changes whether the job finishes at all.

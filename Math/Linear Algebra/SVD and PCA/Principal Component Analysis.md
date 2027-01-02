@@ -46,12 +46,7 @@ title: Principal axes of a point cloud
 fallback: Sliders set the spread and tilt of a cloud of points and the bench draws its principal axes and the projection onto the first.
 ```
 
-**Try this**
-
-1. Make the two spreads equal. What happens to the first axis?
-2. Turn on projection and compare a long thin cloud with a round one.
-
-**What you should notice:** when the spreads are equal there is no preferred direction, and the "first component" is arbitrary.
+When the spreads are equal there is no preferred direction, and the "first component" is arbitrary.
 
 ## Scale matters
 

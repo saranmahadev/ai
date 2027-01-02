@@ -70,9 +70,9 @@ hidden units 16   train 0.993   test 0.980
 
 A single straight boundary cannot separate this pattern. Two hidden units do hardly better here: from this starting point, training settles on a poor solution, although two units could in principle do more. With 16 units there are enough bends, and the model generalises to the test points.
 
-## Things to try
+## Why the weights start random
 
-Change the rate, the width and the seed. Set all weights to zero at the start and see that nothing learns properly: identical units receive identical gradients.
+If every weight starts at zero, nothing learns properly. Identical units receive identical gradients, so they stay identical, and sixteen of them do the work of one.
 
 ## What a framework adds
 

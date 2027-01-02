@@ -78,20 +78,13 @@ Without it the model has one line to draw through two different patterns. Given 
 
 ## Bench
 
+Balancing the data is not enough when the groups genuinely differ.
+
 ```bench
 id: skewed-data
 title: Whose data shaped the model?
 fallback: Two groups of readings whose true cut-offs differ. A model picks one cut-off from training data, and sliders change how much of the data comes from group B and whether the world shifts after training. A toggle gives the model the group as extra context.
 ```
-
-**Try this**
-
-1. Start with group B at 10% of the training data. Which group does the model serve better?
-2. Raise group B's share to 50%. Who gains, and who loses?
-3. Turn on **Tell the model which group each example comes from**. What happens to both groups at 10% share?
-4. Slide **the world changes after training** up. Which group's accuracy falls, and why?
-
-**What you should notice:** balancing the data is not enough when the groups genuinely differ. The model needs the information that separates them, and it needs to be checked after the world moves.
 
 ## Habits that help
 

@@ -57,11 +57,6 @@ title: Bernoulli, binomial and Poisson
 fallback: Change the parameters and see how the bars of each distribution move.
 ```
 
-**Try this**
-
-1. Set the binomial's p to 0.5, then 0.05, and watch the shape lose its symmetry.
-2. Compare a binomial with large n and small p with a Poisson of λ = np.
-
 ## Which one do I have
 
 One yes/no event is Bernoulli. Count successes in a **fixed** number of tries: binomial. Count events in a stretch of time or space with no fixed number of tries: Poisson.

@@ -76,20 +76,13 @@ More data helps too. With only 20 examples and *k = 1*, the test accuracy is abo
 
 ## Bench
 
+Training accuracy alone says little. The number that matters is the accuracy on unseen data.
+
 ```bench
 id: memoriser-vs-rule
 title: Memorising vs learning the pattern
 fallback: Noisy points around a diagonal boundary, with a nearest-neighbour model whose smoothing you control. The page shows accuracy on the training examples and on new examples, and the model's decision regions.
 ```
-
-**Try this**
-
-1. Set *k* to 1 with all 120 examples. What are the training and new-data accuracies? Look at the decision regions: do they follow the diagonal?
-2. Raise *k* to 5, then 15. What happens to the gap between the two accuracies?
-3. Push *k* to 31. Does new-data accuracy keep improving?
-4. Cut the training examples to 20 and repeat. How does having less data change the story?
-
-**What you should notice:** high training accuracy alone means little. The number that matters is accuracy on unseen data, and it peaks when the model is complicated enough to catch the pattern but not so flexible that it copies the noise.
 
 ## Why k = 1 is perfect on training data
 

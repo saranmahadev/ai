@@ -33,13 +33,7 @@ title: Distances in many dimensions
 fallback: A slider sets the number of dimensions; a histogram of distances between random points shows how narrow the spread becomes as dimensions grow.
 ```
 
-**Try this**
-
-1. Set 2 dimensions and note how wide the histogram is.
-2. Go to 10, 100 and 500.
-3. Compare the spread with the average at each setting.
-
-**What you should notice:** the average grows, but the spread stays about the same size, so relative to the distances themselves it shrinks.
+The average grows, but the spread stays about the same size, so relative to the distances themselves it shrinks.
 
 ```python
 import random
