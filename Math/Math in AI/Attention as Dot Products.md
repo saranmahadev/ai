@@ -82,11 +82,6 @@ title: A query attends to five keys
 fallback: Turn and lengthen a query and watch its attention weights over five keys.
 ```
 
-**Try this**
-
-1. Rotate the query.
-2. Lengthen it and watch attention sharpen.
-
 ## Cost
 
 n items make n² scores. Doubling the text quadruples that work.

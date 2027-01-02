@@ -4,17 +4,13 @@ An **eigenvector** of a matrix is a direction it only stretches: Av = λv. The f
 
 ## Find them
 
+A matrix turns most directions. The ones it leaves pointing where they were are its eigenvectors.
+
 ```bench
 id: eigen-finder
 title: Find the directions that only stretch
 fallback: Turn a test arrow and watch its image under a matrix; where the two line up, you have found an eigenvector.
 ```
-
-**Try this**
-
-1. Turn the arrow until input and output line up. Read the stretch.
-2. Find the second such direction.
-3. Try a rotation matrix. Can you find one?
 
 ## What is special about these directions
 

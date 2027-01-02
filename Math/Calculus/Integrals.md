@@ -12,11 +12,6 @@ title: Add up the area
 fallback: Increase the number of rectangles under a curve and watch their total approach the true area.
 ```
 
-**Try this**
-
-1. Start with 2 rectangles and double the number repeatedly.
-2. Compare the left, right and middle choices.
-
 ```python
 f = lambda x: x * x
 def midpoint(f, a, b, n):

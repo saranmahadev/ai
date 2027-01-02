@@ -20,12 +20,6 @@ title: Follow the gradient on a contour map
 fallback: Move a point on a contour map and see the gradient arrow, its length and the direction of steepest descent.
 ```
 
-**Try this**
-
-1. Compare the arrow's direction with the contour line under it.
-2. Find where the arrow has length zero.
-3. Find where the slope is steepest.
-
 ## Descending
 
 ```python

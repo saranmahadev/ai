@@ -45,11 +45,6 @@ title: The line with the smallest squared error
 fallback: A slider tilts a line away from the best slope and the bench shows the squares on the residuals and their total.
 ```
 
-**Try this**
-
-1. Set the tilt to zero and note the total.
-2. Tilt either way. Does the total ever fall below it?
-
 ## Use a stable solver
 
 Forming AᵀA squares the condition number. Libraries solve least squares by other factorisations.

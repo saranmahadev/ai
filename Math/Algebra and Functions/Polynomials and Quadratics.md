@@ -43,12 +43,6 @@ title: Parabolas and their roots
 fallback: Sliders for a, b and c draw a parabola and mark its tip, its roots and the discriminant.
 ```
 
-**Try this**
-
-1. Slide c until the two roots merge into one, then disappear.
-2. Make a negative. What is the tip now?
-3. Change b alone and watch the path the tip takes.
-
 ## Why parabolas are everywhere
 
 Zoom in on the bottom of almost any smooth valley and it looks like a parabola. So what you learn about quadratics, where the lowest point is and how sharply it curves, applies approximately to losses far more complicated.

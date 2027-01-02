@@ -71,14 +71,7 @@ title: The 99% accurate system that catches nothing
 fallback: Ten thousand cases with an adjustable share of real ones. Three detectors (lazy, careful, jumpy) are compared on accuracy, recall and precision, with bars for the chosen detector.
 ```
 
-**Try this**
-
-1. Start at 1% real cases. Which detector has the highest accuracy? Which has the highest recall?
-2. Slide the share of real cases up towards 50%. When does the lazy detector stop looking good?
-3. Watch the careful detector's precision as the real cases get rarer. Why does it fall?
-4. Choose the jumpy detector. In what situation would you still prefer it?
-
-**What you should notice:** accuracy rewards the majority. Whenever one outcome is rare, you must look at recall and precision as well, and decide which mistake costs more.
+Accuracy rewards the majority. Whenever one outcome is rare, you must look at recall and precision as well, and decide which mistake costs more.
 
 ## Going further
 

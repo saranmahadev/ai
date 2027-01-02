@@ -81,14 +81,7 @@ title: A guess that saves work: BFS, A* and greedy
 fallback: A grid with rocks. A table compares breadth-first search, A* and greedy search on the same grid (cells explored and path length), and you can animate any one of them and draw walls.
 ```
 
-**Try this**
-
-1. With **Scattered rocks**, read the table. Which algorithm explores the fewest cells? Which gives the shortest path?
-2. Animate greedy and watch where it rushes. Then animate A* on the same grid.
-3. Switch to **Open field**. How big is the gap between BFS and A* when nothing is in the way?
-4. Draw a wall right across the middle with one far-away gap. What does the guess do to help, or to mislead, greedy?
-
-**What you should notice:** A* explores a narrow beam towards the goal. Greedy explores even less but can lose the shortest path. BFS explores everything nearby.
+A* explores a narrow beam towards the goal. Greedy explores even less but can lose the shortest path. BFS explores everything nearby.
 
 ## Reading the score
 

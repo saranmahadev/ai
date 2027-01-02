@@ -16,11 +16,6 @@ title: Averages turn into bell curves
 fallback: Choose a source distribution and the sample size and watch the distribution of averages become a bell.
 ```
 
-**Try this**
-
-1. Pick the most lopsided source with n = 1, then 5, then 30.
-2. Watch the width as n goes from 4 to 16.
-
 ## Check it
 
 Exponential draws are very skewed. Compare the chance that a standardised mean exceeds 1.96 with the normal value of 0.025.

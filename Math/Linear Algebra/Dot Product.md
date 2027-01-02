@@ -43,13 +43,7 @@ title: Dot product playground
 fallback: Two vectors can be dragged or set with sliders; the bench shows their dot product, the angle between them and the shadow of one on the other.
 ```
 
-**Try this**
-
-1. Press "Perpendicular". What is the dot product?
-2. Keep the angle fixed and lengthen one vector.
-3. Find two long vectors with a smaller dot product than two short ones.
-
-**What you should notice:** the number mixes length and angle. To compare angle alone, use [[Cosine Similarity]].
+The number mixes length and angle. To compare angle alone, use [[Cosine Similarity]].
 
 ## A neuron
 

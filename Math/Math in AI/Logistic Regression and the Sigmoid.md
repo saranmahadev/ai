@@ -69,11 +69,6 @@ title: Draw the decision boundary
 fallback: Move the boundary and sharpness of a sigmoid classifier and watch accuracy and log loss.
 ```
 
-**Try this**
-
-1. Place the boundary between the groups by hand.
-2. Make the curve very steep with the boundary in the wrong place.
-
 ## Limits
 
 A linear boundary cannot separate XOR-like patterns ([[A Neural Network from Scratch]] can). And if the classes separate perfectly, the best weights run off to infinity, which regularisation prevents.
