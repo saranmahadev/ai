@@ -3,7 +3,10 @@
 
 Within one note, ```python blocks run in order in one shared namespace. A ```output block must equal what
 the python block just before it printed. Mark a block ```python no-run to skip it (long training runs,
-network access). Run from .site/: `npm run test:python`; pass note names to check only those.
+network access). Run from .site/: `npm run test:python`; pass note names to check only those, or
+`--since <commit>` to check only the notes that changed after it. A note's code is self-contained,
+so a note that has not changed since a run that passed does not need running again; `--since` falls
+back to checking everything when the packages, this script or the deploy workflow changed too.
 
 Notes are checked in parallel, one worker per core; set LESSON_CHECK_WORKERS to change that. If a
 worker is killed by the machine rather than by an error in a lesson (seen on shared CI runners),
@@ -25,6 +28,8 @@ if platform.machine() in ("x86_64", "AMD64"):
     os.environ["NPY_DISABLE_CPU_FEATURES"] = "X86_V4 AVX512_ICL AVX512_SPR"
 
 VAULT = pathlib.Path(__file__).resolve().parents[2]
+# Changing any of these can change what a lesson prints, so they mean: check every note again.
+HARNESS = {".site/scripts/test-python.py", ".site/requirements-notes.txt", ".github/workflows/deploy-site.yml"}
 SKIP = {".git", ".obsidian", ".agents", ".github", ".site", "node_modules"}
 DOCS = {"AGENTS.md", "CLAUDE.md", "README.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "REVISION.md"}
 FENCE = re.compile(r"^```([^\n`]*)\n(.*?)^```[ \t]*$", re.M | re.S)
@@ -61,6 +66,27 @@ def check(path):
                 failures.append(f"line {line}: the lesson says\n{clean(body)}\n-- but the code prints\n{printed}")
             printed = None
     return ran, failures
+
+
+def changed_since(ref):
+    """Paths of the notes that changed after `ref`, or None meaning every note."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(VAULT), *args], capture_output=True, text=True)
+
+    if not ref:
+        return None
+    if git("cat-file", "-e", f"{ref}^{{commit}}").returncode:
+        print(f"checking every note: this checkout does not have commit {ref}", flush=True)
+        return None
+    diff = git("diff", "--name-only", "--diff-filter=d", ref, "HEAD")
+    if diff.returncode:
+        print(f"checking every note: git could not compare with {ref}", flush=True)
+        return None
+    files = set(diff.stdout.split("\n")) - {""}
+    if HARNESS & files:
+        print(f"checking every note: {', '.join(sorted(HARNESS & files))} changed since {ref[:8]}", flush=True)
+        return None
+    return {f for f in files if f.endswith(".md")}
 
 
 def in_workers(notes, done):
@@ -108,9 +134,17 @@ def in_subprocess(path, tries=2):
     return 0, [f"could not be checked: the interpreter died twice while running it ({why})"]
 
 
-def main(only):
+def main(only, since=None):
     notes = [p for p in sorted(VAULT.rglob("*.md"))
              if not SKIP & set(p.relative_to(VAULT).parts) and p.name not in DOCS and (not only or p.stem in only)]
+    if since:
+        changed = changed_since(since)
+        if changed is not None:
+            notes = [p for p in notes if str(p.relative_to(VAULT)) in changed]
+            print(f"python: {len(notes)} note(s) changed since {since[:8]}; the rest were checked when they "
+                  f"last changed", flush=True)
+            if not notes:
+                return 0
     blocks, bad, done = 0, 0, {}
     in_workers(notes, done)
     missing = [p for p in notes if p not in done]
@@ -144,7 +178,13 @@ def main(only):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["--one"]:  # used by in_subprocess; prints [blocks run, failures] as JSON
-        print(json.dumps(check(pathlib.Path(sys.argv[2]))))
+    args = sys.argv[1:]
+    if args[:1] == ["--one"]:  # used by in_subprocess; prints [blocks run, failures] as JSON
+        print(json.dumps(check(pathlib.Path(args[1]))))
         sys.exit(0)
-    sys.exit(main(set(sys.argv[1:])))
+    since = None
+    if "--since" in args:
+        i = args.index("--since")
+        since = args[i + 1] if len(args) > i + 1 else None
+        del args[i:i + 2]
+    sys.exit(main(set(args), since))
