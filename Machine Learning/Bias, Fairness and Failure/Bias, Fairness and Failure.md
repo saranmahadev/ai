@@ -7,4 +7,5 @@ Topics in this section:
 * [[Fairness Metrics]]: several definitions that cannot all hold.
 * [[Distribution Shift]]: when the world moves after training.
 * [[Interpreting Models]]: shuffling features to see what matters.
+* [[Counterfactual Explanations]]: what would have had to be different?
 * [[Privacy and Differential Privacy]]: what a model or a statistic reveals about people.

@@ -6,3 +6,4 @@ Topics in this section:
 * [[Named Entities]]: finding the people, places and companies in a text, and where each one begins and ends.
 * [[Translation]]: how a machine can learn a dictionary from pairs of sentences.
 * [[Summarisation]]: choosing what matters, and not inventing any of it.
+* [[Question Answering]]: finding the answer in a text, or admitting it isn't there.

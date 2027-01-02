@@ -10,4 +10,5 @@ Topics in this section:
 * [[Training a Character-Level RNN]]: a language model built and trained from scratch.
 * [[Bidirectional and Stacked RNNs]]: reading a sequence both ways, and stacking recurrent layers.
 * [[Sequence-to-Sequence Models]]: turning one sequence into another of a different length.
+* [[Forecasting with Networks]]: one model for thousands of time series.
 * [[Word Embeddings]]: learning a vector for every word from the company it keeps.
