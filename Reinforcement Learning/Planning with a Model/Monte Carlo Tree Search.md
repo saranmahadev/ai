@@ -14,6 +14,8 @@ Put them together, at every position in the tree. One round has four parts:
 3. **play on at random** from there to the end;
 4. **carry the result back** to every position on the way, switching sides at each step, since my win is your loss.
 
+![The four steps in a ring: select, expand, play out, back up, and round again.](_figures/mcts.svg)
+
 Repeat as long as you have time, and then play the move that was visited **most**.
 
 ## Learning noughts and crosses from nothing

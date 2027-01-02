@@ -61,6 +61,16 @@ acceptance 0.95: 4.52 tokens per large-model step
 
 The better the draft matches, the more is gained; drafting itself also takes some time. Sources: [Leviathan and others, 2022](https://arxiv.org/abs/2211.17192); [Chen and others, 2023](https://arxiv.org/abs/2302.01318).
 
+## When it does not help
+
+The speed-up comes from the large model being **idle**, waiting for memory while it produces one token at a time. Take that idleness away and there is nothing to win:
+
+* **A full batch.** With many users served at once, the large model is already busy. Drafting then competes for the same chip, and total throughput can fall even though one user's text appears sooner.
+* **A poor draft.** Acceptance depends on the draft agreeing with the large model. It is usually high on boilerplate and code, and low on unusual or creative text, so the gain varies by task and even within one answer.
+* **A draft that is too big.** The draft's own cost is paid on every round, accepted or not. A model a tenth of the size is a common choice; a third is often too slow.
+
+Measure acceptance on your own traffic before counting on the speed-up.
+
 ## Practise
 
 <details><summary>Does a poor draft model make the output worse?</summary>

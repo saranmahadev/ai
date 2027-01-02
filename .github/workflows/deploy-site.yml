@@ -6,6 +6,8 @@ on:
   workflow_dispatch:
 
 # Publishes straight to GitHub Pages. Needs Settings → Pages → Source set to "GitHub Actions".
+# If a run fails, start a fresh one with "Run workflow" rather than "Re-run failed jobs":
+# a re-run uploads a second artifact of the same name, and publishing then refuses to choose.
 permissions:
   contents: read
   pages: write

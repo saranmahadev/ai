@@ -62,7 +62,7 @@ For the same amount of data read, many small steps got much further.
 
 ## The noise
 
-With a constant rate the weights keep jittering around the minimum; lowering the rate calms them. Robbins and Monro (1951) gave the classical condition: rates whose sum is infinite but whose squares have a finite sum.
+With a constant rate the weights keep jittering around the minimum; lowering the rate calms them. [Robbins and Monro (1951)](https://doi.org/10.1214/aoms/1177729586) gave the classical condition: rates whose sum is infinite but whose squares have a finite sum.
 
 The jitter can also help leave saddles.
 

@@ -148,4 +148,4 @@ BFS, when every step costs the same.
 
 ## Related
 
-[[State and Representation]] · [[Kinds of Environments]] · [[Heuristics and A-star Search]] · [[Planning]] · [[Optimization]]
+[[State and Representation]] · [[Kinds of Environments]] · [[Heuristics and A-star Search]] · [[Planning]]

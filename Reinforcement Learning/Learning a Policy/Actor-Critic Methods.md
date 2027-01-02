@@ -59,6 +59,8 @@ The spread falls to about a thirtieth of what it was. The same learning needs se
 
 Each step: act; compute the surprise, r + γV(s′) − V(s); if it was good, make the action more likely; and correct the critic.
 
+![The actor acts on the world, the world pays a reward, and the critic turns that into a surprise that teaches both.](_figures/actor-critic.svg)
+
 Notice that the surprise does two jobs. It is the critic's error **and** the actor's lesson.
 
 ## A dial between them

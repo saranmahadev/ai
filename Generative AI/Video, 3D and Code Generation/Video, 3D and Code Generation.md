@@ -6,3 +6,4 @@ Topics in this section:
 * [[Video Editing and Interpolation]]: modifying existing footage or generating the frames between two given ones.
 * [[3D Asset and Scene Generation]]: generating a three-dimensional object or scene instead of a flat image.
 * [[Code Generation and Program Synthesis]]: generating source code, and what makes that different from generating prose.
+* [[Generating Diagrams and Vector Graphics]]: pictures written as code, which can be checked and edited.

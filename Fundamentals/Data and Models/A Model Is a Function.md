@@ -1,6 +1,6 @@
 A **model** is a function: give it inputs and it returns a prediction. What makes it a model is that the function has adjustable numbers, called **parameters**, and finding good values for them from examples is what learning means.
 
-**You need:** [[Features and Labels]] and [[Functions]].
+**You need:** [[Features and Labels]] and [[Data as Raw Material]].
 
 ## A machine with dials
 

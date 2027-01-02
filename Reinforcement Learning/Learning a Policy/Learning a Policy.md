@@ -5,3 +5,5 @@ Topics in this section:
 * [[Actor-Critic Methods]]: judging an action by whether it beat expectations.
 * [[Proximal Policy Optimisation]]: improving without jumping off a ledge.
 * [[Continuous Actions]]: choosing how much, and not only which.
+* [[Several Learners at Once]]: when the others are learning too.
+* [[Hierarchical Reinforcement Learning]]: learning in whole moves, not single steps.

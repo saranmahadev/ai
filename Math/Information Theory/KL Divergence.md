@@ -77,6 +77,10 @@ This term appears in every variational autoencoder.
 Zero.
 </details>
 
+## Sources
+
+* Solomon Kullback and Richard Leibler, [On information and sufficiency](https://doi.org/10.1214/aoms/1177729694), *Annals of Mathematical Statistics*, 1951.
+
 ## Key terms
 
 * **KL divergence:** expected extra surprise from using the wrong distribution.

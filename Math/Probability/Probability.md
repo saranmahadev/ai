@@ -20,6 +20,7 @@ Read the topics in order:
 * [[Central Limit Theorem]]: why bell curves are everywhere.
 * [[Multivariate Gaussian]]: the bell curve in many dimensions.
 * [[Markov Chains]]: randomness that remembers only the present.
+* [[Random Walks]]: where you end up after many random steps.
 * [[Hidden Markov Models]]: working out a hidden story from visible clues.
 * [[Kalman Filters]]: blending a prediction and a measurement, each by how far it can be trusted.
 * [[Sampling and Monte Carlo]]: computing with random draws.

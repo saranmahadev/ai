@@ -100,7 +100,7 @@ For a cell 6 steps from the start and at least 5 from the goal, f is 11: no rout
 
 ## Where it appears in AI
 
-A* powers route finding in maps and games. The idea of scoring options with a cheap estimate reappears in modern systems: game programs use a learned model to score positions, and many machine-learning methods rely on cheap approximations to avoid exhaustive search. [[Optimization]] is closely related: finding the best option among many.
+A* powers route finding in maps and games. The idea of scoring options with a cheap estimate reappears in modern systems: game programs use a learned model to score positions, and many machine-learning methods rely on cheap approximations to avoid exhaustive search. Optimisation, in the [[Math]] course, is closely related: finding the best option among many.
 
 ## Common pitfalls
 
@@ -133,4 +133,4 @@ It looks only at the guessed distance to the goal and ignores the cost already p
 
 ## Related
 
-[[Search]] · [[Planning]] · [[Optimization]] · [[State and Representation]]
+[[Search]] · [[Planning]] · [[State and Representation]]

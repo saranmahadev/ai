@@ -11,6 +11,9 @@ Topics in this section:
 * [[Momentum and Adam]]: using past gradients.
 * [[Second-Order and Adaptive Methods]]: using curvature, and choosing a method.
 * [[Constraints and Lagrange Multipliers]]: optimising within limits.
+* [[Linear Programming]]: when both the goal and the limits are straight lines.
+* [[Duality]]: the same problem seen from the other side.
 * [[Regularization as a Constraint]]: keeping models simple.
+* [[Trading Off Several Goals]]: when better in one way means worse in another.
 
 Several lessons train the same small model, so that their loss curves can be compared directly.

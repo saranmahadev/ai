@@ -7,6 +7,7 @@ Topics in this section:
 * [[Joint and Conditional Entropy]]: uncertainty about several variables.
 * [[Cross-Entropy]]: the cost of believing the wrong distribution.
 * [[KL Divergence]]: the extra cost, and why direction matters.
+* [[Optimal Transport]]: the cheapest way of turning one pile into another.
 * [[Mutual Information]]: what one variable says about another.
 * [[Source Coding and Compression]]: why these quantities are lengths of messages.
 * [[Evidence Lower Bound]]: the objective behind variational autoencoders.

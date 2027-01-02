@@ -10,7 +10,7 @@ The encoder's only output is its final state. Everything the decoder will ever k
 
 ## Training and use
 
-In training the decoder is given the correct previous symbol (**teacher forcing**). In use it must feed back its own guesses, so one early mistake can derail the rest. Choosing outputs: [[Greedy and Beam Search Decoding]].
+In training the decoder is given the correct previous symbol (**teacher forcing**). In use it must feed back its own guesses, so one early mistake can derail the rest. Choosing outputs is a subject of its own, taken up in [[Generative AI]].
 
 ## Predict before reading
 

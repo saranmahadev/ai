@@ -1,4 +1,4 @@
-One deep tree is accurate on average and unstable. A **random forest** (Leo Breiman, 2001) grows many different trees and lets them vote.
+One deep tree is accurate on average and unstable. A **random forest** ([Leo Breiman, 2001](https://doi.org/10.1023/A:1010933404324)) grows many different trees and lets them vote.
 
 **You need:** [[Pruning and Overfitting]], [[Law of Large Numbers]] and [[Variance and Standard Deviation]].
 
