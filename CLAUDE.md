@@ -26,6 +26,15 @@ npm run dev         # build content and serve the site at http://localhost:8000
 
 `content.json` is generated and gitignored. Deployment (`.github/workflows/deploy-site.yml`, on every push to `main`) runs `npm test` and `npm run test:python`, builds, copies the site to `_site/` with `scripts/dist.mjs` (which leaves build files out and stamps the service worker's cache version) and publishes it straight to GitHub Pages (repository setting: Pages → Source → GitHub Actions).
 
+The deploy does not re-run every lesson's Python. A lesson's code is self-contained and does not
+change on its own, so the deploy asks the Actions API for the last release whose checks passed and
+runs `npm run test:python -- --since <that commit>`: only the notes that changed after it. The
+checker falls back to checking everything when it cannot tell (no such commit in the checkout, or
+no successful release yet) and when `requirements-notes.txt`, `scripts/test-python.py` or the deploy
+workflow changed, since any of those can change what a lesson prints. The pre-push hook still runs
+the **whole** suite on `dev` and `main`, which is what makes the shorter check in CI safe: every
+lesson is run in full before the code leaves the machine, and again in CI whenever it changes.
+
 The lesson checker pins the BLAS kernel (`OPENBLAS_CORETYPE=Haswell`, set at the top of
 `scripts/test-python.py`) so that every machine prints the same digits; without it, thirteen lessons
 whose numbers come from a training loop print something different. Some CI machines cannot run that
