@@ -18,6 +18,7 @@ on:
 # a re-run uploads a second artifact of the same name, and publishing then refuses to choose.
 permissions:
   contents: read
+  actions: read # to find the last release whose checks passed
   pages: write
   id-token: write
 
@@ -54,12 +55,26 @@ jobs:
         working-directory: .site
         run: npm ci
 
+      # A lesson's Python is self-contained and does not change on its own, so running every
+      # lesson on every release is work we have already done. Only the notes that changed since
+      # the last release that passed are run; the checker falls back to all of them when it cannot
+      # tell, or when the packages, the checker or this workflow changed.
+      - name: Find the last release whose checks passed
+        id: checked
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs=repos/${{ github.repository }}/actions/workflows/deploy-site.yml/runs
+          sha=$(gh api "$runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
+          echo "last release that passed: ${sha:-none, so every lesson will be checked}"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - name: Check the notes and their Python
         working-directory: .site
         run: |
           pip install --quiet -r requirements-notes.txt
           npm test
-          npm run test:python
+          npm run test:python -- --since "${{ steps.checked.outputs.sha }}"
         env:
           LESSON_CHECK_ALLOW_UNCHECKED: ${{ inputs.allow_unchecked && '1' || '0' }}
       - name: Build the site
