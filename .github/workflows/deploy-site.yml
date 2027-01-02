@@ -4,6 +4,14 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      allow_unchecked:
+        description: >-
+          Publish even if some notes could not be checked because the machine crashed on them.
+          Only for a re-run of content that has already passed: a lesson whose output is wrong
+          still fails.
+        type: boolean
+        default: false
 
 # Publishes straight to GitHub Pages. Needs Settings → Pages → Source set to "GitHub Actions".
 # If a run fails, start a fresh one with "Run workflow" rather than "Re-run failed jobs":
@@ -52,7 +60,8 @@ jobs:
           pip install --quiet -r requirements-notes.txt
           npm test
           npm run test:python
-
+        env:
+          LESSON_CHECK_ALLOW_UNCHECKED: ${{ inputs.allow_unchecked && '1' || '0' }}
       - name: Build the site
         working-directory: .site
         run: |
