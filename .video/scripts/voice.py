@@ -2,11 +2,12 @@
 
     .venv/bin/python scripts/voice.py fundamentals/what-counts-as-ai [--voice Serena] [--lines four,which]
 
-Each line is synthesised alone and cached by its text, voice and direction, so editing one line costs one line.
-Every take is transcribed and compared with the script: a take that drops or changes words is retried with a
-new seed. The same transcription gives the word times the scenes are animated to.
+Lines are synthesised together, which is about six times faster than one by one (a long batch runs faster than
+real time on a 4-core machine with AMX), and cached by text, voice and direction, so editing one line costs one
+line. Every take is transcribed and compared with the script: the lines that drop a word or rush are recorded
+again together, slower, two takes each. The same transcription gives the word times the scenes are animated to.
 """
-import argparse, hashlib, json, pathlib, re, subprocess, sys
+import argparse, atexit, hashlib, json, pathlib, re, subprocess, sys, time
 from difflib import SequenceMatcher
 import numpy as np
 import soundfile as sf
@@ -20,7 +21,9 @@ MATCH = 0.93
 FAST = 180  # words a minute above which a take is rushed and recorded again
 PACE = (122, 160)  # the range every line is brought towards, by at most the limits in TEMPO
 TEMPO = (0.84, 1.12)
-TAKES = 4
+ROUNDS = 3
+BATCH = 16
+SLOWER = " Speak slowly and deliberately, leaving a clear pause after every sentence."
 
 
 def words(text):
@@ -56,17 +59,20 @@ class Voice:
     def __init__(self):
         self.tts = self.asr = None
 
-    def speak(self, text, speaker, direction, seed):
+    def speak(self, jobs, speaker, seed):
+        """jobs: [(text, direction)] -> one recording each, made in a single batch."""
         import torch
         if self.tts is None:
             from qwen_tts import Qwen3TTSModel
             gpu = torch.cuda.is_available()
-            self.tts = Qwen3TTSModel.from_pretrained(str(ROOT / ".models/qwen-tts"), device_map="cuda:0" if gpu else "cpu",
-                                                     dtype=torch.bfloat16 if gpu else torch.float32)
+            # Half precision is the fast path on a GPU and on processors with matrix units, and a slow one elsewhere.
+            flags = pathlib.Path("/proc/cpuinfo").read_text() if pathlib.Path("/proc/cpuinfo").exists() else ""
+            kind = torch.bfloat16 if gpu or "amx_bf16" in flags or "avx512_bf16" in flags else torch.float32
+            self.tts = Qwen3TTSModel.from_pretrained(str(ROOT / ".models/qwen-tts"), device_map="cuda:0" if gpu else "cpu", dtype=kind)
         torch.manual_seed(seed)
-        wavs, rate = self.tts.generate_custom_voice(text=text, language="English", speaker=speaker, instruct=direction)
+        wavs, rate = self.tts.generate_custom_voice(text=[t for t, _ in jobs], language="English", speaker=speaker, instruct=[d for _, d in jobs])
         assert rate == RATE, rate
-        return trim(np.asarray(wavs[0], dtype=np.float32))
+        return [trim(np.asarray(w, dtype=np.float32)) for w in wavs]
 
     def hear(self, path):
         if self.asr is None:
@@ -91,6 +97,42 @@ def align(script, heard):
     return [{"w": w, "t": round(t, 3)} for w, t in zip(want, times)]
 
 
+def record(voice, wanted, speaker, cache):
+    """wanted: {key: (text, direction)}. Writes <key>.wav and <key>.json for each, trying rushed or wrong lines again."""
+    best, left = {}, dict(wanted)
+    for turn in range(ROUNDS):
+        # Similar lengths together: a batch lasts as long as its longest line.
+        jobs = sorted([(k, t, d + (SLOWER if turn else "")) for k, (t, d) in left.items() for _ in range(2 if turn else 1)], key=lambda j: len(j[1]))
+        for i in range(0, len(jobs), BATCH):
+            group, began = jobs[i:i + BATCH], time.time()
+            takes = voice.speak([(t, d) for _, t, d in group], speaker, 1 + turn * 100 + i)
+            print(f"  recorded {len(group)} lines, {sum(map(len, takes)) / RATE:.0f}s of speech in {time.time() - began:.0f}s", flush=True)
+            for (key, text, _), audio in zip(group, takes):
+                sf.write(cache / "take.wav", audio, RATE)
+                heard = voice.hear(cache / "take.wav")
+                if not heard:
+                    continue
+                score = similarity(text, " ".join(h["w"] for h in heard))
+                rank = (score < MATCH, max(0, pace(text, audio) - FAST), -score)
+                if key not in best or rank < best[key][0]:
+                    best[key] = (rank, score, audio, heard)
+                    sf.write(cache / f"{key}.wav", audio, RATE)
+                    (cache / f"{key}.json").write_text(json.dumps({"score": round(score, 3), "words": align(text, heard)}))
+        left = {k: v for k, v in left.items() if k not in best or best[k][0][0] or best[k][0][1]}
+        if not left:
+            return
+    missing = [wanted[k][0] for k in left if k not in best]
+    if missing:
+        sys.exit(f"no usable take of: {missing}")
+
+
+def log_time(topic):
+    began = time.time()
+    path = ROOT / "build" / topic / "times.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atexit.register(lambda: path.open("a").write(json.dumps({"step": "voice", "at": int(began * 1000), "s": round(time.time() - began, 1), "ok": True}) + "\n"))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("topic")
@@ -100,6 +142,8 @@ def main():
     args = ap.parse_args()
     script = json.loads((ROOT / "topics" / args.topic / "script.json").read_text("utf8"))
     speaker = args.voice or script["voice"]
+    if not args.draft:
+        log_time(args.topic)
     lines = script["lines"]
     if args.lines:
         lines = [l for l in lines if l["id"] in args.lines.split(",")]
@@ -109,9 +153,15 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
 
-    voice, t, parts, timing, bad = Voice(), LEAD, [np.zeros(int(LEAD * RATE), np.float32)], [], []
-    for line in lines:
-        said, direction = line.get("say", line["text"]), line.get("direction", DIRECTION)
+    named = [(l, l.get("say", l["text"]), l.get("direction", DIRECTION)) for l in lines]
+    keys = [hashlib.sha256(json.dumps([said, speaker, direction]).encode()).hexdigest()[:16] for _, said, direction in named]
+    if not args.draft:
+        new = {k: (said, d) for k, (_, said, d) in zip(keys, named) if not (cache / f"{k}.json").exists()}
+        print(f"{len(lines)} lines, {len(new)} to record as {speaker}", flush=True)
+        if new:
+            record(Voice(), new, speaker, cache)
+    t, parts, timing, bad = LEAD, [np.zeros(int(LEAD * RATE), np.float32)], [], []
+    for key, (line, said, _) in zip(keys, named):
         if args.draft:
             want = said.split()
             length = len(want) / 130 * 60
@@ -120,30 +170,7 @@ def main():
             parts.append(np.full(int((length + line.get("pause", 0.5)) * RATE), 0.03, np.float32))
             t += length + line.get("pause", 0.5)
             continue
-        key = hashlib.sha256(json.dumps([said, speaker, direction]).encode()).hexdigest()[:16]
         wav, meta = cache / f"{key}.wav", cache / f"{key}.json"
-        kept = json.loads(meta.read_text()) if meta.exists() else None
-        if kept is None or (kept.get("takes", 1) < TAKES and pace(said, sf.read(wav)[0]) > FAST):
-            best = None  # (rushed, -similarity) orders takes: an accurate unhurried one wins
-            for seed in range(1, TAKES + 1):
-                slow = " Speak slowly and deliberately, leaving a clear pause after every sentence." if seed > 1 else ""
-                audio = voice.speak(said, speaker, direction + slow, seed)
-                take = cache / f"{key}.take.wav"
-                sf.write(take, audio, RATE)
-                heard = voice.hear(take)
-                take.unlink()
-                if not heard:
-                    continue
-                score = similarity(said, " ".join(h["w"] for h in heard))
-                rank = (score < MATCH, max(0, pace(said, audio) - FAST), -score)
-                if best is None or rank < best[0]:
-                    best = (rank, score, audio, heard)
-                if best[0][0] is False and best[0][1] == 0:
-                    break
-            if best is None:
-                sys.exit(f"{line['id']}: no usable take")
-            sf.write(wav, best[2], RATE)
-            meta.write_text(json.dumps({"score": round(best[1], 3), "takes": TAKES, "words": align(said, best[3])}))
         info, (audio, _) = json.loads(meta.read_text()), sf.read(wav, dtype="float32")
         spoken = pace(said, audio)
         tempo = float(np.clip(np.clip(spoken, *PACE) / spoken, *TEMPO))

@@ -2,7 +2,7 @@
 
 One video per topic, in course order. Written by `node scripts/progress.mjs`: change a status with that script, not by hand.
 
-todo 623 · making 0 · review 1 · approved 0 · published 0 · total 624
+todo 623 · making 0 · review 0 · approved 1 · published 0 · total 624
 
 ## AI Fundamentals
 
@@ -10,7 +10,7 @@ todo 623 · making 0 · review 1 · approved 0 · published 0 · total 624
 
 | # | Topic | Id | Status | Video |
 | --- | --- | --- | --- | --- |
-| 1 | What Counts as AI | `fundamentals/what-counts-as-ai` | review |  |
+| 1 | What Counts as AI | `fundamentals/what-counts-as-ai` | approved |  |
 | 2 | AI, ML, DL and Generative AI | `fundamentals/ai-ml-dl-and-generative-ai` | todo |  |
 | 3 | Rules vs Learning | `fundamentals/rules-vs-learning` | todo |  |
 | 4 | Narrow, General and Super AI | `fundamentals/narrow-general-and-super-ai` | todo |  |

@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
-import { ROOT } from "./lib.mjs";
+import { ROOT, logTime } from "./lib.mjs";
 
 const SITE = join(ROOT, "..", ".site"), FILE = join(ROOT, "PROGRESS.md"), STATUS = ["todo", "making", "review", "approved", "published"];
 if (!existsSync(join(SITE, "content.json"))) {
@@ -15,6 +15,7 @@ if (!existsSync(join(SITE, "content.json"))) {
 const content = JSON.parse(readFileSync(join(SITE, "content.json"), "utf8")), old = new Map();
 if (existsSync(FILE)) for (const m of readFileSync(FILE, "utf8").matchAll(/^\| \d+ \| .*? \| `(.+?)` \| (\w+) \| (.*?) \|$/gm)) old.set(m[1], [m[2], m[3]]);
 const [topic, status, link] = process.argv.slice(2);
+if (status === "making") logTime(topic, "start"); // the clock retro.mjs measures from
 
 const rows = [], body = [];
 for (const course of content.courses) {

@@ -3,15 +3,18 @@
   "private": true,
   "type": "module",
   "description": "Makes one narrated motion-graphics video per topic. Start with .claude/skills/make-video/SKILL.md.",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "setup": "sh setup.sh",
-    "voice": ".venv/bin/python scripts/voice.py",
-    "build": "node scripts/build.mjs",
-    "stills": "node scripts/stills.mjs",
-    "check": "node scripts/check.mjs",
-    "render": "node scripts/render.mjs",
-    "progress": "node scripts/progress.mjs"
+    "make": "node scripts/make.mjs",
+    "progress": "node scripts/progress.mjs",
+    "retro": "node scripts/retro.mjs"
   },
-  "dependencies": { "gsap": "3.15.1", "hyperframes": "0.10.85", "puppeteer-core": "25.19.0" }
+  "dependencies": {
+    "gsap": "3.15.1",
+    "hyperframes": "0.10.85",
+    "puppeteer-core": "25.19.0"
+  }
 }

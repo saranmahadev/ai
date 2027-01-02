@@ -122,6 +122,6 @@ function backdrop(svg) {
   const defs = el(svg, "defs"), dots = el(defs, "pattern", { id: "dots", width: 60, height: 60, patternUnits: "userSpaceOnUse" });
   circle(dots, 30, 30, 2, C.crust);
   rect(svg, 0, 0, 1920, 1080, 0, C.bg);
-  const field = rect(svg, -120, -120, 2160, 1320, 0, "url(#dots)", { opacity: 0.55 });
-  tl.to(field, { x: 60, y: 60, duration: TIMING.duration, ease: "none" }, 0);
+  // Still, not drifting: a moment when nothing moves is then one picture, drawn once.
+  rect(svg, 0, 0, 1920, 1080, 0, "url(#dots)", { opacity: 0.55 });
 }

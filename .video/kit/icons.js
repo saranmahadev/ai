@@ -4,6 +4,22 @@
 const B = { body: "#5b4029", edge: "#8a6443" };
 function shadow(p, w = 130, y = 156) { return el(p, "ellipse", { cx: 0, cy: y, rx: w, ry: 12, fill: C.deep, opacity: 0.7 }); }
 
+/** A rounded border whose left edge can slide, so it takes in more or fewer machines. */
+function border(p, left, { top = 385, bottom = 880, right = 1800, color = C.orange, dash } = {}) {
+  const r = rect(p, left, top, right - left, bottom - top, 56, "none", { stroke: color, "stroke-width": 7, ...(dash ? { "stroke-dasharray": dash } : {}) });
+  const set = (x) => { r.setAttribute("x", x); r.setAttribute("width", right - x); };
+  return { r, slide(t, a, b, d = 0.75) { drive(t, d, a, b, set, "back.inOut(1.2)"); cue("sweep", t, 0.8); } };
+}
+
+/** The last scene of every video: the dot comes home and becomes the site's mark, then the next topic is named at `when`. */
+function endCard({ g, start }, next, when) {
+  const badge = rect(g, 850, 200, 220, 220, 48, "#2e1b10", { stroke: C.crust, "stroke-width": 5 }); pop(badge, start + 0.3);
+  dot.to(start - 0.2, 960, 1130, 0.05); dot.show(start, 1, 0.05); dot.to(start + 0.2, 960, 310, 1.0); dot.size(start + 0.9, 3.4, 0.6); tl.to(dot.halo, { opacity: 0, duration: 0.4 }, start + 0.9); cue("note", start + 1.1);
+  rise(text(g, 960, 560, "AI Base", { font: SERIF, size: 150, anchor: "middle" }), start + 0.9);
+  rise(text(g, 960, 635, "ai.saranmahadev.in", { font: MONO, size: 40, anchor: "middle", color: C.cocoa }), start + 1.05);
+  rise(text(g, 960, 800, "Next", { font: MONO, size: 38, anchor: "middle", color: C.glow }), when - 0.2); rise(text(g, 960, 880, next, { font: SERIF, size: 84, anchor: "middle" }), when);
+}
+
 function calculator(p) {
   shadow(p, 105);
   rect(p, -100, -145, 200, 295, 24, B.edge); rect(p, -100, -145, 200, 286, 24, B.body);

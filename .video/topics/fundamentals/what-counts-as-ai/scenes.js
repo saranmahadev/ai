@@ -2,12 +2,6 @@
 const MACHINES = [["Calculator", calculator], ["Thermostat", thermostat], ["Route planner", routePlanner], ["Spam filter", spamFilter]];
 const SLOT = [330, 750, 1170, 1590];
 
-/** A rounded border whose left edge can slide, so it takes in more or fewer machines. */
-function border(p, left, { top = 385, bottom = 880, right = 1800, color = C.orange, dash } = {}) {
-  const r = rect(p, left, top, right - left, bottom - top, 56, "none", { stroke: color, "stroke-width": 7, ...(dash ? { "stroke-dasharray": dash } : {}) });
-  const set = (x) => { r.setAttribute("x", x); r.setAttribute("width", right - x); };
-  return { r, slide(t, a, b, d = 0.75) { drive(t, d, a, b, set, "back.inOut(1.2)"); cue("sweep", t, 0.8); } };
-}
 const edgeOf = (i) => SLOT[i] - 205;
 
 scene("lineup", ({ g, at, end, done }) => {
@@ -291,11 +285,4 @@ scene("close", ({ g, at, start, end, done }) => {
   float(b1, ask + 0.6, end, { y: 7 }); float(b2, ask + 0.9, end, { y: 7 });
 });
 
-scene("end", ({ g, at, start, end, done }) => {
-  // The dot comes home: the site's mark is the same orange dot on brown.
-  const badge = rect(g, 850, 200, 220, 220, 48, "#2e1b10", { stroke: C.crust, "stroke-width": 5 }); pop(badge, start + 0.3);
-  dot.to(start - 0.2, 960, 1130, 0.05); dot.show(start, 1, 0.05); dot.to(start + 0.2, 960, 310, 1.0); dot.size(start + 0.9, 3.4, 0.6); tl.to(dot.halo, { opacity: 0, duration: 0.4 }, start + 0.9); cue("note", start + 1.1);
-  rise(text(g, 960, 560, "AI Base", { font: SERIF, size: 150, anchor: "middle" }), start + 0.9);
-  rise(text(g, 960, 635, "ai.saranmahadev.in", { font: MONO, size: 40, anchor: "middle", color: C.cocoa }), start + 1.05);
-  rise(text(g, 960, 800, "Next", { font: MONO, size: 38, anchor: "middle", color: C.glow }), at("next", "how") - 0.2); rise(text(g, 960, 880, "AI, ML, DL and Generative AI", { font: SERIF, size: 84, anchor: "middle" }), at("next", "how"));
-});
+scene("end", (s) => endCard(s, "AI, ML, DL and Generative AI", s.at("next", "how")));
