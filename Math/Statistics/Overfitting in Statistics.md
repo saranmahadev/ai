@@ -32,11 +32,6 @@ title: Fit polynomials to noisy points
 fallback: Raise the degree of a polynomial and compare the error on the fitted points and on new ones.
 ```
 
-**Try this**
-
-1. Raise the degree one step at a time.
-2. At a high degree, add data and watch the curve calm down.
-
 ## Reading the degrees
 
 Training error goes from 0.331 to 0.003 as the degree rises. Error on new data is best at degree 5 (0.103) and at 15 is 67,946: the curve passes near every training point and swings wildly between them.

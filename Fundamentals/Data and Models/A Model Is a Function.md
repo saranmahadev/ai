@@ -53,13 +53,7 @@ title: A model is a function with dials
 fallback: A scatter plot of fourteen houses (size against price) with a line controlled by two sliders, w and b. The page shows the average miss and a price prediction for a new house.
 ```
 
-**Try this**
-
-1. Change `w` with `b` fixed, then `b` with `w` fixed. What does each do to the line?
-2. Get the average miss below $30k by hand, then press **Reveal the best-fitting dials** and compare.
-3. Move the new-house slider and follow the arithmetic.
-
-**What you should notice:** even the best dials leave some error. Real prices depend on more than size, and a straight line cannot capture what it was never shown.
+Even the best dials leave some error. Real prices depend on more than size, and a straight line cannot capture what it was never shown.
 
 ## Shape and size
 

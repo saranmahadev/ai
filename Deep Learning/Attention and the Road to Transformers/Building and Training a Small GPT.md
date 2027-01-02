@@ -112,15 +112,9 @@ verb agrees with subject: 1.000
 the foxs near the pig are old. the dogs behind the birds are old. the cows with th
 ```
 
-## What to notice
-
-* The loss cannot reach zero: nouns and adjectives are chosen at random. What **can** be learned is spelling, word order and agreement.
-* Agreement needs attention to the subject, past a second noun that often has the other number.
-* (The toy grammar writes "foxs"; the model copies what it is shown.)
-
 ## Reading the result
 
-The loss falls from 3.34, about ln of the number of characters, to 0.256 and barely moves after step 250. Agreement is measured separately, on 100% correct verbs, because a low loss could come from spelling alone. Always design a test for the ability you care about.
+The loss falls from 3.34, about ln of the number of characters, to 0.256 and barely moves after step 250. It cannot reach zero: the nouns and adjectives are chosen at random, so what the model **can** learn is spelling, word order and agreement. Agreement needs attention to the subject, past a second noun that often has the other number. (The toy grammar writes "foxs"; the model copies what it is shown.) Agreement is measured separately, on 100% correct verbs, because a low loss could come from spelling alone. Always design a test for the ability you care about.
 
 ## Experiments
 

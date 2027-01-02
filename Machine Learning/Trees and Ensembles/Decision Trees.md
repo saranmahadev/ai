@@ -72,8 +72,6 @@ fallback: Grow a tree deeper and watch it carve the plane into rectangles.
 
 Training accuracy climbs to 1.00 at depth 20 while test accuracy peaks at 0.74 around depth 5 and falls to 0.70. The extra depth is spent carving boxes around individual mislabelled points.
 
-
-
 ## How stable is the tree?
 
 Grow the same depth-3 tree on six random halves of the data:

@@ -76,12 +76,6 @@ title: Fit a line by hand, by formula and by descent
 fallback: Drag points and adjust slope and intercept, or run gradient descent, and compare with the best-fit line.
 ```
 
-**Try this**
-
-1. Fit by hand, then compare with the closed form.
-2. Raise the learning rate until descent breaks.
-3. Drag one point far away.
-
 ## Check on new data
 
 A good fit to the training points says nothing certain about others, and predictions far outside the data's range deserve no trust.

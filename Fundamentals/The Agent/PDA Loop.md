@@ -96,13 +96,7 @@ title: The perceive – decide – act loop
 fallback: A small grid world with an agent, a wall and a goal. Each press of Step runs one phase (perceive, decide or act). Sliders add sensor noise and turn the agent's memory on or off.
 ```
 
-**Try this**
-
-1. Press **Step** repeatedly with no noise and name what happens in each phase.
-2. Turn **Remember where it has been** off and run again. What happens at the wall?
-3. Turn memory back on and raise the sensor noise to 30 or 40%. What does a bump tell you about the perception phase?
-
-**What you should notice:** a bad perception produces a bad decision even when the decision rule is fine, and without memory a simple agent can repeat one mistake for ever.
+A bad perception produces a bad decision even when the decision rule is fine, and without memory a simple agent can repeat one mistake for ever.
 
 ## The same loop elsewhere
 

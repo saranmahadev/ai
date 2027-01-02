@@ -74,11 +74,6 @@ title: Build a graph
 fallback: Add and remove edges between six nodes and see degrees, whether the graph is connected and the shortest path between two chosen nodes.
 ```
 
-**Try this**
-
-1. Remove the edge from C to D. What happens to "connected?"
-2. Find an edge whose removal makes a shortest path longer but keeps the graph connected.
-
 ## Where it appears
 
 A network's calculation is a directed graph with no cycles, which is what lets gradients be computed automatically ([[Automatic Differentiation]]). Knowledge graphs store facts as labelled edges. **Graph neural networks** update each node from its neighbours.

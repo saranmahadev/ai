@@ -53,14 +53,7 @@ title: Training, then inference
 fallback: A house-price line that starts untrained. Each step nudges its two numbers to reduce the average miss, and a chart shows the error falling. Freezing the model lets you click a new house size and see its prediction.
 ```
 
-**Try this**
-
-1. Press **Train 1 step** a few times, then **Play**. Watch the line and the error curve.
-2. When does the error stop falling much?
-3. Press **Freeze the model** and click different sizes. Does the line move?
-4. **Reset** and freeze after one step. How good are the answers?
-
-**What you should notice:** most of the improvement comes early, and learning happens only during training.
+Most of the improvement comes early, and learning happens only during training.
 
 ## The two phases side by side
 

@@ -74,11 +74,6 @@ title: From scores to probabilities to loss
 fallback: Set three scores, a temperature and the true class and see probabilities, loss and gradient.
 ```
 
-**Try this**
-
-1. Make the model confidently wrong.
-2. Lower the temperature and watch which class gains.
-
 ## Pitfalls
 
 Do not apply softmax and then pass the result to a loss that applies it again. Compute the loss from logits for stability.

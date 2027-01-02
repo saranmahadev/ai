@@ -16,11 +16,6 @@ title: Watch an average settle
 fallback: Run many trials and watch the running average approach the expected value.
 ```
 
-**Try this**
-
-1. Overlay several runs: they differ early and agree late.
-2. Run only 20 trials a few times.
-
 ## It does not compensate
 
 After ten heads, the coin does not owe you tails. The surplus is not repaid, only swamped. In fact the difference between heads and tails typically **grows** like √n while the fraction settles.

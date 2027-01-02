@@ -62,11 +62,6 @@ title: The learning loop
 fallback: Step or play the training loop on a line and change the learning rate.
 ```
 
-**Try this**
-
-1. Step a few times and watch the loss.
-2. Raise the learning rate until it diverges.
-
 ## Reading the steps
 
 The loss falls from 12.667 to 0.216 in one step and then creeps to 0.065. The first step fixes the large error; later ones fine-tune. A loss that stops at 0.065 rather than zero means the data does not lie exactly on a line.

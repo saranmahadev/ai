@@ -43,12 +43,6 @@ title: Slide the tangent along a curve
 fallback: Move a point along a curve and watch the secant line become the tangent as the gap h shrinks, with the slope shown.
 ```
 
-**Try this**
-
-1. Find where the slope is zero.
-2. Find where it is negative.
-3. Shrink h and watch the secant settle.
-
 ## What the sign tells you
 
 | f′(x) | The function is | To reduce it, move |

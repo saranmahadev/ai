@@ -81,11 +81,6 @@ title: A hand-set rule versus a learned one
 fallback: Set a spam threshold by hand or learn it, and compare accuracy on the examples and on fresh messages.
 ```
 
-**Try this**
-
-1. Set the threshold by hand, then press **Learn the threshold**.
-2. Draw fresh samples several times.
-
 ## Reading the gap
 
 The learned threshold errs on 0.083 of its own 12 examples and 0.168 of fresh mail, about twice as much. The threshold was chosen to suit those 12, including their accidents. With more examples the two figures would draw together.
