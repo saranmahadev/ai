@@ -1102,7 +1102,7 @@ From the analysis of 2 January 2027: 82 ideas with no lesson, then depth in exis
 
 - [x] Wave 1, foundations: Programming and Tools (5), Fundamentals (4), Math (9)
 - [x] Wave 2, core learning: Machine Learning (16), Deep Learning (18)
-- [ ] Wave 3, modern AI: LLMs (8), RAG (6), Agents (6)
+- [x] Wave 3, modern AI: LLMs (8), RAG (6), Agents (5; research agents are covered by Deep Research in RAG)
 - [ ] Wave 4, specialist topics: Reinforcement Learning (6), Transformers (3), Generative AI (3)
 - [ ] Wave 5, depth: original sources, failure cases and diagrams where they help the reader
 
