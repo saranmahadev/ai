@@ -26,6 +26,17 @@ npm run dev         # build content and serve the site at http://localhost:8000
 
 `content.json` is generated and gitignored. Deployment (`.github/workflows/deploy-site.yml`, on every push to `main`) runs `npm test` and `npm run test:python`, builds, copies the site to `_site/` with `scripts/dist.mjs` (which leaves build files out and stamps the service worker's cache version) and publishes it straight to GitHub Pages (repository setting: Pages → Source → GitHub Actions).
 
+The lesson checker pins the BLAS kernel (`OPENBLAS_CORETYPE=Haswell`, set at the top of
+`scripts/test-python.py`) so that every machine prints the same digits; without it, thirteen lessons
+whose numbers come from a training loop print something different. Some CI machines cannot run that
+kernel and segfault on the notes that multiply matrices. The checker survives this: each unfinished
+note is rechecked in a process of its own and tried twice, a note that dies twice is reported as
+"could not be checked", and the run ends by saying whether the machine, rather than the note, is at
+fault. Start a fresh run to get another machine. `LESSON_CHECK_ALLOW_UNCHECKED=1` (the deploy's
+"Run workflow" has a tick box for it) lets unchecked notes pass for content that has already been
+checked; a lesson whose output is actually wrong still fails. `LESSON_CHECK_WORKERS` sets the number
+of parallel workers.
+
 There is no GitHub Actions check workflow: `npm ci`'s `prepare` script runs `git config core.hooksPath .githooks`, which points git at the committed `.githooks/pre-push` hook. That hook runs `npm test`, `npm run test:python`, `npm run content`, `test:site`, `test:reader` and `test:pwa` before a push leaves the machine, but only on `dev` and `main` (see below) — it exits immediately on every other branch. Skip it once with `git push --no-verify` if needed; don't disable it otherwise. The `test:*` scripts launch Playwright's own Chromium; set `PW_CHROMIUM=/path/to/chrome` to use a browser that is already installed instead.
 
 ## Branching and release flow

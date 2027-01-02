@@ -80,6 +80,16 @@ def in_workers(notes, done):
         print(f"warning: a worker process died ({e}); falling back for the unfinished notes", flush=True)
 
 
+PROBE = ("import numpy as np;"
+         "a = np.random.default_rng(0).normal(size=(256, 256));"
+         "np.linalg.eigh(a @ a.T)")
+
+
+def blas_works():
+    """Can this machine run the BLAS kernel the lessons are pinned to? Some cannot, and segfault."""
+    return subprocess.run([sys.executable, "-c", PROBE], capture_output=True).returncode == 0
+
+
 def in_subprocess(path, tries=2):
     """Check one note in a process of its own, so that a crash in native code costs only this note."""
     for attempt in range(1, tries + 1):
@@ -110,14 +120,27 @@ def main(only):
             print(f"  checking {p.relative_to(VAULT)}", flush=True)  # flushed, so a crash still names the note
             done[p] = in_subprocess(p)
         print("warning: the parallel pass was incomplete, and the notes above were checked one by one.", flush=True)
+    unchecked = 0
     for p in notes:
         ran, failures = done[p]
         blocks += ran
         for f in failures:
             bad += 1
+            unchecked += f.startswith("could not be checked")
             print(f"FAIL {p.relative_to(VAULT)} {f}")
     print(f"python: {blocks} blocks run in {len(notes)} notes, {bad} failure(s)")
-    return 1 if bad else 0
+    if unchecked:
+        if not blas_works():
+            print(f"\nThe {unchecked} note(s) above could not be checked because this machine cannot run the\n"
+                  f"matrix library the lessons are pinned to (OPENBLAS_CORETYPE={os.environ.get('OPENBLAS_CORETYPE')},\n"
+                  "set at the top of this script so that every machine prints the same digits). A 256x256\n"
+                  "multiply and eigendecomposition crash here, so it is the machine, not the notes.\n"
+                  "Run the job again to get another machine, or, if you know the notes are unchanged,\n"
+                  "set LESSON_CHECK_ALLOW_UNCHECKED=1 to let unchecked notes pass.", flush=True)
+        if os.environ.get("LESSON_CHECK_ALLOW_UNCHECKED") == "1":
+            print(f"LESSON_CHECK_ALLOW_UNCHECKED=1: the {unchecked} unchecked note(s) are not treated as failures.")
+            bad -= unchecked
+    return 1 if bad > 0 else 0
 
 
 if __name__ == "__main__":
