@@ -9,3 +9,5 @@ Read the topics in order:
 * [[Anatomy of an AI System]]: pulling the whole subject together, and a map of what comes next.
 * [[AI, Law and Society]]: the rules that apply and the questions to ask.
 * [[AI and Work]]: which tasks change, for whom, and what the evidence says.
+* [[AI in Science]]: where it has made real discoveries, and what those cases share.
+* [[Trusting AI Too Much]]: why a human in the loop is not automatically a safeguard.
