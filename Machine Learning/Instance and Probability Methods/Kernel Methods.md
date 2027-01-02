@@ -75,6 +75,10 @@ RBF gamma 500  agrees with training labels 1.00   test 0.87
 
 A huge γ with little penalty makes each point similar mainly to itself. It reproduces every training label, the wrong ones included, and does worse on new points.
 
+## Where it comes from
+
+The idea of replacing dot products by a kernel inside a margin classifier was introduced by [Boser, Guyon and Vapnik (1992)](https://doi.org/10.1145/130385.130401), building on earlier work on potential functions.
+
 ## Cost
 
 The matrix is n × n, and solving it costs n³. That limits kernel methods to moderate datasets.

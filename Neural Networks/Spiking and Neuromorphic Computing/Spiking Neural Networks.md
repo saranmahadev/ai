@@ -60,6 +60,12 @@ A spike is a step function, with zero gradient almost everywhere. Three routes:
 
 Spiking networks usually trail ordinary ones in accuracy. Their attraction is energy use on suitable hardware.
 
+## Why they are hard to train
+
+A spike either happens or it does not. That step has a derivative of zero everywhere and no derivative at the threshold, so backpropagation has nothing to work with. The common answer is a **surrogate gradient**: use the real, all-or-nothing spike on the way forward, and pretend, on the way back, that the neuron had a smooth S-shaped response. It works well enough, and the gradients are by construction not the true ones.
+
+Two more obstacles. The state carries over in time, so training means backpropagating through many time steps, with the cost and the instability that brings ([[Backpropagation Through Time]]). And the promised advantage is in **energy on the right hardware**; simulated on an ordinary chip, a spiking network is usually slower than the dense network it replaces, which is why progress is tied to the availability of [[Neuromorphic Hardware]].
+
 ## Practise
 
 <details><summary>Why does the leak matter for coincidence detection?</summary>

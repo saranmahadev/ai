@@ -1,4 +1,4 @@
-The **perceptron** (Frank Rosenblatt, 1958) is a linear classifier that learns only from its mistakes.
+The **perceptron** ([Frank Rosenblatt, 1958](https://doi.org/10.1037/h0042519)) is a linear classifier that learns only from its mistakes.
 
 **You need:** [[Logistic Regression as a Classifier]] and [[Dot Product]].
 

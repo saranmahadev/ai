@@ -35,7 +35,7 @@ They answer different questions, and the right one depends on what the mistakes 
 
 By accuracy, the lazy detector wins and the careful one looks worse. But the lazy detector is useless, since it finds nothing, and the careful one finds four in five real cases.
 
-Notice the careful detector's **precision of 13.9%**: most of its alarms are false. That is the same effect as in [[Bayes Theorem]], where a good test on a rare condition still produces mostly false alarms. The rarer the real cases, the worse precision gets.
+Notice the careful detector's **precision of 13.9%**: most of its alarms are false. It is the arithmetic of rare events: a good test for a rare condition still produces mostly false alarms, which the [[Math]] course works through. The rarer the real cases, the worse precision gets.
 
 If the real cases were common (50%), the same careful detector would have an accuracy of 87.5% and a precision of 94%, while the lazy detector would score 50%, and accuracy would be a fair guide again.
 
@@ -119,4 +119,4 @@ If nearly every case belongs to one class, always predicting that class is right
 
 ## Related
 
-[[Types of Tasks]] · [[Training vs Inference]] · [[Generalization]] · [[Bayes Theorem]] · [[Machine Learning]]
+[[Types of Tasks]] · [[Training vs Inference]] · [[Generalization]] · [[Machine Learning]]

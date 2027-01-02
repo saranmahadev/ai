@@ -112,7 +112,7 @@ The family facts never mention whether Dev and Esha are cousins, and no rule abo
 
 ## Where it appears in AI
 
-Facts, rules and knowledge graphs remain in use in search, databases and business rules. The modern alternative is to represent things as learned numbers, **embeddings**, that capture meaning without hand-written rules (see [[Dot Product]] and [[LLMs]]). Some current systems combine the two: a learned model proposes, and a rule or knowledge graph checks.
+Facts, rules and knowledge graphs remain in use in search, databases and business rules. The modern alternative is to represent things as learned numbers, **embeddings**, that capture meaning without hand-written rules (see [[Math]] and [[LLMs]]). Some current systems combine the two: a learned model proposes, and a rule or knowledge graph checks.
 
 ## Common pitfalls
 
@@ -146,4 +146,4 @@ Each derived fact traces back to the specific facts and rule that produced it.
 
 ## Related
 
-[[State and Representation]] · [[Planning]] · [[Expert Systems and Their Limits]] · [[Rules vs Learning]] · [[Dot Product]]
+[[State and Representation]] · [[Planning]] · [[Expert Systems and Their Limits]] · [[Rules vs Learning]] · [[Math]]

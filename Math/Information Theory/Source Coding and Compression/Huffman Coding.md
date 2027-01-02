@@ -1,4 +1,4 @@
-**Huffman's algorithm** (1952) builds the best prefix code for known symbol probabilities by a simple greedy rule: keep joining the two rarest.
+[**Huffman's algorithm**](https://doi.org/10.1109/JRPROC.1952.273898) (1952) builds the best prefix code for known symbol probabilities by a simple greedy rule: keep joining the two rarest.
 
 **You need:** [[Source Coding and Compression]].
 

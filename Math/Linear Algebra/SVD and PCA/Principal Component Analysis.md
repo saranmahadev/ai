@@ -75,6 +75,10 @@ standardised  [0.707 0.707]
 
 Raw, weight in grams is everything. Standardised, both count.
 
+## Where it comes from
+
+The method is old: [Karl Pearson (1901)](https://doi.org/10.1080/14786440109462720) described it as finding the line or plane of closest fit to a cloud of points, and Harold Hotelling gave the form used today in 1933.
+
 ## Limits
 
 * PCA sees only straight directions; data on a curve needs other methods.

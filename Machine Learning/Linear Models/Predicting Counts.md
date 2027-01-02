@@ -55,7 +55,7 @@ Look at what was changed. The weighted sum stayed. We chose a **distribution** t
 | a count | Poisson | log | this lesson |
 | a positive amount, such as a claim | gamma | log | common in insurance |
 
-They are called **generalised linear models**. Once you see the pattern, you can pick the right one by asking "what kind of number is this?".
+They are called **generalised linear models**, and the family was set out by [Nelder and Wedderburn (1972)](https://doi.org/10.2307/2344614). Once you see the pattern, you can pick the right one by asking "what kind of number is this?".
 
 ## Rates and exposure
 

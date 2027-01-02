@@ -69,7 +69,7 @@ The last line is the test that counts. About 10%, 50% and 90% of **new** trips s
 
 ## Which quantile do you need?
 
-Often the costs tell you. A baker earns 2 on a loaf that is sold, and loses 1 on one left over. Baking one too few costs 2, one too many costs 1. So the right amount is the 2 / (2 + 1) = 67% point of the demand. This is an old result, called the **newsvendor** rule. The average would be the wrong number to bake.
+Often the costs tell you. A baker earns 2 on a loaf that is sold, and loses 1 on one left over. Baking one too few costs 2, one too many costs 1. So the right amount is the 2 / (2 + 1) = 67% point of the demand. This is an old result, called the **newsvendor** rule. Fitting a line this way is due to [Koenker and Bassett (1978)](https://doi.org/10.2307/1913643). The average would be the wrong number to bake.
 
 ## What you gain besides
 

@@ -28,6 +28,12 @@ RMSNorm was proposed in [2019](https://arxiv.org/abs/1910.07467) and is used in 
 
 LayerNorm subtracts the mean first, so its output is centred: −1.342 to 1.342, mean 0. RMSNorm keeps the sign and ordering of the input around zero, and its mean here is 0.913. Multiplying the input by a positive number changes neither output. Adding the same constant to every entry leaves LayerNorm's output unchanged but changes RMSNorm's. In practice the difference in quality is small, and the saving is one pass over the numbers at every sublayer of every layer.
 
+## When the difference matters
+
+In most Transformers it does not, which is why the cheaper one won. It matters when the **average** of a vector carries information, since RMSNorm leaves it in and LayerNorm removes it. A layer that has learned to use an overall offset as a signal will behave differently under the two.
+
+The practical consequence is that this is not a free swap for a model that has already been trained. Replacing one with the other changes what every later layer receives, and the weights were fitted to the old behaviour. Choose it at the start, and note which one a checkpoint used: loading weights into a model that normalises differently produces a network that runs, and is quietly wrong.
+
 ## Practise
 
 <details><summary>Which learned parameter does RMSNorm usually drop besides the mean subtraction?</summary>

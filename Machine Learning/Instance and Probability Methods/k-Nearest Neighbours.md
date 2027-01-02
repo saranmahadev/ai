@@ -55,7 +55,7 @@ At k = 1 training accuracy is 1.00 and test 0.93. Between 5 and 15 test accuracy
 
 Each prediction compares with every stored example: n × d operations. Trees and approximate indexes speed this up. In many dimensions, neighbours stop being near ([[The Curse of Dimensionality]]).
 
-With unlimited data, the 1-nearest-neighbour error is at most twice the best possible error (Cover and Hart, 1967).
+With unlimited data, the 1-nearest-neighbour error is at most twice the best possible error ([Cover and Hart, 1967](https://doi.org/10.1109/TIT.1967.1053964)).
 
 ## Practise
 
