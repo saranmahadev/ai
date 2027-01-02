@@ -9,3 +9,4 @@ Topics in this section:
 * [[LLM-as-Judge for Agent Trajectories]]: using a model to read and score an agent's full run, not just its final output.
 * [[Cost and Reliability as Joint Metrics]]: why an agent's success rate alone doesn't say whether it's actually worth deploying.
 * [[Build a Task Suite]]: a small evaluation with fresh state, state checks and repeated trials.
+* [[Simulated Users]]: testing a conversation without asking a thousand people.
