@@ -36,7 +36,7 @@ The aim: a learner understands one idea better from five minutes of this than fr
 
 ## Sound
 
-- **Voice:** Qwen3-TTS, directed as a warm, curious documentary narrator. Male: `Aiden` (the owner loved it). Female: `Serena`. One narrator per video, alternating from one video to the next.
+- **Voice:** Qwen3-TTS, run here. Male: `Aiden` (the owner loved it). Female: `claire`, a designed voice in `voices/` *(provisional: the owner is choosing between claire, ava, maya, nora and isla)*. Not `Serena`: the owner found her unnatural. One narrator per video, alternating from one video to the next. Use only voices native to the language, and do not stretch speech to fit a pace.
 - **Bed and effects** are synthesised by `scripts/sound.py`, so there is no music licence. They stay well under the voice. Few effects: something lands, something good appears, something is refused, something large moves.
 
 ## Corrections
@@ -45,3 +45,4 @@ What the owner has asked for after watching. Each applies to every later video. 
 
 - The repository never holds a video.
 - Every new video must be faster to make than the last, without losing quality: put what was learned into the tools (`LEARNINGS.md`).
+- The female voice must sound natural: Serena is out.

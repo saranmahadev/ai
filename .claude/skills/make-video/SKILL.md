@@ -18,7 +18,7 @@ Read `.video/STYLE.md` and `.video/LEARNINGS.md` before writing anything: the fi
 
 ## Steps
 
-**0. Set up** (once per machine): `./setup.sh`. About 7 GB. Cloud machines are wiped between sessions, so run it again in each new one.
+**0. Set up** (once per machine): `./setup.sh`. About 11 GB. Cloud machines are wiped between sessions, so run it again in each new one.
 
 **1. Choose.** `node scripts/progress.mjs` prints the next topic. Mark it: `node scripts/progress.mjs <topic> making`.
 
@@ -42,6 +42,7 @@ Read `.video/STYLE.md` and `.video/LEARNINGS.md` before writing anything: the fi
 
 ## When something breaks
 
+- *The owner wants another voice:* `scripts/design_voice.py` makes one from a description (`./setup.sh design` first). Send short samples of real lines before voicing a film.
 - *A download fails with 429 or stops:* run `./setup.sh` again; finished files are kept.
 - *`"word" is not in line`:* the script changed. Fix the word in `scenes.js`.
 - *`check by ear`:* the voice said something other than the script, usually a name or an abbreviation. Give that line a `say` spelling, or split it.

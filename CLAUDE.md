@@ -130,10 +130,10 @@ There is no lesson template: no required headings, section order or length. A **
 
 ## Topic videos
 
-`.video/` holds the tools and sources of one narrated video per topic; the `make-video` skill (`.claude/skills/make-video/SKILL.md`) is the process and `.video/STYLE.md` the look, story and voice. Scenes are SVG animated by one paused GSAP timeline, drawn frame by frame in headless Chrome, with unchanged pieces reused (`render.mjs`; HyperFrames checks the layout and is the fallback engine); the voice is Qwen3-TTS run locally, and its word times drive the animation. Run in `.video/`:
+`.video/` holds the tools and sources of one narrated video per topic; the `make-video` skill (`.claude/skills/make-video/SKILL.md`) is the process and `.video/STYLE.md` the look, story and voice. Scenes are SVG animated by one paused GSAP timeline, drawn frame by frame in headless Chrome, with unchanged pieces reused (`render.mjs`; HyperFrames checks the layout and is the fallback engine); the voice is Qwen3-TTS run locally (designed narrators are text files in `.video/voices/`), and its word times drive the animation. Run in `.video/`:
 
 ```bash
-./setup.sh                                       # install everything locally (about 7 GB, gitignored)
+./setup.sh                                       # install everything locally (about 11 GB, gitignored)
 node scripts/progress.mjs                        # refresh PROGRESS.md and print the next topic
 node scripts/make.mjs <topic>                    # silent draft: build, check and stills in about a minute
 node scripts/make.mjs <topic> --voice            # the same with the real narration (recorded once, then cached)

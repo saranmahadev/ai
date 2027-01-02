@@ -21,8 +21,10 @@ MATCH = 0.93
 FAST = 180  # words a minute above which a take is rushed and recorded again
 PACE = (122, 160)  # the range every line is brought towards, by at most the limits in TEMPO
 TEMPO = (0.84, 1.12)
+PACE_DESIGNED, TEMPO_DESIGNED = (105, 180), (0.92, 1.08)  # stretched speech sounds less human: keep her own rhythm
 ROUNDS = 3
 BATCH = 16
+BATCH_DESIGNED = 9  # a designed voice carries its recording along with every line: 16 at once runs out of 16 GB
 SLOWER = " Speak slowly and deliberately, leaving a clear pause after every sentence."
 
 
@@ -55,6 +57,20 @@ def retime(audio, factor):
     return np.frombuffer(done.stdout, np.float32)
 
 
+def half_precision():
+    """Half precision is the fast path on a GPU and on processors with matrix units, and a slow one elsewhere."""
+    import torch
+    cpu = pathlib.Path("/proc/cpuinfo")
+    flags = cpu.read_text() if cpu.exists() else ""
+    return torch.bfloat16 if torch.cuda.is_available() or "amx_bf16" in flags or "avx512_bf16" in flags else torch.float32
+
+
+def designed(speaker):
+    """A voice made by design_voice.py, or None for one of the model's own (Aiden, Serena ...)."""
+    path = ROOT / "voices" / f"{speaker}.json"
+    return path if path.exists() else None
+
+
 class Voice:
     def __init__(self):
         self.tts = self.asr = None
@@ -62,18 +78,24 @@ class Voice:
     def speak(self, jobs, speaker, seed):
         """jobs: [(text, direction)] -> one recording each, made in a single batch."""
         import torch
+        own = designed(speaker)
         if self.tts is None:
             from qwen_tts import Qwen3TTSModel
-            gpu = torch.cuda.is_available()
-            # Half precision is the fast path on a GPU and on processors with matrix units, and a slow one elsewhere.
-            flags = pathlib.Path("/proc/cpuinfo").read_text() if pathlib.Path("/proc/cpuinfo").exists() else ""
-            kind = torch.bfloat16 if gpu or "amx_bf16" in flags or "avx512_bf16" in flags else torch.float32
-            self.tts = Qwen3TTSModel.from_pretrained(str(ROOT / ".models/qwen-tts"), device_map="cuda:0" if gpu else "cpu", dtype=kind)
+            self.tts = Qwen3TTSModel.from_pretrained(str(ROOT / ".models" / ("qwen-base" if own else "qwen-tts")),
+                                                     device_map="cuda:0" if torch.cuda.is_available() else "cpu", dtype=half_precision())
         torch.manual_seed(seed)
         # Now and then a line never stops talking and would hold its whole batch for minutes: cap it at a slow
         # reading of the longest line (the model makes 12.5 steps a second). The transcript check then rejects it.
         longest = int((max(len(t.split()) for t, _ in jobs) / 1.5 + 5) * 12.5)
-        wavs, rate = self.tts.generate_custom_voice(text=[t for t, _ in jobs], language="English", speaker=speaker, instruct=[d for _, d in jobs], max_new_tokens=longest)
+        if own:
+            # A designed voice follows its own recording, so the written direction does not apply to it.
+            from qwen_tts.inference.qwen3_tts_model import VoiceClonePromptItem
+            v = json.loads(own.read_text())
+            item = VoiceClonePromptItem(ref_code=torch.tensor(v["codes"]).to(self.tts.device), ref_text=v["text"], x_vector_only_mode=False, icl_mode=True,
+                                        ref_spk_embedding=torch.tensor(v["speaker"], dtype=half_precision()).to(self.tts.device))
+            wavs, rate = self.tts.generate_voice_clone(text=[t for t, _ in jobs], language="English", voice_clone_prompt=[item] * len(jobs), max_new_tokens=longest)
+        else:
+            wavs, rate = self.tts.generate_custom_voice(text=[t for t, _ in jobs], language="English", speaker=speaker, instruct=[d for _, d in jobs], max_new_tokens=longest)
         assert rate == RATE, rate
         return [trim(np.asarray(w, dtype=np.float32)) for w in wavs]
 
@@ -106,8 +128,9 @@ def record(voice, wanted, speaker, cache):
     for turn in range(ROUNDS):
         # Similar lengths together: a batch lasts as long as its longest line.
         jobs = sorted([(k, t, d + (SLOWER if turn else "")) for k, (t, d) in left.items() for _ in range(2 if turn else 1)], key=lambda j: len(j[1]))
-        for i in range(0, len(jobs), BATCH):
-            group, began = jobs[i:i + BATCH], time.time()
+        size = BATCH_DESIGNED if designed(speaker) else BATCH
+        for i in range(0, len(jobs), size):
+            group, began = jobs[i:i + size], time.time()
             takes = voice.speak([(t, d) for _, t, d in group], speaker, 1 + turn * 100 + i)
             print(f"  recorded {len(group)} lines, {sum(map(len, takes)) / RATE:.0f}s of speech in {time.time() - began:.0f}s", flush=True)
             for (key, text, _), audio in zip(group, takes):
@@ -158,6 +181,7 @@ def main():
     cache.mkdir(parents=True, exist_ok=True)
 
     named = [(l, l.get("say", l["text"]), l.get("direction", DIRECTION)) for l in lines]
+    (near, limits) = (PACE_DESIGNED, TEMPO_DESIGNED) if designed(speaker) else (PACE, TEMPO)
     keys = [hashlib.sha256(json.dumps([said, speaker, direction]).encode()).hexdigest()[:16] for _, said, direction in named]
     if not args.draft:
         new = {k: (said, d) for k, (_, said, d) in zip(keys, named) if not (cache / f"{k}.json").exists()}
@@ -177,7 +201,7 @@ def main():
         wav, meta = cache / f"{key}.wav", cache / f"{key}.json"
         info, (audio, _) = json.loads(meta.read_text()), sf.read(wav, dtype="float32")
         spoken = pace(said, audio)
-        tempo = float(np.clip(np.clip(spoken, *PACE) / spoken, *TEMPO))
+        tempo = float(np.clip(np.clip(spoken, *near) / spoken, *limits))
         if abs(tempo - 1) > 0.01:
             audio = retime(audio, tempo)
         length = len(audio) / RATE

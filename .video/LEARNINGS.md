@@ -40,3 +40,6 @@ Minutes on a 4-core cloud machine without a GPU. "Total" runs from marking the t
 - *Headings touched tall objects, and labels touched lines, and no check sees it.* Leave 60 pixels between a heading and what is under it, and look for touching edges in every still. → `STYLE.md`
 - *A strip of consecutive frames showed what single stills hid:* ticks on top of a card, a room waiting empty. Always take one at each transformation. → `SKILL.md`, step 8
 - *Drawing straight from real things (pixels sampled from the drawing, word counts from a sentence, a fitted line) gave the best scenes.* Look for the one thing in the topic that can really be computed. → `STYLE.md`
+- *The owner found the female voice unnatural.* Serena is natively a Chinese speaker; her words passed the per-line check but blurred in the finished film. Voices are now designed as native speakers and kept as small text files, and a new one is auditioned on real lines before a film is made. → `design_voice.py`, `voices/`, `STYLE.md`
+- *Slowing speech by up to 16% to reach a pace made it less human.* Designed voices keep their own rhythm. → `voice.py`
+- *Changing the narrator cost no drawing at all,* because every motion hangs on a word. Never time a scene in seconds. → `SKILL.md`, step 5
